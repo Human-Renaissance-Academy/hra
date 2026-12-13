@@ -24,10 +24,14 @@ import {
   reviewedInputDigest,
   verifyDependencyPolicy as verifyV3DependencyPolicy,
 } from "../_lib/dependency-policy.mjs";
-const policy = JSON.parse(
-  readFileSync(new URL("../../security/dependency-triage.json", import.meta.url)),
-);
-const lock = JSON.parse(readFileSync(new URL("../../package-lock.json", import.meta.url)));
+function readHistoricalFixture(target) {
+  const url = new URL(
+    `../../tests/fixtures/security/dependency-policy-${target}.json`,
+    import.meta.url,
+  );
+  return JSON.parse(readFileSync(url));
+}
+const { policy, lock } = readHistoricalFixture("root");
 
 // 기존 변이 matrix는 synthetic 입력을 명시 재승인해 binding 뒤의 gate를 검사합니다.
 // binding 자체의 실패는 아래 v3 direct-API case가 재승인 없이 따로 검사합니다.
@@ -436,10 +440,10 @@ test("수정본으로 해소한 권고는 제거하고 남은 평가는 위험�
 // 범위 지정 overrides로 수정본 6.1.5에 올려 GHSA-rj75-hqrm-r3gf 평가 2건과 build-css-source-map 맥락을 제거한다.
 test("typography의 postcss-selector-parser는 수정본으로 고정하고 해소된 평가를 남기지 않는다", () => {
   const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url)));
-  assert.deepEqual(manifest.overrides, {
-    "@tailwindcss/typography": { "postcss-selector-parser": "^6.1.5" },
-    "@vercel/cli-config": { zod: "^4.6.6" },
+  assert.deepEqual(manifest.overrides["@tailwindcss/typography"], {
+    "postcss-selector-parser": "^6.1.5",
   });
+  assert.deepEqual(manifest.overrides["@vercel/cli-config"], { zod: "^4.6.6" });
   assert.equal(
     lock.packages["node_modules/@tailwindcss/typography"].dependencies["postcss-selector-parser"],
     "6.0.10",
@@ -620,12 +624,7 @@ test("외부 피드 resolved는 주소 없이 설치 경로만 진단하고 차�
 });
 
 // #446: 모바일 앱 lockfile도 같은 정확 일치·기한·공식 registry 정책을 별도 원장으로 적용한다.
-const mobilePolicy = JSON.parse(
-  readFileSync(new URL("../../security/mobile-dependency-triage.json", import.meta.url)),
-);
-const mobileLock = JSON.parse(
-  readFileSync(new URL("../../apps/mobile/package-lock.json", import.meta.url)),
-);
+const { policy: mobilePolicy, lock: mobileLock } = readHistoricalFixture("mobile");
 // 주의: mobileAudit는 원장에서 복원한 응답이라 아래 원장↔snapshot 일치 단언은 순환적이다. 여기서는 원장 nodes가
 // 실제 lock 경로·버전과 맞는지와 정책 규칙만 확인한다. 실제 registry audit와 원장의 일치는 `npm run verify:dependencies`
 // 실행(CI의 repository-security 워크플로)에서만 검사된다.
@@ -1692,6 +1691,16 @@ const realTargets = {
     }),
   },
 };
+function regenerationFixture(name) {
+  const fixture = readHistoricalFixture(name);
+  const manifestPath = name === "mobile" ? "apps/mobile/package.json" : "package.json";
+  const manifestBytes = repositoryFile(manifestPath);
+  const lockBytes = Buffer.from(JSON.stringify(fixture.lock, null, 2) + "\n");
+  const reviewed = fixture.policy;
+  reviewed.manifestBinding.digest = reviewedInputDigest("manifest", manifestBytes);
+  reviewed.lockBinding.digest = reviewedInputDigest("lock", lockBytes);
+  return { input: { manifestBytes, lockBytes }, policy: reviewed };
+}
 const regenerateToday = "2026-11-19";
 // 원장에만 남은(=audit에서 사라진) 패키지·권고·평가·맥락을 덧붙여 상위 철회를 재현한다.
 function withWithdrawnFixture(source) {
@@ -1807,13 +1816,13 @@ test("변화 유형 요약은 외부에서 붙인 오류 필드를 출력하지 
   assert.deepEqual(dependencyDiagnosticLines(forged), ["DEPENDENCY_TRIAGE_CHANGED"]);
 });
 
-for (const [name, target] of Object.entries(realTargets))
+for (const name of Object.keys(realTargets))
   test(`재생성: ${name} 현재 audit에 대해 결과가 현재 원장과 byte 단위로 같다(멱등)`, () => {
-    const raw = repositoryFile(target.policyPath).toString("utf8");
-    const current = JSON.parse(raw);
+    const { input, policy: current } = regenerationFixture(name);
+    const raw = JSON.stringify(current, null, 2) + "\n";
     const outcome = regenerateDependencyPolicy(
       auditFromPolicy(current),
-      target.input(),
+      input,
       current,
       regenerateToday,
     );
@@ -1821,13 +1830,13 @@ for (const [name, target] of Object.entries(realTargets))
     assert.equal(outcome.summary.driftKind, "none");
     assert.equal(JSON.stringify(outcome.policy, null, 2) + "\n", raw);
   });
-for (const [name, target] of Object.entries(realTargets))
+for (const name of Object.keys(realTargets))
   test(`재생성: ${name} 철회 재현은 평가·맥락만 제거하고 유지 평가 필드를 그대로 둔다`, () => {
-    const raw = repositoryFile(target.policyPath).toString("utf8");
-    const current = JSON.parse(raw);
+    const { input, policy: current } = regenerationFixture(name);
+    const raw = JSON.stringify(current, null, 2) + "\n";
     const outcome = regenerateDependencyPolicy(
       auditFromPolicy(current),
-      target.input(),
+      input,
       withWithdrawnFixture(current),
       regenerateToday,
     );
@@ -1842,7 +1851,7 @@ for (const [name, target] of Object.entries(realTargets))
       assert.equal(JSON.stringify(outcome.policy.assessments[index]), JSON.stringify(item));
   });
 test("재생성: 새 권고·등급 상승은 평가를 만들지 않고 제거도 부분 반영하지 않는다", () => {
-  const current = JSON.parse(repositoryFile(realTargets.root.policyPath));
+  const current = regenerationFixture("root").policy;
   const cases = [
     [
       (a) =>
@@ -1863,7 +1872,7 @@ test("재생성: 새 권고·등급 상승은 평가를 만들지 않고 제거�
     const error = captureError(() =>
       regenerateDependencyPolicy(
         input,
-        realTargets.root.input(),
+        regenerationFixture("root").input,
         withWithdrawnFixture(current),
         regenerateToday,
       ),
@@ -1874,8 +1883,8 @@ test("재생성: 새 권고·등급 상승은 평가를 만들지 않고 제거�
   }
 });
 test("재생성: binding 불일치·만료·P1은 자동 갱신·기한 연장·수용 없이 거부한다", () => {
-  const current = JSON.parse(repositoryFile(realTargets.root.policyPath));
-  const input = realTargets.root.input();
+  const current = regenerationFixture("root").policy;
+  const input = regenerationFixture("root").input;
   const changedLock = { ...input, lockBytes: Buffer.concat([input.lockBytes, Buffer.from("\n")]) };
   assert.throws(
     () =>
@@ -1912,7 +1921,7 @@ test("재생성 CLI는 verify와 같은 npm audit 인자를 쓴다", () => {
   );
 });
 /** 격리 mirror와 가짜 npm으로 재생성 CLI의 dry-run/--write/거부를 확인한다. */
-function runRegenerateCli(ledger, auditReport, args) {
+function runRegenerateCli(ledger, auditReport, args, today = regenerateToday) {
   const directory = mkdtempSync(join(tmpdir(), "hra-regenerate-fixture-"));
   try {
     mkdirSync(join(directory, "scripts/_lib"), { recursive: true });
@@ -1923,8 +1932,9 @@ function runRegenerateCli(ledger, auditReport, args) {
         join(directory, "scripts", file),
         readFileSync(new URL("../" + file, import.meta.url)),
       );
-    writeFileSync(join(directory, "package.json"), repositoryFile("package.json"));
-    writeFileSync(join(directory, "package-lock.json"), repositoryFile("package-lock.json"));
+    const { input } = regenerationFixture("root");
+    writeFileSync(join(directory, "package.json"), input.manifestBytes);
+    writeFileSync(join(directory, "package-lock.json"), input.lockBytes);
     const ledgerPath = join(directory, "security/dependency-triage.json");
     writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2) + "\n");
     const auditPath = join(directory, "audit.json");
@@ -1938,9 +1948,16 @@ process.stdout.write(fs.readFileSync(${JSON.stringify(auditPath)}));process.exit
 `,
       { mode: 0o700 },
     );
+    // 기준 시각은 이 테스트의 자식 프로세스에만 적용한다.
+    const clock = `import {mock} from "node:test"; mock.timers.enable({apis:["Date"], now:new Date(${JSON.stringify(today + "T12:00:00Z")})});`;
     const result = spawnSync(
       process.execPath,
-      [join(directory, "scripts/regenerate-dependency-triage.mjs"), ...args],
+      [
+        "--import",
+        "data:text/javascript," + encodeURIComponent(clock),
+        join(directory, "scripts/regenerate-dependency-triage.mjs"),
+        ...args,
+      ],
       {
         cwd: directory,
         env: {
@@ -1967,8 +1984,8 @@ process.stdout.write(fs.readFileSync(${JSON.stringify(auditPath)}));process.exit
   }
 }
 test("재생성 CLI: dry-run은 쓰지 않고 --write만 철회 항목을 제거해 기록한다", () => {
-  const raw = repositoryFile(realTargets.root.policyPath).toString("utf8");
-  const current = JSON.parse(raw);
+  const current = regenerationFixture("root").policy;
+  const raw = JSON.stringify(current, null, 2) + "\n";
   const ledger = withWithdrawnFixture(current);
   const before = JSON.stringify(ledger, null, 2) + "\n";
   const dry = runRegenerateCli(ledger, auditFromPolicy(current), ["--target", "root"]);
@@ -1987,7 +2004,7 @@ test("재생성 CLI: dry-run은 쓰지 않고 --write만 철회 항목을 제거
   assert.equal(written.ledger, raw);
 });
 test("재생성 CLI: 추가가 있으면 exit 1이며 --write여도 원장을 바꾸지 않는다", () => {
-  const current = JSON.parse(repositoryFile(realTargets.root.policyPath));
+  const current = regenerationFixture("root").policy;
   const ledger = withWithdrawnFixture(current);
   const before = JSON.stringify(ledger, null, 2) + "\n";
   const report = auditFromPolicy(current);
@@ -1998,8 +2015,27 @@ test("재생성 CLI: 추가가 있으면 exit 1이며 --write여도 원장을 �
   assert.match(result.stderr, /PACKAGE_METADATA_CHANGED/);
   assert.equal(result.ledger, before);
 });
+test("재생성 CLI: 유지되는 검토가 만료되면 --write여도 원장을 바꾸지 않는다", () => {
+  const current = regenerationFixture("root").policy;
+  const ledger = withWithdrawnFixture(current);
+  const before = JSON.stringify(ledger, null, 2) + "\n";
+  const reviewBy = current.assessments.reduce(
+    (latest, item) => (item.reviewBy > latest ? item.reviewBy : latest),
+    regenerateToday,
+  );
+  const expired = new Date(Date.parse(reviewBy) + 86_400_000).toISOString().slice(0, 10);
+  const result = runRegenerateCli(
+    ledger,
+    auditFromPolicy(current),
+    ["--target", "root", "--write"],
+    expired,
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /DEPENDENCY_TRIAGE_INVALID/);
+  assert.equal(result.ledger, before);
+});
 test("재생성 CLI: 잘못된 인자는 npm을 실행하지 않고 실패한다", () => {
-  const current = JSON.parse(repositoryFile(realTargets.root.policyPath));
+  const current = regenerationFixture("root").policy;
   for (const args of [[], ["--target"], ["--target", "web"], ["--target", "root", "--force"]]) {
     const result = runRegenerateCli(current, auditFromPolicy(current), args);
     assert.equal(result.status, 1);

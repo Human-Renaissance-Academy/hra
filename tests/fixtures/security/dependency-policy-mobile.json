@@ -1,0 +1,2695 @@
+{
+  "lock": {
+    "name": "@hra/mobile",
+    "version": "0.3.0",
+    "lockfileVersion": 3,
+    "requires": true,
+    "packages": {
+      "": {
+        "name": "@hra/mobile",
+        "version": "0.3.0",
+        "dependencies": {
+          "@expo/vector-icons": "^15.0.2",
+          "@tanstack/react-query": "5.108.0",
+          "expo": "58.0.26",
+          "expo-constants": "58.0.16",
+          "expo-crypto": "~58.0.8",
+          "expo-document-picker": "58.0.5",
+          "expo-file-system": "58.0.14",
+          "expo-font": "~58.0.12",
+          "expo-intent-launcher": "~58.0.3",
+          "expo-linking": "58.0.17",
+          "expo-router": "58.0.32",
+          "expo-secure-store": "58.0.3",
+          "expo-sharing": "58.0.23",
+          "expo-status-bar": "58.0.5",
+          "expo-system-ui": "58.0.7",
+          "openapi-fetch": "0.17.0",
+          "react": "19.3.0",
+          "react-dom": "19.3.0",
+          "react-native": "0.88.1",
+          "react-native-safe-area-context": "5.11.1",
+          "react-native-screens": "4.30.1"
+        },
+        "devDependencies": {
+          "@testing-library/react-native": "14.1.0",
+          "@types/jest": "30.0.0",
+          "@types/react": "19.3.0",
+          "eslint": "9.39.1",
+          "eslint-config-expo": "58.0.4",
+          "expo-doctor": "1.21.8",
+          "jest": "30.5.2",
+          "jest-expo": "58.0.15",
+          "openapi-typescript": "7.13.0",
+          "sharp": "0.35.5",
+          "typescript": "6.0.3"
+        }
+      },
+      "node_modules/@expo/code-signing-certificates": {
+        "version": "0.0.7",
+        "resolved": "https://registry.npmjs.org/@expo/code-signing-certificates/-/code-signing-certificates-0.0.7.tgz",
+        "integrity": "sha512-zP0tnfqrFFRL8INtOaQ6XwEYfdIpIH9vrEo7y0bHQGQa50z4/QWXE5CI4nRUHxqFW4MVWOwXFg1hom1aAZHNkQ==",
+        "dependencies": {
+          "node-forge": "^1.4.0"
+        }
+      },
+      "node_modules/@expo/fingerprint": {
+        "version": "0.21.10",
+        "resolved": "https://registry.npmjs.org/@expo/fingerprint/-/fingerprint-0.21.10.tgz",
+        "integrity": "sha512-u73rWDHOYijO1wT60uKjtuoGBKsU9/MFSh7WEE63K2jJ0ML8eycUCXF9FmLf3EVzzIjYIPu6Ns04LR7FVGh6mA==",
+        "dependencies": {
+          "@expo/env": "^2.6.0",
+          "@expo/spawn-async": "^1.8.0",
+          "arg": "^5.0.2",
+          "chalk": "^4.1.2",
+          "debug": "^4.3.4",
+          "ignore": "^5.3.1",
+          "minimatch": "^10.2.6",
+          "resolve-from": "^5.0.0",
+          "semver": "^7.7.4"
+        }
+      },
+      "node_modules/@expo/fingerprint/node_modules/minimatch": {
+        "version": "10.2.6",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+        "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+        "dependencies": {
+          "brace-expansion": "^5.0.8"
+        }
+      },
+      "node_modules/@expo/vector-icons": {
+        "version": "15.1.1",
+        "resolved": "https://registry.npmjs.org/@expo/vector-icons/-/vector-icons-15.1.1.tgz",
+        "integrity": "sha512-Iu2VkcoI5vygbtYngm7jb4ifxElNVXQYdDrYkT7UCEIiKLeWnQY0wf2ZhHZ+Wro6Sc5TaumpKUOqDRpLi5rkvw=="
+      },
+      "node_modules/@jest/core": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/core/-/core-30.5.2.tgz",
+        "integrity": "sha512-/jqvFWoJF7LV1a6AUpYMbMm+2yIYsHJfR474H0SCzr9k8tnO/jl9wRg6zSG6lxgf6EozNlCG4amFzWsbZSvvZA==",
+        "dependencies": {
+          "@jest/console": "30.5.2",
+          "@jest/pattern": "30.5.0",
+          "@jest/reporters": "30.5.2",
+          "@jest/test-result": "30.5.2",
+          "@jest/transform": "30.5.2",
+          "@jest/types": "30.5.1",
+          "@types/node": "*",
+          "ansi-escapes": "^4.3.2",
+          "chalk": "^4.1.2",
+          "ci-info": "^4.2.0",
+          "exit-x": "^0.2.2",
+          "fast-json-stable-stringify": "^2.1.0",
+          "graceful-fs": "^4.2.11",
+          "jest-changed-files": "30.5.1",
+          "jest-config": "30.5.2",
+          "jest-haste-map": "30.5.1",
+          "jest-message-util": "30.5.1",
+          "jest-regex-util": "30.5.0",
+          "jest-resolve": "30.5.1",
+          "jest-resolve-dependencies": "30.5.2",
+          "jest-runner": "30.5.2",
+          "jest-runtime": "30.5.2",
+          "jest-snapshot": "30.5.2",
+          "jest-util": "30.5.1",
+          "jest-validate": "30.5.1",
+          "jest-watcher": "30.5.2",
+          "pretty-format": "30.5.1",
+          "slash": "^3.0.0"
+        }
+      },
+      "node_modules/@jest/core/node_modules/@jest/transform": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/transform/-/transform-30.5.2.tgz",
+        "integrity": "sha512-LBGwmaE886C41jDZ65eqR1YbXM7642MK3ZhTowZd5+xDlrDLuf4ePuDdDmVSvcr8NTVJ3MqxLkMbUCzuigUaoQ==",
+        "dependencies": {
+          "@babel/core": "^7.27.4",
+          "@jest/types": "30.5.1",
+          "@jridgewell/trace-mapping": "^0.3.31",
+          "babel-plugin-istanbul": "^8.0.0",
+          "chalk": "^4.1.2",
+          "convert-source-map": "^2.0.0",
+          "fast-json-stable-stringify": "^2.1.0",
+          "graceful-fs": "^4.2.11",
+          "jest-haste-map": "30.5.1",
+          "jest-regex-util": "30.5.0",
+          "jest-util": "30.5.1",
+          "pirates": "^4.0.7",
+          "slash": "^3.0.0",
+          "write-file-atomic": "^5.0.1"
+        }
+      },
+      "node_modules/@jest/core/node_modules/babel-plugin-istanbul": {
+        "version": "8.0.0",
+        "resolved": "https://registry.npmjs.org/babel-plugin-istanbul/-/babel-plugin-istanbul-8.0.0.tgz",
+        "integrity": "sha512-18wCskrN3DgbuBmp1gr7LBGT8xdz5xhQQqFvFhVxbkl8VBCrMKQ2YtqBWtUal1Zrc1HTuX0011+Brjw78TCFkg==",
+        "dependencies": {
+          "@babel/helper-plugin-utils": "^7.0.0",
+          "@istanbuljs/load-nyc-config": "^1.0.0",
+          "@istanbuljs/schema": "^0.1.3",
+          "istanbul-lib-instrument": "^6.0.2",
+          "test-exclude": "^7.0.1"
+        }
+      },
+      "node_modules/@jest/core/node_modules/glob": {
+        "version": "10.5.0",
+        "resolved": "https://registry.npmjs.org/glob/-/glob-10.5.0.tgz",
+        "integrity": "sha512-DfXN8DfhJ7NH3Oe7cFmu3NCu1wKbkReJ8TorzSAFbSKrlNaQSKfIzqYqVY8zlbs2NLBbWpRiU52GX2PbaBVNkg==",
+        "dependencies": {
+          "foreground-child": "^3.1.0",
+          "jackspeak": "^3.1.2",
+          "minimatch": "^9.0.4",
+          "minipass": "^7.1.2",
+          "package-json-from-dist": "^1.0.0",
+          "path-scurry": "^1.11.1"
+        }
+      },
+      "node_modules/@jest/core/node_modules/glob/node_modules/minimatch": {
+        "version": "9.0.9",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-9.0.9.tgz",
+        "integrity": "sha512-OBwBN9AL4dqmETlpS2zasx+vTeWclWzkblfZk7KTA5j3jeOONz/tRCnZomUyvNg83wL5Zv9Ss6HMJXAgL8R2Yg==",
+        "dependencies": {
+          "brace-expansion": "^2.0.2"
+        }
+      },
+      "node_modules/@jest/core/node_modules/minimatch": {
+        "version": "10.2.6",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+        "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+        "dependencies": {
+          "brace-expansion": "^5.0.8"
+        }
+      },
+      "node_modules/@jest/core/node_modules/test-exclude": {
+        "version": "7.0.2",
+        "resolved": "https://registry.npmjs.org/test-exclude/-/test-exclude-7.0.2.tgz",
+        "integrity": "sha512-u9E6A+ZDYdp7a4WnarkXPZOx8Ilz46+kby6p1yZ8zsGTz9gYa6FIS7lj2oezzNKmtdyyJNNmmXDppga5GB7kSw==",
+        "dependencies": {
+          "@istanbuljs/schema": "^0.1.2",
+          "glob": "^10.4.1",
+          "minimatch": "^10.2.2"
+        }
+      },
+      "node_modules/@jest/expect": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/expect/-/expect-30.5.2.tgz",
+        "integrity": "sha512-2E+1Pg6jJxbRjLNLpciC71iri/3qsKJL222/aXJEFwC0VdUSvfS+JZQQLEVjUYYc8t8pQu2MGE3cF2+bNTYRsg==",
+        "dependencies": {
+          "expect": "30.5.2",
+          "jest-snapshot": "30.5.2"
+        }
+      },
+      "node_modules/@jest/globals": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/globals/-/globals-30.5.2.tgz",
+        "integrity": "sha512-62zfS+dL+M5aTNHXCNLyqD+j4oqxTIzDYrZbpqMP8Yn+gvlAGyzC6BSPNb1ZmFOakV1RtFYX/O3FCQXSWmQdgg==",
+        "dependencies": {
+          "@jest/environment": "30.5.2",
+          "@jest/expect": "30.5.2",
+          "@jest/types": "30.5.1",
+          "jest-mock": "30.5.2"
+        }
+      },
+      "node_modules/@jest/reporters": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/reporters/-/reporters-30.5.2.tgz",
+        "integrity": "sha512-ev6E9iG73twQcfAfoTnviuYkr3yOrYbzAtMFCimv2fxHXPIp9PBt2u1wNMt0aYWgl8FPwIcS8oqRJg6alnht4Q==",
+        "dependencies": {
+          "@bcoe/v8-coverage": "^0.2.3",
+          "@jest/console": "30.5.2",
+          "@jest/test-result": "30.5.2",
+          "@jest/transform": "30.5.2",
+          "@jest/types": "30.5.1",
+          "@jridgewell/trace-mapping": "^0.3.31",
+          "@types/node": "*",
+          "chalk": "^4.1.2",
+          "collect-v8-coverage": "^1.0.2",
+          "exit-x": "^0.2.2",
+          "glob": "^13.0.6",
+          "graceful-fs": "^4.2.11",
+          "istanbul-lib-coverage": "^3.0.0",
+          "istanbul-lib-instrument": "^6.0.0",
+          "istanbul-lib-report": "^3.0.0",
+          "istanbul-lib-source-maps": "^5.0.0",
+          "istanbul-reports": "^3.1.3",
+          "jest-message-util": "30.5.1",
+          "jest-util": "30.5.1",
+          "jest-worker": "30.5.1",
+          "slash": "^3.0.0",
+          "string-length": "^4.0.2",
+          "v8-to-istanbul": "^9.0.1"
+        }
+      },
+      "node_modules/@jest/reporters/node_modules/@jest/transform": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/transform/-/transform-30.5.2.tgz",
+        "integrity": "sha512-LBGwmaE886C41jDZ65eqR1YbXM7642MK3ZhTowZd5+xDlrDLuf4ePuDdDmVSvcr8NTVJ3MqxLkMbUCzuigUaoQ==",
+        "dependencies": {
+          "@babel/core": "^7.27.4",
+          "@jest/types": "30.5.1",
+          "@jridgewell/trace-mapping": "^0.3.31",
+          "babel-plugin-istanbul": "^8.0.0",
+          "chalk": "^4.1.2",
+          "convert-source-map": "^2.0.0",
+          "fast-json-stable-stringify": "^2.1.0",
+          "graceful-fs": "^4.2.11",
+          "jest-haste-map": "30.5.1",
+          "jest-regex-util": "30.5.0",
+          "jest-util": "30.5.1",
+          "pirates": "^4.0.7",
+          "slash": "^3.0.0",
+          "write-file-atomic": "^5.0.1"
+        }
+      },
+      "node_modules/@jest/reporters/node_modules/babel-plugin-istanbul": {
+        "version": "8.0.0",
+        "resolved": "https://registry.npmjs.org/babel-plugin-istanbul/-/babel-plugin-istanbul-8.0.0.tgz",
+        "integrity": "sha512-18wCskrN3DgbuBmp1gr7LBGT8xdz5xhQQqFvFhVxbkl8VBCrMKQ2YtqBWtUal1Zrc1HTuX0011+Brjw78TCFkg==",
+        "dependencies": {
+          "@babel/helper-plugin-utils": "^7.0.0",
+          "@istanbuljs/load-nyc-config": "^1.0.0",
+          "@istanbuljs/schema": "^0.1.3",
+          "istanbul-lib-instrument": "^6.0.2",
+          "test-exclude": "^7.0.1"
+        }
+      },
+      "node_modules/@jest/reporters/node_modules/minimatch": {
+        "version": "10.2.6",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+        "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+        "dependencies": {
+          "brace-expansion": "^5.0.8"
+        }
+      },
+      "node_modules/@jest/reporters/node_modules/test-exclude": {
+        "version": "7.0.2",
+        "resolved": "https://registry.npmjs.org/test-exclude/-/test-exclude-7.0.2.tgz",
+        "integrity": "sha512-u9E6A+ZDYdp7a4WnarkXPZOx8Ilz46+kby6p1yZ8zsGTz9gYa6FIS7lj2oezzNKmtdyyJNNmmXDppga5GB7kSw==",
+        "dependencies": {
+          "@istanbuljs/schema": "^0.1.2",
+          "glob": "^10.4.1",
+          "minimatch": "^10.2.2"
+        }
+      },
+      "node_modules/@jest/reporters/node_modules/test-exclude/node_modules/glob": {
+        "version": "10.5.0",
+        "resolved": "https://registry.npmjs.org/glob/-/glob-10.5.0.tgz",
+        "integrity": "sha512-DfXN8DfhJ7NH3Oe7cFmu3NCu1wKbkReJ8TorzSAFbSKrlNaQSKfIzqYqVY8zlbs2NLBbWpRiU52GX2PbaBVNkg==",
+        "dependencies": {
+          "foreground-child": "^3.1.0",
+          "jackspeak": "^3.1.2",
+          "minimatch": "^9.0.4",
+          "minipass": "^7.1.2",
+          "package-json-from-dist": "^1.0.0",
+          "path-scurry": "^1.11.1"
+        }
+      },
+      "node_modules/@jest/reporters/node_modules/test-exclude/node_modules/glob/node_modules/minimatch": {
+        "version": "9.0.9",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-9.0.9.tgz",
+        "integrity": "sha512-OBwBN9AL4dqmETlpS2zasx+vTeWclWzkblfZk7KTA5j3jeOONz/tRCnZomUyvNg83wL5Zv9Ss6HMJXAgL8R2Yg==",
+        "dependencies": {
+          "brace-expansion": "^2.0.2"
+        }
+      },
+      "node_modules/@tanstack/react-query": {
+        "version": "5.108.0",
+        "resolved": "https://registry.npmjs.org/@tanstack/react-query/-/react-query-5.108.0.tgz",
+        "integrity": "sha512-DpMbB8pVorEZcsHRa0Z13KQGfmndqvJbuLy9h+xfP8XpuEZBOxzq+QfXGonQ0fAgRSWhc+QsfoRETSTWxAEAVw==",
+        "dependencies": {
+          "@tanstack/query-core": "5.108.0"
+        }
+      },
+      "node_modules/@testing-library/react-native": {
+        "version": "14.1.0",
+        "resolved": "https://registry.npmjs.org/@testing-library/react-native/-/react-native-14.1.0.tgz",
+        "integrity": "sha512-tWOam5U3aUE8XqStdWAN/OuUUdGRzh/vJMg7SfCaqXNKx7orRh04590Jp4JbORctYjORoRYfJSg04I2//wnxYw==",
+        "dependencies": {
+          "jest-matcher-utils": "^30.4.1",
+          "picocolors": "^1.1.1",
+          "pretty-format": "^30.4.1",
+          "redent": "^3.0.0"
+        }
+      },
+      "node_modules/@types/jest": {
+        "version": "30.0.0",
+        "resolved": "https://registry.npmjs.org/@types/jest/-/jest-30.0.0.tgz",
+        "integrity": "sha512-XTYugzhuwqWjws0CVz8QpM36+T+Dz5mTEBKhNs/esGLnCIlGdRy+Dq78NRjd7ls7r8BC8ZRMOrKlkO1hU0JOwA==",
+        "dev": true,
+        "dependencies": {
+          "expect": "^30.0.0",
+          "pretty-format": "^30.0.0"
+        }
+      },
+      "node_modules/@types/react": {
+        "version": "19.3.0",
+        "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.0.tgz",
+        "integrity": "sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg==",
+        "dependencies": {
+          "csstype": "^3.2.2"
+        }
+      },
+      "node_modules/@typescript-eslint/eslint-plugin": {
+        "version": "8.72.1",
+        "resolved": "https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.72.1.tgz",
+        "integrity": "sha512-5CokTWXpmbylfFabsbvHC0CAw3XLaGnoa+nFJX5FR592h/LoZsENUE6p/rg5xvkKrFEXz6pYmgI29AgXc2N3BQ==",
+        "dev": true,
+        "dependencies": {
+          "@eslint-community/regexpp": "^4.12.2",
+          "@typescript-eslint/scope-manager": "8.72.1",
+          "@typescript-eslint/type-utils": "8.72.1",
+          "@typescript-eslint/utils": "8.72.1",
+          "@typescript-eslint/visitor-keys": "8.72.1",
+          "ignore": "^7.0.5",
+          "natural-compare": "^1.4.0",
+          "ts-api-utils": "^2.5.0"
+        }
+      },
+      "node_modules/@typescript-eslint/parser": {
+        "version": "8.72.1",
+        "resolved": "https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.72.1.tgz",
+        "integrity": "sha512-ZGwZP4OCfyA0AQTpEAMWz+rtX01DRhQWW5hB0ucKDEIX5U7jdmPSaMx94rQfaPAQzIYz2BimOgKOJtjfpRFQ9g==",
+        "dev": true,
+        "dependencies": {
+          "@typescript-eslint/scope-manager": "8.72.1",
+          "@typescript-eslint/types": "8.72.1",
+          "@typescript-eslint/typescript-estree": "8.72.1",
+          "@typescript-eslint/visitor-keys": "8.72.1",
+          "debug": "^4.4.3"
+        }
+      },
+      "node_modules/@typescript-eslint/type-utils": {
+        "version": "8.72.1",
+        "resolved": "https://registry.npmjs.org/@typescript-eslint/type-utils/-/type-utils-8.72.1.tgz",
+        "integrity": "sha512-iY2wlmyrXJmx4yxUGP3aYCFF3cA/6ShddOKmLU2dx7LnEykbAM8WThlxZEfd1NddqceF6eJmZUayxx9oKIYNlg==",
+        "dev": true,
+        "dependencies": {
+          "@typescript-eslint/types": "8.72.1",
+          "@typescript-eslint/typescript-estree": "8.72.1",
+          "@typescript-eslint/utils": "8.72.1",
+          "debug": "^4.4.3",
+          "ts-api-utils": "^2.5.0"
+        }
+      },
+      "node_modules/@typescript-eslint/typescript-estree": {
+        "version": "8.72.1",
+        "resolved": "https://registry.npmjs.org/@typescript-eslint/typescript-estree/-/typescript-estree-8.72.1.tgz",
+        "integrity": "sha512-DAlUoUV93hIvrtIQLwCbmZQYVZwOMhiHJrOVUUIWicFZaIYjTRqlY3I/NZevfkLmSqkNHRu2qYDcq9lrn16oOQ==",
+        "dev": true,
+        "dependencies": {
+          "@typescript-eslint/project-service": "8.72.1",
+          "@typescript-eslint/tsconfig-utils": "8.72.1",
+          "@typescript-eslint/types": "8.72.1",
+          "@typescript-eslint/visitor-keys": "8.72.1",
+          "debug": "^4.4.3",
+          "minimatch": "^10.2.2",
+          "semver": "^7.7.3",
+          "tinyglobby": "^0.2.15",
+          "ts-api-utils": "^2.5.0"
+        }
+      },
+      "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch": {
+        "version": "10.2.6",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+        "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+        "dev": true,
+        "dependencies": {
+          "brace-expansion": "^5.0.8"
+        }
+      },
+      "node_modules/@typescript-eslint/utils": {
+        "version": "8.72.1",
+        "resolved": "https://registry.npmjs.org/@typescript-eslint/utils/-/utils-8.72.1.tgz",
+        "integrity": "sha512-5v5liypurJBFHCBNqh/RjsymAD+VWcE0djuGY/BUqp5fC3Qn+luWDEksjuTtWjPn6i5zQlUtkZCRG/CYG0yCkA==",
+        "dev": true,
+        "dependencies": {
+          "@eslint-community/eslint-utils": "^4.9.1",
+          "@typescript-eslint/scope-manager": "8.72.1",
+          "@typescript-eslint/types": "8.72.1",
+          "@typescript-eslint/typescript-estree": "8.72.1"
+        }
+      },
+      "node_modules/deepmerge": {
+        "version": "4.3.1",
+        "resolved": "https://registry.npmjs.org/deepmerge/-/deepmerge-4.3.1.tgz",
+        "integrity": "sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A=="
+      },
+      "node_modules/eslint": {
+        "version": "9.39.1",
+        "resolved": "https://registry.npmjs.org/eslint/-/eslint-9.39.1.tgz",
+        "integrity": "sha512-BhHmn2yNOFA9H9JmmIVKJmd288g9hrVRDkdoIgRCRuSySRUHH7r/DI6aAXW9T1WwUuY3DFgrcaqB+deURBLR5g==",
+        "dev": true,
+        "dependencies": {
+          "@eslint-community/eslint-utils": "^4.8.0",
+          "@eslint-community/regexpp": "^4.12.1",
+          "@eslint/config-array": "^0.21.1",
+          "@eslint/config-helpers": "^0.4.2",
+          "@eslint/core": "^0.17.0",
+          "@eslint/eslintrc": "^3.3.1",
+          "@eslint/js": "9.39.1",
+          "@eslint/plugin-kit": "^0.4.1",
+          "@humanfs/node": "^0.16.6",
+          "@humanwhocodes/module-importer": "^1.0.1",
+          "@humanwhocodes/retry": "^0.4.2",
+          "@types/estree": "^1.0.6",
+          "ajv": "^6.12.4",
+          "chalk": "^4.0.0",
+          "cross-spawn": "^7.0.6",
+          "debug": "^4.3.2",
+          "escape-string-regexp": "^4.0.0",
+          "eslint-scope": "^8.4.0",
+          "eslint-visitor-keys": "^4.2.1",
+          "espree": "^10.4.0",
+          "esquery": "^1.5.0",
+          "esutils": "^2.0.2",
+          "fast-deep-equal": "^3.1.3",
+          "file-entry-cache": "^8.0.0",
+          "find-up": "^5.0.0",
+          "glob-parent": "^6.0.2",
+          "ignore": "^5.2.0",
+          "imurmurhash": "^0.1.4",
+          "is-glob": "^4.0.0",
+          "json-stable-stringify-without-jsonify": "^1.0.1",
+          "lodash.merge": "^4.6.2",
+          "minimatch": "^3.1.2",
+          "natural-compare": "^1.4.0",
+          "optionator": "^0.9.3"
+        }
+      },
+      "node_modules/eslint-config-expo": {
+        "version": "58.0.4",
+        "resolved": "https://registry.npmjs.org/eslint-config-expo/-/eslint-config-expo-58.0.4.tgz",
+        "integrity": "sha512-IcgZtJVN7bJdMMPeEw8PtrbFie96+vqSZPzw/dhhRF+cKc1LaPksIhO3aA6boiMIFZuCrQyOl6lPaqI1579wqw==",
+        "dev": true,
+        "dependencies": {
+          "@typescript-eslint/eslint-plugin": "^8.59.0",
+          "@typescript-eslint/parser": "^8.59.0",
+          "eslint-import-resolver-typescript": "^3.6.3",
+          "eslint-plugin-expo": "^1.2.1",
+          "eslint-plugin-import": "^2.30.0",
+          "eslint-plugin-react": "^7.37.3",
+          "eslint-plugin-react-hooks": "^7.0.0",
+          "globals": "^16.0.0"
+        }
+      },
+      "node_modules/expo": {
+        "version": "58.0.26",
+        "resolved": "https://registry.npmjs.org/expo/-/expo-58.0.26.tgz",
+        "integrity": "sha512-6i4kqt5lbcQdxmtnkkJ3JR5sn+A3L+xO45duLhh2rndvrek/chX/GTysTYozl4oL3+txKD53pDlJd75XRYf9Ow==",
+        "dependencies": {
+          "@babel/runtime": "^7.20.0",
+          "@expo/cli": "^58.1.21",
+          "@expo/config": "~58.0.12",
+          "@expo/config-plugins": "~58.0.13",
+          "@expo/devtools": "~58.0.2",
+          "@expo/dom-webview": "~58.0.2",
+          "@expo/fingerprint": "^0.21.10",
+          "@expo/local-build-cache-provider": "^58.0.12",
+          "@expo/log-box": "^58.0.15",
+          "@expo/log-box-utils": "^58.0.2",
+          "@expo/metro": "~58.0.0",
+          "@expo/metro-config": "~58.0.23",
+          "@ungap/structured-clone": "^1.3.0",
+          "babel-preset-expo": "~58.0.26",
+          "expo-asset": "~58.0.21",
+          "expo-constants": "~58.0.16",
+          "expo-file-system": "~58.0.14",
+          "expo-font": "~58.0.12",
+          "expo-keep-awake": "~58.0.4",
+          "expo-modules-autolinking": "~58.1.0",
+          "expo-modules-cli": "~0.5.0",
+          "expo-modules-core": "~58.1.0",
+          "pretty-format": "^29.7.0",
+          "react-refresh": "^0.14.2",
+          "whatwg-url-minimum": "^0.2.0"
+        }
+      },
+      "node_modules/expo-constants": {
+        "version": "58.0.16",
+        "resolved": "https://registry.npmjs.org/expo-constants/-/expo-constants-58.0.16.tgz",
+        "integrity": "sha512-sVETnE1ktBMclc2Ve3qNrHhOCCio75a9JdghnJYGbqblmKfrrfE+lO9K4g9kNtmslIBLTK9Dyty6PbubkXs3Yw==",
+        "dependencies": {
+          "@expo/env": "~2.6.0",
+          "@expo/require-utils": "^58.0.6"
+        }
+      },
+      "node_modules/expo-crypto": {
+        "version": "58.0.8",
+        "resolved": "https://registry.npmjs.org/expo-crypto/-/expo-crypto-58.0.8.tgz",
+        "integrity": "sha512-yMSiMlallOweQ28oQ3BqJf6I/4ZoBggFNRg+PfjG1NbQWBWzGKmkPPUrd3yT0oPW4P+AYppg+Mw6xoAYddLUKA=="
+      },
+      "node_modules/expo-doctor": {
+        "version": "1.21.8",
+        "resolved": "https://registry.npmjs.org/expo-doctor/-/expo-doctor-1.21.8.tgz",
+        "integrity": "sha512-O05U/k4AX/khIFQ9DJkDYAe5wYMGrGWiAZmyQ/gn6n99buTozKbPFnz/fzF4MjuYki19FkPQSB/UI+3pkS2q7w==",
+        "dev": true
+      },
+      "node_modules/expo-document-picker": {
+        "version": "58.0.5",
+        "resolved": "https://registry.npmjs.org/expo-document-picker/-/expo-document-picker-58.0.5.tgz",
+        "integrity": "sha512-DHv8GhjDwu2BbDWhV2j52iaqwWsA9P7n5nAwreiKRGQSxv0wpF/C0Cqpqj1B72io8E2KXddwxxKPWVPlV/kgtA=="
+      },
+      "node_modules/expo-file-system": {
+        "version": "58.0.14",
+        "resolved": "https://registry.npmjs.org/expo-file-system/-/expo-file-system-58.0.14.tgz",
+        "integrity": "sha512-VK67RQPDmWRHGbvpmPY5MeA1Ulw1LiyKs4KIN8na/q7SlkxYuPPR8biWsyX1S1/8XAHm6y2txUnYjCKh9l93lQ=="
+      },
+      "node_modules/expo-font": {
+        "version": "58.0.12",
+        "resolved": "https://registry.npmjs.org/expo-font/-/expo-font-58.0.12.tgz",
+        "integrity": "sha512-5m8TJrQ27DT1815P066HBtcHINgD8yuIqH4ca2ZyYwCsPa4QZ8UzOBDtrHnAMWMAlAgol+PGVj9aKeoYov70JA=="
+      },
+      "node_modules/expo-intent-launcher": {
+        "version": "58.0.3",
+        "resolved": "https://registry.npmjs.org/expo-intent-launcher/-/expo-intent-launcher-58.0.3.tgz",
+        "integrity": "sha512-m+InwjvC5z9mAEqNhOmen5TkAFU6vqGdr+CSL9XSQmEpT1YfanJsHg9mc8P5g5mCepKk39If7v9vz8v9iekrsg=="
+      },
+      "node_modules/expo-linking": {
+        "version": "58.0.17",
+        "resolved": "https://registry.npmjs.org/expo-linking/-/expo-linking-58.0.17.tgz",
+        "integrity": "sha512-NFOt1L+FdW1uwjnwvvW+1oZ8j0W1IpYydKKuqny7tCiDVmHLxDYiYgXbyuHNAMLdQYjCBknq4910DmTM1x/XGw==",
+        "dependencies": {
+          "expo-constants": "~58.0.16",
+          "invariant": "^2.2.4"
+        }
+      },
+      "node_modules/expo-router": {
+        "version": "58.0.32",
+        "resolved": "https://registry.npmjs.org/expo-router/-/expo-router-58.0.32.tgz",
+        "integrity": "sha512-UEfbsGvjGL8MJXj/NHt/elUupdJ5tUDvaHdSy0fEfIIeUnOqixr6KJZlyv9OrJyl4OYmWt8HuCHDyT5Pzqbfkw==",
+        "dependencies": {
+          "@expo/log-box": "^58.0.15",
+          "@expo/metro-runtime": "^58.0.17",
+          "@expo/schema-utils": "^58.0.3",
+          "@radix-ui/react-slot": "^1.2.0",
+          "@radix-ui/react-tabs": "^1.1.12",
+          "@react-native-masked-view/masked-view": "^0.3.2",
+          "@react-native/normalize-colors": "0.88.1",
+          "client-only": "^0.0.1",
+          "expo-glass-effect": "^58.0.5",
+          "expo-server": "^58.1.0",
+          "expo-status-bar": "^58.0.5",
+          "nanoid": "^3.3.18",
+          "react-fast-compare": "^3.2.2",
+          "react-is": "^19.1.0",
+          "react-native-drawer-layout": "^4.2.12",
+          "react-native-screens": "^4.30.1 || ^5.0.0-beta.1",
+          "server-only": "^0.0.1",
+          "sf-symbols-typescript": "^2.1.0",
+          "standard-navigation": "^0.0.5"
+        }
+      },
+      "node_modules/expo-secure-store": {
+        "version": "58.0.3",
+        "resolved": "https://registry.npmjs.org/expo-secure-store/-/expo-secure-store-58.0.3.tgz",
+        "integrity": "sha512-RpubZfqJREEcwKbx3HFoWbtDd31t+yESMj7Ei5/mGQp5vViwUBzL4nUCZRLFyt+O690mT8We7dDtIUZeIk6LbQ=="
+      },
+      "node_modules/expo-sharing": {
+        "version": "58.0.23",
+        "resolved": "https://registry.npmjs.org/expo-sharing/-/expo-sharing-58.0.23.tgz",
+        "integrity": "sha512-TRu/CM7s4caW0TcVurO49468jtHAraoRVa4et5lHWKd18/5tfFMOA3ZAxsEezBaI8ehcLXhWc9FPBSxtYY6GYQ==",
+        "dependencies": {
+          "@expo/config-plugins": "^58.0.13",
+          "@expo/config-types": "^58.0.3",
+          "@expo/plist": "^0.10.2"
+        }
+      },
+      "node_modules/expo-status-bar": {
+        "version": "58.0.5",
+        "resolved": "https://registry.npmjs.org/expo-status-bar/-/expo-status-bar-58.0.5.tgz",
+        "integrity": "sha512-Lq1h7QpNY2FY7+Dyrn15atrFZs1Yd4IfMfhwyyWb3TqWc+vwtYZH54W9VhhjqXtgitXe+RVAX7YZoCekjbLmug=="
+      },
+      "node_modules/expo-system-ui": {
+        "version": "58.0.7",
+        "resolved": "https://registry.npmjs.org/expo-system-ui/-/expo-system-ui-58.0.7.tgz",
+        "integrity": "sha512-XxrMY93bT8MpZUlc6uRKzkeUoXhBi/Eq8j3qx2pjk0ARCV+0Ed1eqzmgxuAoKZ+10cyOZVSke5Hhi78NVFReuQ==",
+        "dependencies": {
+          "@react-native/normalize-colors": "0.88.1",
+          "debug": "^4.3.2"
+        }
+      },
+      "node_modules/expo/node_modules/@expo/cli": {
+        "version": "58.1.21",
+        "resolved": "https://registry.npmjs.org/@expo/cli/-/cli-58.1.21.tgz",
+        "integrity": "sha512-E+27FQ1Y26fVb0p1wVHBFkbe5oQubUXLwF/au5Vy8OCqDWrmbekBQamRI4mBhY15FhZQxAkyK0e6hXcEFKVBOw==",
+        "dependencies": {
+          "@expo/code-signing-certificates": "^0.0.7",
+          "@expo/config": "~58.0.12",
+          "@expo/config-plugins": "~58.0.13",
+          "@expo/devcert": "^1.2.2",
+          "@expo/env": "~2.6.0",
+          "@expo/image-utils": "^0.12.7",
+          "@expo/inline-modules": "^0.2.10",
+          "@expo/json-file": "^11.2.1",
+          "@expo/log-box": "^58.0.15",
+          "@expo/log-box-utils": "^58.0.2",
+          "@expo/metro": "~58.0.0",
+          "@expo/metro-config": "58.0.23",
+          "@expo/metro-file-map": "^58.0.6",
+          "@expo/osascript": "^2.8.1",
+          "@expo/package-manager": "^1.14.2",
+          "@expo/platforms": "^58.0.1",
+          "@expo/plist": "^0.10.2",
+          "@expo/prebuild-config": "^58.0.20",
+          "@expo/require-utils": "^58.0.6",
+          "@expo/router-server": "^58.0.23",
+          "@expo/schema-utils": "^58.0.3",
+          "@expo/spawn-async": "^1.8.0",
+          "@expo/ws-tunnel": "^2.0.1",
+          "@expo/xcpretty": "^4.4.6",
+          "@react-native/asset-utils": "0.88.1",
+          "@react-native/dev-middleware": "0.88.1",
+          "@react-native/js-polyfills": "0.88.1",
+          "2g": "^1.0.1",
+          "accepts": "^1.3.8",
+          "agent-cli-detector": "0.1.7",
+          "arg": "^5.0.2",
+          "bplist-creator": "0.1.0",
+          "bplist-parser": "^0.3.1",
+          "chalk": "^4.0.0",
+          "ci-info": "^3.3.0",
+          "compression": "^1.7.4",
+          "connect": "^3.7.0",
+          "dnssd-advertise": "^1.1.6",
+          "expo-server": "^58.1.0",
+          "fetch-nodeshim": "^0.4.10",
+          "lan-network": "^0.2.1",
+          "multitars": "^1.0.2",
+          "node-forge": "^1.4.0",
+          "npm-package-arg": "^11.0.0",
+          "ora": "^3.4.0",
+          "picomatch": "^4.0.4",
+          "pretty-format": "^29.7.0",
+          "progress": "^2.0.3",
+          "prompts": "^2.3.2",
+          "resolve-from": "^5.0.0",
+          "sandbox-cli-detector": "^0.2.0",
+          "semver": "^7.7.4",
+          "send": "^0.19.0",
+          "slugify": "^1.3.4",
+          "stacktrace-parser": "^0.1.10",
+          "structured-headers": "^0.4.1",
+          "terminal-link": "^2.1.1",
+          "tinyglobby": "^0.2.15",
+          "toqr": "^0.1.1",
+          "wrap-ansi": "^7.0.0",
+          "ws": "^8.12.1"
+        }
+      },
+      "node_modules/glob": {
+        "version": "13.0.6",
+        "resolved": "https://registry.npmjs.org/glob/-/glob-13.0.6.tgz",
+        "integrity": "sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==",
+        "dependencies": {
+          "minimatch": "^10.2.2",
+          "minipass": "^7.1.3",
+          "path-scurry": "^2.0.2"
+        }
+      },
+      "node_modules/glob/node_modules/minimatch": {
+        "version": "10.2.6",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+        "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+        "dependencies": {
+          "brace-expansion": "^5.0.8"
+        }
+      },
+      "node_modules/jest": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/jest/-/jest-30.5.2.tgz",
+        "integrity": "sha512-3gnpdBIza8ijCl3iMV9ChE3hSt1+46865qqod863gQtJr1DixOkAU5DoGbi3u+XlRcw++BhZQMu/y4xBdHBvSQ==",
+        "dependencies": {
+          "@jest/core": "30.5.2",
+          "@jest/types": "30.5.1",
+          "import-local": "^3.2.0",
+          "jest-cli": "30.5.2"
+        }
+      },
+      "node_modules/jest-circus": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/jest-circus/-/jest-circus-30.5.2.tgz",
+        "integrity": "sha512-vffFgjs5JSJ9q4ds1vNW3klKYPJfYfIY61LT/zaZgvTeASJOWZUt8LBfHgIcV4rwxlPBLl/ePBGccHEclS4PlQ==",
+        "dependencies": {
+          "@jest/environment": "30.5.2",
+          "@jest/expect": "30.5.2",
+          "@jest/test-result": "30.5.2",
+          "@jest/types": "30.5.1",
+          "@types/node": "*",
+          "chalk": "^4.1.2",
+          "co": "^4.6.0",
+          "dedent": "^1.6.0",
+          "is-generator-fn": "^2.1.0",
+          "jest-each": "30.5.2",
+          "jest-matcher-utils": "30.5.2",
+          "jest-message-util": "30.5.1",
+          "jest-runtime": "30.5.2",
+          "jest-snapshot": "30.5.2",
+          "jest-util": "30.5.1",
+          "p-limit": "^3.1.0",
+          "pretty-format": "30.5.1",
+          "pure-rand": "^7.0.0",
+          "slash": "^3.0.0",
+          "stack-utils": "^2.0.6"
+        }
+      },
+      "node_modules/jest-cli": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/jest-cli/-/jest-cli-30.5.2.tgz",
+        "integrity": "sha512-YYYxUUVjFgPvgEleKNKMaYGIFgR3l3832Cl0kRL/oCiDZ03v7wImUtquHl2OOBCCNgprjZgBN5bczS/JklPBDg==",
+        "dependencies": {
+          "@jest/core": "30.5.2",
+          "@jest/test-result": "30.5.2",
+          "@jest/types": "30.5.1",
+          "chalk": "^4.1.2",
+          "exit-x": "^0.2.2",
+          "import-local": "^3.2.0",
+          "jest-config": "30.5.2",
+          "jest-util": "30.5.1",
+          "jest-validate": "30.5.1",
+          "yargs": "^17.7.2"
+        }
+      },
+      "node_modules/jest-config": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/jest-config/-/jest-config-30.5.2.tgz",
+        "integrity": "sha512-U6221OZekabePvGcGPf4raIBKMvYQWFHvhobDJRojOYaFMj2HaGytAdknjDhYc6JTz2fdHW9+6k0wWUDaNeOFQ==",
+        "dependencies": {
+          "@babel/core": "^7.27.4",
+          "@jest/get-type": "30.5.0",
+          "@jest/pattern": "30.5.0",
+          "@jest/test-sequencer": "30.5.2",
+          "@jest/types": "30.5.1",
+          "babel-jest": "30.5.2",
+          "chalk": "^4.1.2",
+          "ci-info": "^4.2.0",
+          "deepmerge": "^4.3.1",
+          "glob": "^13.0.6",
+          "graceful-fs": "^4.2.11",
+          "jest-circus": "30.5.2",
+          "jest-docblock": "30.5.0",
+          "jest-environment-node": "30.5.2",
+          "jest-regex-util": "30.5.0",
+          "jest-resolve": "30.5.1",
+          "jest-runner": "30.5.2",
+          "jest-util": "30.5.1",
+          "jest-validate": "30.5.1",
+          "parse-json": "^5.2.0",
+          "pretty-format": "30.5.1",
+          "slash": "^3.0.0",
+          "strip-json-comments": "^3.1.1"
+        }
+      },
+      "node_modules/jest-config/node_modules/@jest/transform": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/transform/-/transform-30.5.2.tgz",
+        "integrity": "sha512-LBGwmaE886C41jDZ65eqR1YbXM7642MK3ZhTowZd5+xDlrDLuf4ePuDdDmVSvcr8NTVJ3MqxLkMbUCzuigUaoQ==",
+        "dependencies": {
+          "@babel/core": "^7.27.4",
+          "@jest/types": "30.5.1",
+          "@jridgewell/trace-mapping": "^0.3.31",
+          "babel-plugin-istanbul": "^8.0.0",
+          "chalk": "^4.1.2",
+          "convert-source-map": "^2.0.0",
+          "fast-json-stable-stringify": "^2.1.0",
+          "graceful-fs": "^4.2.11",
+          "jest-haste-map": "30.5.1",
+          "jest-regex-util": "30.5.0",
+          "jest-util": "30.5.1",
+          "pirates": "^4.0.7",
+          "slash": "^3.0.0",
+          "write-file-atomic": "^5.0.1"
+        }
+      },
+      "node_modules/jest-config/node_modules/babel-jest": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/babel-jest/-/babel-jest-30.5.2.tgz",
+        "integrity": "sha512-ES8WeJ2fNWPEDunyAtUfJ12nHyaWUloCHdkfK2oW5uSoQSUmjNKdWiGaXJITJwvFEWoD/evHEg/QoCXAvLaQqQ==",
+        "dependencies": {
+          "@jest/transform": "30.5.2",
+          "@types/babel__core": "^7.20.5",
+          "babel-plugin-istanbul": "^8.0.0",
+          "babel-preset-jest": "30.5.0",
+          "chalk": "^4.1.2",
+          "graceful-fs": "^4.2.11",
+          "slash": "^3.0.0"
+        }
+      },
+      "node_modules/jest-config/node_modules/babel-plugin-istanbul": {
+        "version": "8.0.0",
+        "resolved": "https://registry.npmjs.org/babel-plugin-istanbul/-/babel-plugin-istanbul-8.0.0.tgz",
+        "integrity": "sha512-18wCskrN3DgbuBmp1gr7LBGT8xdz5xhQQqFvFhVxbkl8VBCrMKQ2YtqBWtUal1Zrc1HTuX0011+Brjw78TCFkg==",
+        "dependencies": {
+          "@babel/helper-plugin-utils": "^7.0.0",
+          "@istanbuljs/load-nyc-config": "^1.0.0",
+          "@istanbuljs/schema": "^0.1.3",
+          "istanbul-lib-instrument": "^6.0.2",
+          "test-exclude": "^7.0.1"
+        }
+      },
+      "node_modules/jest-config/node_modules/minimatch": {
+        "version": "10.2.6",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+        "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+        "dependencies": {
+          "brace-expansion": "^5.0.8"
+        }
+      },
+      "node_modules/jest-config/node_modules/test-exclude": {
+        "version": "7.0.2",
+        "resolved": "https://registry.npmjs.org/test-exclude/-/test-exclude-7.0.2.tgz",
+        "integrity": "sha512-u9E6A+ZDYdp7a4WnarkXPZOx8Ilz46+kby6p1yZ8zsGTz9gYa6FIS7lj2oezzNKmtdyyJNNmmXDppga5GB7kSw==",
+        "dependencies": {
+          "@istanbuljs/schema": "^0.1.2",
+          "glob": "^10.4.1",
+          "minimatch": "^10.2.2"
+        }
+      },
+      "node_modules/jest-config/node_modules/test-exclude/node_modules/glob": {
+        "version": "10.5.0",
+        "resolved": "https://registry.npmjs.org/glob/-/glob-10.5.0.tgz",
+        "integrity": "sha512-DfXN8DfhJ7NH3Oe7cFmu3NCu1wKbkReJ8TorzSAFbSKrlNaQSKfIzqYqVY8zlbs2NLBbWpRiU52GX2PbaBVNkg==",
+        "dependencies": {
+          "foreground-child": "^3.1.0",
+          "jackspeak": "^3.1.2",
+          "minimatch": "^9.0.4",
+          "minipass": "^7.1.2",
+          "package-json-from-dist": "^1.0.0",
+          "path-scurry": "^1.11.1"
+        }
+      },
+      "node_modules/jest-config/node_modules/test-exclude/node_modules/glob/node_modules/minimatch": {
+        "version": "9.0.9",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-9.0.9.tgz",
+        "integrity": "sha512-OBwBN9AL4dqmETlpS2zasx+vTeWclWzkblfZk7KTA5j3jeOONz/tRCnZomUyvNg83wL5Zv9Ss6HMJXAgL8R2Yg==",
+        "dependencies": {
+          "brace-expansion": "^2.0.2"
+        }
+      },
+      "node_modules/jest-expo": {
+        "version": "58.0.15",
+        "resolved": "https://registry.npmjs.org/jest-expo/-/jest-expo-58.0.15.tgz",
+        "integrity": "sha512-3m7JlS6Lmay8FfhTFGitmSjktO5uIgerxRidxv223MRauZnJjfxbKzK8A/ATot8Y+1Ac9qZY518+O7RQ2Xe58Q==",
+        "dev": true,
+        "dependencies": {
+          "@jest/create-cache-key-function": "^30.0.0",
+          "@jest/globals": "^30.0.0",
+          "babel-jest": "^30.0.0",
+          "jest-environment-jsdom": "^30.0.0",
+          "jest-environment-node": "^30.0.0",
+          "jest-mock": "^30.0.0",
+          "jest-snapshot": "^30.0.0",
+          "jest-watch-select-projects": "^2.0.0",
+          "jest-watch-typeahead": "^3.0.1",
+          "json5": "^2.2.3",
+          "lodash": "^4.18.1",
+          "server-only": "^0.0.1",
+          "stacktrace-js": "^2.0.2",
+          "test-renderer": "1.3.0"
+        }
+      },
+      "node_modules/jest-expo/node_modules/@jest/transform": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/transform/-/transform-30.5.2.tgz",
+        "integrity": "sha512-LBGwmaE886C41jDZ65eqR1YbXM7642MK3ZhTowZd5+xDlrDLuf4ePuDdDmVSvcr8NTVJ3MqxLkMbUCzuigUaoQ==",
+        "dev": true,
+        "dependencies": {
+          "@babel/core": "^7.27.4",
+          "@jest/types": "30.5.1",
+          "@jridgewell/trace-mapping": "^0.3.31",
+          "babel-plugin-istanbul": "^8.0.0",
+          "chalk": "^4.1.2",
+          "convert-source-map": "^2.0.0",
+          "fast-json-stable-stringify": "^2.1.0",
+          "graceful-fs": "^4.2.11",
+          "jest-haste-map": "30.5.1",
+          "jest-regex-util": "30.5.0",
+          "jest-util": "30.5.1",
+          "pirates": "^4.0.7",
+          "slash": "^3.0.0",
+          "write-file-atomic": "^5.0.1"
+        }
+      },
+      "node_modules/jest-expo/node_modules/babel-jest": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/babel-jest/-/babel-jest-30.5.2.tgz",
+        "integrity": "sha512-ES8WeJ2fNWPEDunyAtUfJ12nHyaWUloCHdkfK2oW5uSoQSUmjNKdWiGaXJITJwvFEWoD/evHEg/QoCXAvLaQqQ==",
+        "dev": true,
+        "dependencies": {
+          "@jest/transform": "30.5.2",
+          "@types/babel__core": "^7.20.5",
+          "babel-plugin-istanbul": "^8.0.0",
+          "babel-preset-jest": "30.5.0",
+          "chalk": "^4.1.2",
+          "graceful-fs": "^4.2.11",
+          "slash": "^3.0.0"
+        }
+      },
+      "node_modules/jest-expo/node_modules/babel-plugin-istanbul": {
+        "version": "8.0.0",
+        "resolved": "https://registry.npmjs.org/babel-plugin-istanbul/-/babel-plugin-istanbul-8.0.0.tgz",
+        "integrity": "sha512-18wCskrN3DgbuBmp1gr7LBGT8xdz5xhQQqFvFhVxbkl8VBCrMKQ2YtqBWtUal1Zrc1HTuX0011+Brjw78TCFkg==",
+        "dev": true,
+        "dependencies": {
+          "@babel/helper-plugin-utils": "^7.0.0",
+          "@istanbuljs/load-nyc-config": "^1.0.0",
+          "@istanbuljs/schema": "^0.1.3",
+          "istanbul-lib-instrument": "^6.0.2",
+          "test-exclude": "^7.0.1"
+        }
+      },
+      "node_modules/jest-expo/node_modules/glob": {
+        "version": "10.5.0",
+        "resolved": "https://registry.npmjs.org/glob/-/glob-10.5.0.tgz",
+        "integrity": "sha512-DfXN8DfhJ7NH3Oe7cFmu3NCu1wKbkReJ8TorzSAFbSKrlNaQSKfIzqYqVY8zlbs2NLBbWpRiU52GX2PbaBVNkg==",
+        "dev": true,
+        "dependencies": {
+          "foreground-child": "^3.1.0",
+          "jackspeak": "^3.1.2",
+          "minimatch": "^9.0.4",
+          "minipass": "^7.1.2",
+          "package-json-from-dist": "^1.0.0",
+          "path-scurry": "^1.11.1"
+        }
+      },
+      "node_modules/jest-expo/node_modules/glob/node_modules/minimatch": {
+        "version": "9.0.9",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-9.0.9.tgz",
+        "integrity": "sha512-OBwBN9AL4dqmETlpS2zasx+vTeWclWzkblfZk7KTA5j3jeOONz/tRCnZomUyvNg83wL5Zv9Ss6HMJXAgL8R2Yg==",
+        "dev": true,
+        "dependencies": {
+          "brace-expansion": "^2.0.2"
+        }
+      },
+      "node_modules/jest-expo/node_modules/minimatch": {
+        "version": "10.2.6",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+        "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+        "dev": true,
+        "dependencies": {
+          "brace-expansion": "^5.0.8"
+        }
+      },
+      "node_modules/jest-expo/node_modules/test-exclude": {
+        "version": "7.0.2",
+        "resolved": "https://registry.npmjs.org/test-exclude/-/test-exclude-7.0.2.tgz",
+        "integrity": "sha512-u9E6A+ZDYdp7a4WnarkXPZOx8Ilz46+kby6p1yZ8zsGTz9gYa6FIS7lj2oezzNKmtdyyJNNmmXDppga5GB7kSw==",
+        "dev": true,
+        "dependencies": {
+          "@istanbuljs/schema": "^0.1.2",
+          "glob": "^10.4.1",
+          "minimatch": "^10.2.2"
+        }
+      },
+      "node_modules/jest-resolve-dependencies": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/jest-resolve-dependencies/-/jest-resolve-dependencies-30.5.2.tgz",
+        "integrity": "sha512-GMI0DP5enX9Z2qW2zFy1bOkrCfWAOPRJQ7qHt0pdfrxBPsgWxglMPrRSK2TX/wRWYxcPRSLFg3Z88qPOzHx7FQ==",
+        "dependencies": {
+          "jest-regex-util": "30.5.0",
+          "jest-snapshot": "30.5.2"
+        }
+      },
+      "node_modules/jest-runner": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/jest-runner/-/jest-runner-30.5.2.tgz",
+        "integrity": "sha512-/B6px7hiiNhVSRwuv9AGn0nawYvwsHeQZ3ItTd5Gp2diFd0EOKaWVeWqcbw3L88vx1GfpCKjQkxWItZCTl11Rw==",
+        "dependencies": {
+          "@jest/console": "30.5.2",
+          "@jest/environment": "30.5.2",
+          "@jest/source-map": "30.5.2",
+          "@jest/test-result": "30.5.2",
+          "@jest/transform": "30.5.2",
+          "@jest/types": "30.5.1",
+          "@types/node": "*",
+          "chalk": "^4.1.2",
+          "emittery": "^0.13.1",
+          "exit-x": "^0.2.2",
+          "graceful-fs": "^4.2.11",
+          "jest-docblock": "30.5.0",
+          "jest-environment-node": "30.5.2",
+          "jest-haste-map": "30.5.1",
+          "jest-leak-detector": "30.5.1",
+          "jest-message-util": "30.5.1",
+          "jest-resolve": "30.5.1",
+          "jest-runtime": "30.5.2",
+          "jest-util": "30.5.1",
+          "jest-watcher": "30.5.2",
+          "jest-worker": "30.5.1",
+          "p-limit": "^3.1.0"
+        }
+      },
+      "node_modules/jest-runner/node_modules/@jest/transform": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/transform/-/transform-30.5.2.tgz",
+        "integrity": "sha512-LBGwmaE886C41jDZ65eqR1YbXM7642MK3ZhTowZd5+xDlrDLuf4ePuDdDmVSvcr8NTVJ3MqxLkMbUCzuigUaoQ==",
+        "dependencies": {
+          "@babel/core": "^7.27.4",
+          "@jest/types": "30.5.1",
+          "@jridgewell/trace-mapping": "^0.3.31",
+          "babel-plugin-istanbul": "^8.0.0",
+          "chalk": "^4.1.2",
+          "convert-source-map": "^2.0.0",
+          "fast-json-stable-stringify": "^2.1.0",
+          "graceful-fs": "^4.2.11",
+          "jest-haste-map": "30.5.1",
+          "jest-regex-util": "30.5.0",
+          "jest-util": "30.5.1",
+          "pirates": "^4.0.7",
+          "slash": "^3.0.0",
+          "write-file-atomic": "^5.0.1"
+        }
+      },
+      "node_modules/jest-runner/node_modules/babel-plugin-istanbul": {
+        "version": "8.0.0",
+        "resolved": "https://registry.npmjs.org/babel-plugin-istanbul/-/babel-plugin-istanbul-8.0.0.tgz",
+        "integrity": "sha512-18wCskrN3DgbuBmp1gr7LBGT8xdz5xhQQqFvFhVxbkl8VBCrMKQ2YtqBWtUal1Zrc1HTuX0011+Brjw78TCFkg==",
+        "dependencies": {
+          "@babel/helper-plugin-utils": "^7.0.0",
+          "@istanbuljs/load-nyc-config": "^1.0.0",
+          "@istanbuljs/schema": "^0.1.3",
+          "istanbul-lib-instrument": "^6.0.2",
+          "test-exclude": "^7.0.1"
+        }
+      },
+      "node_modules/jest-runner/node_modules/glob": {
+        "version": "10.5.0",
+        "resolved": "https://registry.npmjs.org/glob/-/glob-10.5.0.tgz",
+        "integrity": "sha512-DfXN8DfhJ7NH3Oe7cFmu3NCu1wKbkReJ8TorzSAFbSKrlNaQSKfIzqYqVY8zlbs2NLBbWpRiU52GX2PbaBVNkg==",
+        "dependencies": {
+          "foreground-child": "^3.1.0",
+          "jackspeak": "^3.1.2",
+          "minimatch": "^9.0.4",
+          "minipass": "^7.1.2",
+          "package-json-from-dist": "^1.0.0",
+          "path-scurry": "^1.11.1"
+        }
+      },
+      "node_modules/jest-runner/node_modules/glob/node_modules/minimatch": {
+        "version": "9.0.9",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-9.0.9.tgz",
+        "integrity": "sha512-OBwBN9AL4dqmETlpS2zasx+vTeWclWzkblfZk7KTA5j3jeOONz/tRCnZomUyvNg83wL5Zv9Ss6HMJXAgL8R2Yg==",
+        "dependencies": {
+          "brace-expansion": "^2.0.2"
+        }
+      },
+      "node_modules/jest-runner/node_modules/minimatch": {
+        "version": "10.2.6",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+        "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+        "dependencies": {
+          "brace-expansion": "^5.0.8"
+        }
+      },
+      "node_modules/jest-runner/node_modules/test-exclude": {
+        "version": "7.0.2",
+        "resolved": "https://registry.npmjs.org/test-exclude/-/test-exclude-7.0.2.tgz",
+        "integrity": "sha512-u9E6A+ZDYdp7a4WnarkXPZOx8Ilz46+kby6p1yZ8zsGTz9gYa6FIS7lj2oezzNKmtdyyJNNmmXDppga5GB7kSw==",
+        "dependencies": {
+          "@istanbuljs/schema": "^0.1.2",
+          "glob": "^10.4.1",
+          "minimatch": "^10.2.2"
+        }
+      },
+      "node_modules/jest-runtime": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/jest-runtime/-/jest-runtime-30.5.2.tgz",
+        "integrity": "sha512-0paUAHBlheai10A3XSy9Xh+YBG0IROy+/qzcDPzQ/nbbXrznQzeWy5qniICWK6d3W3scaRQCVAbXdcK0ibBq4w==",
+        "dependencies": {
+          "@jest/environment": "30.5.2",
+          "@jest/fake-timers": "30.5.2",
+          "@jest/globals": "30.5.2",
+          "@jest/source-map": "30.5.2",
+          "@jest/test-result": "30.5.2",
+          "@jest/transform": "30.5.2",
+          "@jest/types": "30.5.1",
+          "@types/node": "*",
+          "chalk": "^4.1.2",
+          "cjs-module-lexer": "^2.2.0",
+          "collect-v8-coverage": "^1.0.2",
+          "es-module-lexer": "^2.1.0",
+          "glob": "^13.0.6",
+          "graceful-fs": "^4.2.11",
+          "jest-haste-map": "30.5.1",
+          "jest-message-util": "30.5.1",
+          "jest-mock": "30.5.2",
+          "jest-regex-util": "30.5.0",
+          "jest-resolve": "30.5.1",
+          "jest-snapshot": "30.5.2",
+          "jest-util": "30.5.1",
+          "slash": "^3.0.0",
+          "strip-bom": "^4.0.0"
+        }
+      },
+      "node_modules/jest-runtime/node_modules/@jest/transform": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/transform/-/transform-30.5.2.tgz",
+        "integrity": "sha512-LBGwmaE886C41jDZ65eqR1YbXM7642MK3ZhTowZd5+xDlrDLuf4ePuDdDmVSvcr8NTVJ3MqxLkMbUCzuigUaoQ==",
+        "dependencies": {
+          "@babel/core": "^7.27.4",
+          "@jest/types": "30.5.1",
+          "@jridgewell/trace-mapping": "^0.3.31",
+          "babel-plugin-istanbul": "^8.0.0",
+          "chalk": "^4.1.2",
+          "convert-source-map": "^2.0.0",
+          "fast-json-stable-stringify": "^2.1.0",
+          "graceful-fs": "^4.2.11",
+          "jest-haste-map": "30.5.1",
+          "jest-regex-util": "30.5.0",
+          "jest-util": "30.5.1",
+          "pirates": "^4.0.7",
+          "slash": "^3.0.0",
+          "write-file-atomic": "^5.0.1"
+        }
+      },
+      "node_modules/jest-runtime/node_modules/babel-plugin-istanbul": {
+        "version": "8.0.0",
+        "resolved": "https://registry.npmjs.org/babel-plugin-istanbul/-/babel-plugin-istanbul-8.0.0.tgz",
+        "integrity": "sha512-18wCskrN3DgbuBmp1gr7LBGT8xdz5xhQQqFvFhVxbkl8VBCrMKQ2YtqBWtUal1Zrc1HTuX0011+Brjw78TCFkg==",
+        "dependencies": {
+          "@babel/helper-plugin-utils": "^7.0.0",
+          "@istanbuljs/load-nyc-config": "^1.0.0",
+          "@istanbuljs/schema": "^0.1.3",
+          "istanbul-lib-instrument": "^6.0.2",
+          "test-exclude": "^7.0.1"
+        }
+      },
+      "node_modules/jest-runtime/node_modules/minimatch": {
+        "version": "10.2.6",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+        "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+        "dependencies": {
+          "brace-expansion": "^5.0.8"
+        }
+      },
+      "node_modules/jest-runtime/node_modules/test-exclude": {
+        "version": "7.0.2",
+        "resolved": "https://registry.npmjs.org/test-exclude/-/test-exclude-7.0.2.tgz",
+        "integrity": "sha512-u9E6A+ZDYdp7a4WnarkXPZOx8Ilz46+kby6p1yZ8zsGTz9gYa6FIS7lj2oezzNKmtdyyJNNmmXDppga5GB7kSw==",
+        "dependencies": {
+          "@istanbuljs/schema": "^0.1.2",
+          "glob": "^10.4.1",
+          "minimatch": "^10.2.2"
+        }
+      },
+      "node_modules/jest-runtime/node_modules/test-exclude/node_modules/glob": {
+        "version": "10.5.0",
+        "resolved": "https://registry.npmjs.org/glob/-/glob-10.5.0.tgz",
+        "integrity": "sha512-DfXN8DfhJ7NH3Oe7cFmu3NCu1wKbkReJ8TorzSAFbSKrlNaQSKfIzqYqVY8zlbs2NLBbWpRiU52GX2PbaBVNkg==",
+        "dependencies": {
+          "foreground-child": "^3.1.0",
+          "jackspeak": "^3.1.2",
+          "minimatch": "^9.0.4",
+          "minipass": "^7.1.2",
+          "package-json-from-dist": "^1.0.0",
+          "path-scurry": "^1.11.1"
+        }
+      },
+      "node_modules/jest-runtime/node_modules/test-exclude/node_modules/glob/node_modules/minimatch": {
+        "version": "9.0.9",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-9.0.9.tgz",
+        "integrity": "sha512-OBwBN9AL4dqmETlpS2zasx+vTeWclWzkblfZk7KTA5j3jeOONz/tRCnZomUyvNg83wL5Zv9Ss6HMJXAgL8R2Yg==",
+        "dependencies": {
+          "brace-expansion": "^2.0.2"
+        }
+      },
+      "node_modules/jest-snapshot": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/jest-snapshot/-/jest-snapshot-30.5.2.tgz",
+        "integrity": "sha512-jKIdes25AnAH73dOCi2qE6J6vHJ6L2vyBS11M89kT50DVJcLTf2AOjvcc+2vVaN8lUbY5v2R83aqXo3Ro9fqYA==",
+        "dependencies": {
+          "@babel/core": "^7.27.4",
+          "@babel/generator": "^7.27.5",
+          "@babel/plugin-syntax-jsx": "^7.27.1",
+          "@babel/plugin-syntax-typescript": "^7.27.1",
+          "@babel/types": "^7.27.3",
+          "@jest/expect-utils": "30.5.2",
+          "@jest/get-type": "30.5.0",
+          "@jest/snapshot-utils": "30.5.1",
+          "@jest/transform": "30.5.2",
+          "@jest/types": "30.5.1",
+          "babel-preset-current-node-syntax": "^1.2.0",
+          "chalk": "^4.1.2",
+          "expect": "30.5.2",
+          "graceful-fs": "^4.2.11",
+          "jest-diff": "30.5.2",
+          "jest-matcher-utils": "30.5.2",
+          "jest-message-util": "30.5.1",
+          "jest-util": "30.5.1",
+          "pretty-format": "30.5.1",
+          "semver": "^7.7.2",
+          "synckit": "^0.11.8"
+        }
+      },
+      "node_modules/jest-snapshot/node_modules/@jest/transform": {
+        "version": "30.5.2",
+        "resolved": "https://registry.npmjs.org/@jest/transform/-/transform-30.5.2.tgz",
+        "integrity": "sha512-LBGwmaE886C41jDZ65eqR1YbXM7642MK3ZhTowZd5+xDlrDLuf4ePuDdDmVSvcr8NTVJ3MqxLkMbUCzuigUaoQ==",
+        "dependencies": {
+          "@babel/core": "^7.27.4",
+          "@jest/types": "30.5.1",
+          "@jridgewell/trace-mapping": "^0.3.31",
+          "babel-plugin-istanbul": "^8.0.0",
+          "chalk": "^4.1.2",
+          "convert-source-map": "^2.0.0",
+          "fast-json-stable-stringify": "^2.1.0",
+          "graceful-fs": "^4.2.11",
+          "jest-haste-map": "30.5.1",
+          "jest-regex-util": "30.5.0",
+          "jest-util": "30.5.1",
+          "pirates": "^4.0.7",
+          "slash": "^3.0.0",
+          "write-file-atomic": "^5.0.1"
+        }
+      },
+      "node_modules/jest-snapshot/node_modules/babel-plugin-istanbul": {
+        "version": "8.0.0",
+        "resolved": "https://registry.npmjs.org/babel-plugin-istanbul/-/babel-plugin-istanbul-8.0.0.tgz",
+        "integrity": "sha512-18wCskrN3DgbuBmp1gr7LBGT8xdz5xhQQqFvFhVxbkl8VBCrMKQ2YtqBWtUal1Zrc1HTuX0011+Brjw78TCFkg==",
+        "dependencies": {
+          "@babel/helper-plugin-utils": "^7.0.0",
+          "@istanbuljs/load-nyc-config": "^1.0.0",
+          "@istanbuljs/schema": "^0.1.3",
+          "istanbul-lib-instrument": "^6.0.2",
+          "test-exclude": "^7.0.1"
+        }
+      },
+      "node_modules/jest-snapshot/node_modules/glob": {
+        "version": "10.5.0",
+        "resolved": "https://registry.npmjs.org/glob/-/glob-10.5.0.tgz",
+        "integrity": "sha512-DfXN8DfhJ7NH3Oe7cFmu3NCu1wKbkReJ8TorzSAFbSKrlNaQSKfIzqYqVY8zlbs2NLBbWpRiU52GX2PbaBVNkg==",
+        "dependencies": {
+          "foreground-child": "^3.1.0",
+          "jackspeak": "^3.1.2",
+          "minimatch": "^9.0.4",
+          "minipass": "^7.1.2",
+          "package-json-from-dist": "^1.0.0",
+          "path-scurry": "^1.11.1"
+        }
+      },
+      "node_modules/jest-snapshot/node_modules/glob/node_modules/minimatch": {
+        "version": "9.0.9",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-9.0.9.tgz",
+        "integrity": "sha512-OBwBN9AL4dqmETlpS2zasx+vTeWclWzkblfZk7KTA5j3jeOONz/tRCnZomUyvNg83wL5Zv9Ss6HMJXAgL8R2Yg==",
+        "dependencies": {
+          "brace-expansion": "^2.0.2"
+        }
+      },
+      "node_modules/jest-snapshot/node_modules/minimatch": {
+        "version": "10.2.6",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+        "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+        "dependencies": {
+          "brace-expansion": "^5.0.8"
+        }
+      },
+      "node_modules/jest-snapshot/node_modules/test-exclude": {
+        "version": "7.0.2",
+        "resolved": "https://registry.npmjs.org/test-exclude/-/test-exclude-7.0.2.tgz",
+        "integrity": "sha512-u9E6A+ZDYdp7a4WnarkXPZOx8Ilz46+kby6p1yZ8zsGTz9gYa6FIS7lj2oezzNKmtdyyJNNmmXDppga5GB7kSw==",
+        "dependencies": {
+          "@istanbuljs/schema": "^0.1.2",
+          "glob": "^10.4.1",
+          "minimatch": "^10.2.2"
+        }
+      },
+      "node_modules/jest-watch-typeahead": {
+        "version": "3.0.1",
+        "resolved": "https://registry.npmjs.org/jest-watch-typeahead/-/jest-watch-typeahead-3.0.1.tgz",
+        "integrity": "sha512-SFmHcvdueTswZlVhPCWfLXMazvwZlA2UZTrcE7MC3NwEVeWvEcOx6HUe+igMbnmA6qowuBSW4in8iC6J2EYsgQ==",
+        "dev": true,
+        "dependencies": {
+          "ansi-escapes": "^7.0.0",
+          "chalk": "^5.2.0",
+          "jest-regex-util": "^30.0.0",
+          "jest-watcher": "^30.0.0",
+          "slash": "^5.0.0",
+          "string-length": "^6.0.0",
+          "strip-ansi": "^7.0.1"
+        }
+      },
+      "node_modules/minimatch": {
+        "version": "3.1.5",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-3.1.5.tgz",
+        "integrity": "sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==",
+        "dev": true,
+        "dependencies": {
+          "brace-expansion": "^1.1.7"
+        }
+      },
+      "node_modules/node-forge": {
+        "version": "1.4.3",
+        "resolved": "https://registry.npmjs.org/node-forge/-/node-forge-1.4.3.tgz",
+        "integrity": "sha512-P6wzfh6t70avmV8FrVEAd/36sOPJQ+hkaJVX1Laap9J/77m7M0eyozDvc8SwnDf4P7MP94gwbAAo0rg3YVXT+g=="
+      },
+      "node_modules/openapi-fetch": {
+        "version": "0.17.0",
+        "resolved": "https://registry.npmjs.org/openapi-fetch/-/openapi-fetch-0.17.0.tgz",
+        "integrity": "sha512-PsbZR1wAPcG91eEthKhN+Zn92FMHxv+/faECIwjXdxfTODGSGegYv0sc1Olz+HYPvKOuoXfp+0pA2XVt2cI0Ig==",
+        "dependencies": {
+          "openapi-typescript-helpers": "^0.1.0"
+        }
+      },
+      "node_modules/openapi-typescript": {
+        "version": "7.13.0",
+        "resolved": "https://registry.npmjs.org/openapi-typescript/-/openapi-typescript-7.13.0.tgz",
+        "integrity": "sha512-EFP392gcqXS7ntPvbhBzbF8TyBA+baIYEm791Hy5YkjDYKTnk/Tn5OQeKm5BIZvJihpp8Zzr4hzx0Irde1LNGQ==",
+        "dev": true,
+        "dependencies": {
+          "@redocly/openapi-core": "^1.34.6",
+          "ansi-colors": "^4.1.3",
+          "change-case": "^5.4.4",
+          "parse-json": "^8.3.0",
+          "supports-color": "^10.2.2",
+          "yargs-parser": "^21.1.1"
+        }
+      },
+      "node_modules/picomatch": {
+        "version": "2.3.2",
+        "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-2.3.2.tgz",
+        "integrity": "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="
+      },
+      "node_modules/react": {
+        "version": "19.3.0",
+        "resolved": "https://registry.npmjs.org/react/-/react-19.3.0.tgz",
+        "integrity": "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="
+      },
+      "node_modules/react-dom": {
+        "version": "19.3.0",
+        "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.0.tgz",
+        "integrity": "sha512-JDk8dgif51OjFoDE70+OT9ICyYr+69HlmihNwp1+Nsfbna3t5sIiCa9ZJktDmQ4/1b/rn26hIAR2uYXDMr5r0Q==",
+        "dependencies": {
+          "scheduler": "^0.28.0"
+        }
+      },
+      "node_modules/react-native": {
+        "version": "0.88.1",
+        "resolved": "https://registry.npmjs.org/react-native/-/react-native-0.88.1.tgz",
+        "integrity": "sha512-wajWcLZ93GCN7k4Uwh4CS4L2Ah8ohcvkOXnvIYmh4Yvuqho5j3APZ9qozK+nQrHWSgauq4h8D3HN5DKK84SrHA==",
+        "dependencies": {
+          "@react-native/asset-utils": "0.88.1",
+          "@react-native/codegen": "0.88.1",
+          "@react-native/community-cli-plugin": "0.88.1",
+          "@react-native/gradle-plugin": "0.88.1",
+          "@react-native/normalize-colors": "0.88.1",
+          "@react-native/virtualized-lists": "0.88.1",
+          "anser": "^1.4.9",
+          "ansi-regex": "^5.0.0",
+          "base64-js": "^1.5.1",
+          "flow-enums-runtime": "^0.0.6",
+          "flow-parser": "0.327.0",
+          "hermes-compiler": "260318099.0.5",
+          "invariant": "^2.2.4",
+          "memoize-one": "^5.0.0",
+          "metro-runtime": "^0.87.1",
+          "metro-source-map": "^0.87.1",
+          "nullthrows": "^1.1.1",
+          "pretty-format": "^29.7.0",
+          "promise": "^8.3.0",
+          "react-devtools-core": "^6.1.5",
+          "react-refresh": "^0.14.0",
+          "regenerator-runtime": "^0.13.2",
+          "scheduler": "0.28.0",
+          "semver": "^7.1.3",
+          "stacktrace-parser": "^0.1.10",
+          "tinyglobby": "^0.2.15",
+          "whatwg-fetch": "^3.0.0",
+          "ws": "^7.5.10",
+          "yargs": "^17.6.2"
+        }
+      },
+      "node_modules/react-native-safe-area-context": {
+        "version": "5.11.1",
+        "resolved": "https://registry.npmjs.org/react-native-safe-area-context/-/react-native-safe-area-context-5.11.1.tgz",
+        "integrity": "sha512-yCltXXwhwp42vMqfhAsH5BWgAysbLNgwfn3PDwNpOn/CgwfM+eMWgScZIbHbMzJYNLi5bKJEOIUEG4RwKNiECA=="
+      },
+      "node_modules/react-native-screens": {
+        "version": "4.30.1",
+        "resolved": "https://registry.npmjs.org/react-native-screens/-/react-native-screens-4.30.1.tgz",
+        "integrity": "sha512-wLzZSQpvMx3FxIlDnb6raDJjsv2x45tFLGFz8RFUvxHzsKU9dWOkZYv9fy2siWtFf3eWGcRh66hL+o+dHhRJLQ==",
+        "dependencies": {
+          "react-freeze": "^1.0.0",
+          "warn-once": "^0.1.0"
+        }
+      },
+      "node_modules/sharp": {
+        "version": "0.35.5",
+        "resolved": "https://registry.npmjs.org/sharp/-/sharp-0.35.5.tgz",
+        "integrity": "sha512-Ywn4OnzGukp7CDMrp08RQ50YKmuwG47brZgIVPTvBaaAfQlRlygrRqSrxdCiL9M+LlzLBiJ68IR1QqvzHyjC7g==",
+        "dev": true,
+        "dependencies": {
+          "@img/colour": "^1.1.0",
+          "detect-libc": "^2.1.2",
+          "semver": "^7.8.5"
+        }
+      },
+      "node_modules/typescript": {
+        "version": "6.0.3",
+        "resolved": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
+        "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="
+      },
+      "node_modules/zod": {
+        "version": "4.6.7",
+        "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",
+        "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==",
+        "dev": true
+      }
+    }
+  },
+  "policy": {
+    "schemaVersion": 3,
+    "identityMode": "reviewed-input-origin-leaf-v1",
+    "manifestBinding": {
+      "algorithm": "sha256",
+      "input": "package-json.release-version-masked-v1",
+      "digest": "cb4c19c650fe2cb2ce36b3ca8045eaacb03b7822eab4c946f2fca728cdfdcdba"
+    },
+    "lockBinding": {
+      "algorithm": "sha256",
+      "input": "package-lock.release-version-masked-v1",
+      "digest": "28b658a277671eea60b0dabe9d953bad7e611d4613cf64cac8011e698cf6cc7e"
+    },
+    "note": "모바일 앱(apps/mobile/package-lock.json) 원장이다. P2는 코드 사용면 평가이며 owner의 P1 위험 수용 승인이 아니다. advisory 집합과 nodes는 독립적이며 모든 조합이 실제 영향 경로라는 뜻이 아니다. 독립 리뷰에서 재검토한다.",
+    "packages": [
+      {
+        "name": "@expo/fingerprint",
+        "severity": "moderate",
+        "range": ">=0.11.12-canary-20250303-4dba60e",
+        "nodes": [
+          {
+            "path": "node_modules/@expo/fingerprint",
+            "version": "0.21.10",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "minimatch"
+          }
+        ]
+      },
+      {
+        "name": "@jest/core",
+        "severity": "moderate",
+        "range": ">=30.0.0-alpha.1",
+        "nodes": [
+          {
+            "path": "node_modules/@jest/core",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@jest/reporters"
+          },
+          {
+            "dependency": "@jest/transform"
+          },
+          {
+            "dependency": "jest-config"
+          },
+          {
+            "dependency": "jest-resolve-dependencies"
+          },
+          {
+            "dependency": "jest-runner"
+          },
+          {
+            "dependency": "jest-runtime"
+          },
+          {
+            "dependency": "jest-snapshot"
+          }
+        ]
+      },
+      {
+        "name": "@jest/expect",
+        "severity": "moderate",
+        "range": ">=30.5.0",
+        "nodes": [
+          {
+            "path": "node_modules/@jest/expect",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "jest-snapshot"
+          }
+        ]
+      },
+      {
+        "name": "@jest/globals",
+        "severity": "moderate",
+        "range": ">=30.5.0",
+        "nodes": [
+          {
+            "path": "node_modules/@jest/globals",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@jest/expect"
+          }
+        ]
+      },
+      {
+        "name": "@jest/reporters",
+        "severity": "moderate",
+        "range": ">=30.0.0-alpha.1",
+        "nodes": [
+          {
+            "path": "node_modules/@jest/reporters",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@jest/transform"
+          },
+          {
+            "dependency": "glob"
+          }
+        ]
+      },
+      {
+        "name": "@jest/transform",
+        "severity": "moderate",
+        "range": ">=30.5.0",
+        "nodes": [
+          {
+            "path": "node_modules/@jest/core/node_modules/@jest/transform",
+            "version": "30.5.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/@jest/reporters/node_modules/@jest/transform",
+            "version": "30.5.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-config/node_modules/@jest/transform",
+            "version": "30.5.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-expo/node_modules/@jest/transform",
+            "version": "30.5.2",
+            "development": true
+          },
+          {
+            "path": "node_modules/jest-runner/node_modules/@jest/transform",
+            "version": "30.5.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-runtime/node_modules/@jest/transform",
+            "version": "30.5.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-snapshot/node_modules/@jest/transform",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "babel-plugin-istanbul"
+          }
+        ]
+      },
+      {
+        "name": "@typescript-eslint/eslint-plugin",
+        "severity": "moderate",
+        "range": "6.16.0 - 8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/@typescript-eslint/eslint-plugin",
+            "version": "8.72.1",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@typescript-eslint/type-utils"
+          },
+          {
+            "dependency": "@typescript-eslint/utils"
+          }
+        ]
+      },
+      {
+        "name": "@typescript-eslint/parser",
+        "severity": "moderate",
+        "range": "6.16.0 - 8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/@typescript-eslint/parser",
+            "version": "8.72.1",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@typescript-eslint/typescript-estree"
+          }
+        ]
+      },
+      {
+        "name": "@typescript-eslint/type-utils",
+        "severity": "moderate",
+        "range": "6.16.0 - 8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/@typescript-eslint/type-utils",
+            "version": "8.72.1",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@typescript-eslint/typescript-estree"
+          },
+          {
+            "dependency": "@typescript-eslint/utils"
+          }
+        ]
+      },
+      {
+        "name": "@typescript-eslint/typescript-estree",
+        "severity": "moderate",
+        "range": "6.16.0 - 8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/@typescript-eslint/typescript-estree",
+            "version": "8.72.1",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "minimatch"
+          }
+        ]
+      },
+      {
+        "name": "@typescript-eslint/utils",
+        "severity": "moderate",
+        "range": "6.16.0 - 8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/@typescript-eslint/utils",
+            "version": "8.72.1",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@typescript-eslint/typescript-estree"
+          }
+        ]
+      },
+      {
+        "name": "babel-jest",
+        "severity": "moderate",
+        "range": ">=30.5.0",
+        "nodes": [
+          {
+            "path": "node_modules/jest-config/node_modules/babel-jest",
+            "version": "30.5.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-expo/node_modules/babel-jest",
+            "version": "30.5.2",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@jest/transform"
+          },
+          {
+            "dependency": "babel-plugin-istanbul"
+          }
+        ]
+      },
+      {
+        "name": "babel-plugin-istanbul",
+        "severity": "moderate",
+        "range": ">=8.0.0",
+        "nodes": [
+          {
+            "path": "node_modules/@jest/core/node_modules/babel-plugin-istanbul",
+            "version": "8.0.0",
+            "development": false
+          },
+          {
+            "path": "node_modules/@jest/reporters/node_modules/babel-plugin-istanbul",
+            "version": "8.0.0",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-config/node_modules/babel-plugin-istanbul",
+            "version": "8.0.0",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-expo/node_modules/babel-plugin-istanbul",
+            "version": "8.0.0",
+            "development": true
+          },
+          {
+            "path": "node_modules/jest-runner/node_modules/babel-plugin-istanbul",
+            "version": "8.0.0",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-runtime/node_modules/babel-plugin-istanbul",
+            "version": "8.0.0",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-snapshot/node_modules/babel-plugin-istanbul",
+            "version": "8.0.0",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "test-exclude"
+          }
+        ]
+      },
+      {
+        "name": "expo",
+        "severity": "moderate",
+        "range": ">=53.0.0-canary-20241211-61c49bd",
+        "nodes": [
+          {
+            "path": "node_modules/expo",
+            "version": "58.0.26",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@expo/fingerprint"
+          }
+        ]
+      },
+      {
+        "name": "glob",
+        "severity": "moderate",
+        "range": "9.0.0 - 14.0.1",
+        "nodes": [
+          {
+            "path": "node_modules/@jest/core/node_modules/glob",
+            "version": "10.5.0",
+            "development": false
+          },
+          {
+            "path": "node_modules/@jest/reporters/node_modules/test-exclude/node_modules/glob",
+            "version": "10.5.0",
+            "development": false
+          },
+          {
+            "path": "node_modules/glob",
+            "version": "13.0.6",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-config/node_modules/test-exclude/node_modules/glob",
+            "version": "10.5.0",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-expo/node_modules/glob",
+            "version": "10.5.0",
+            "development": true
+          },
+          {
+            "path": "node_modules/jest-runner/node_modules/glob",
+            "version": "10.5.0",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-runtime/node_modules/test-exclude/node_modules/glob",
+            "version": "10.5.0",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-snapshot/node_modules/glob",
+            "version": "10.5.0",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "minimatch"
+          },
+          {
+            "source": 1244013,
+            "id": "GHSA-3g3m-2fjr-6pw4",
+            "severity": "moderate",
+            "range": ">=9.0.0 <=14.0.1",
+            "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal"
+          }
+        ]
+      },
+      {
+        "name": "jest",
+        "severity": "moderate",
+        "range": ">=30.0.0-alpha.1",
+        "nodes": [
+          {
+            "path": "node_modules/jest",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@jest/core"
+          },
+          {
+            "dependency": "jest-cli"
+          }
+        ]
+      },
+      {
+        "name": "jest-circus",
+        "severity": "moderate",
+        "range": ">=30.0.0-alpha.1",
+        "nodes": [
+          {
+            "path": "node_modules/jest-circus",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@jest/expect"
+          },
+          {
+            "dependency": "jest-runtime"
+          },
+          {
+            "dependency": "jest-snapshot"
+          }
+        ]
+      },
+      {
+        "name": "jest-cli",
+        "severity": "moderate",
+        "range": ">=30.0.0-alpha.1",
+        "nodes": [
+          {
+            "path": "node_modules/jest-cli",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@jest/core"
+          },
+          {
+            "dependency": "jest-config"
+          }
+        ]
+      },
+      {
+        "name": "jest-config",
+        "severity": "moderate",
+        "range": ">=30.0.0-alpha.1",
+        "nodes": [
+          {
+            "path": "node_modules/jest-config",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "babel-jest"
+          },
+          {
+            "dependency": "glob"
+          },
+          {
+            "dependency": "jest-circus"
+          },
+          {
+            "dependency": "jest-runner"
+          }
+        ]
+      },
+      {
+        "name": "jest-expo",
+        "severity": "moderate",
+        "range": ">=58.0.7",
+        "nodes": [
+          {
+            "path": "node_modules/jest-expo",
+            "version": "58.0.15",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "jest-watch-typeahead"
+          }
+        ]
+      },
+      {
+        "name": "jest-resolve-dependencies",
+        "severity": "moderate",
+        "range": ">=30.5.0",
+        "nodes": [
+          {
+            "path": "node_modules/jest-resolve-dependencies",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "jest-snapshot"
+          }
+        ]
+      },
+      {
+        "name": "jest-runner",
+        "severity": "moderate",
+        "range": ">=30.0.0-alpha.1",
+        "nodes": [
+          {
+            "path": "node_modules/jest-runner",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@jest/transform"
+          },
+          {
+            "dependency": "jest-runtime"
+          }
+        ]
+      },
+      {
+        "name": "jest-runtime",
+        "severity": "moderate",
+        "range": ">=30.0.0-alpha.1",
+        "nodes": [
+          {
+            "path": "node_modules/jest-runtime",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@jest/globals"
+          },
+          {
+            "dependency": "@jest/transform"
+          },
+          {
+            "dependency": "glob"
+          },
+          {
+            "dependency": "jest-snapshot"
+          }
+        ]
+      },
+      {
+        "name": "jest-snapshot",
+        "severity": "moderate",
+        "range": ">=30.5.0",
+        "nodes": [
+          {
+            "path": "node_modules/jest-snapshot",
+            "version": "30.5.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@jest/transform"
+          }
+        ]
+      },
+      {
+        "name": "jest-watch-typeahead",
+        "severity": "moderate",
+        "range": ">=3.0.0",
+        "nodes": [
+          {
+            "path": "node_modules/jest-watch-typeahead",
+            "version": "3.0.1",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "jest"
+          }
+        ]
+      },
+      {
+        "name": "minimatch",
+        "severity": "moderate",
+        "range": "7.0.0 - 11.0.0",
+        "nodes": [
+          {
+            "path": "node_modules/@expo/fingerprint/node_modules/minimatch",
+            "version": "10.2.6",
+            "development": false
+          },
+          {
+            "path": "node_modules/@jest/core/node_modules/glob/node_modules/minimatch",
+            "version": "9.0.9",
+            "development": false
+          },
+          {
+            "path": "node_modules/@jest/core/node_modules/minimatch",
+            "version": "10.2.6",
+            "development": false
+          },
+          {
+            "path": "node_modules/@jest/reporters/node_modules/minimatch",
+            "version": "10.2.6",
+            "development": false
+          },
+          {
+            "path": "node_modules/@jest/reporters/node_modules/test-exclude/node_modules/glob/node_modules/minimatch",
+            "version": "9.0.9",
+            "development": false
+          },
+          {
+            "path": "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch",
+            "version": "10.2.6",
+            "development": true
+          },
+          {
+            "path": "node_modules/glob/node_modules/minimatch",
+            "version": "10.2.6",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-config/node_modules/minimatch",
+            "version": "10.2.6",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-config/node_modules/test-exclude/node_modules/glob/node_modules/minimatch",
+            "version": "9.0.9",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-expo/node_modules/glob/node_modules/minimatch",
+            "version": "9.0.9",
+            "development": true
+          },
+          {
+            "path": "node_modules/jest-expo/node_modules/minimatch",
+            "version": "10.2.6",
+            "development": true
+          },
+          {
+            "path": "node_modules/jest-runner/node_modules/glob/node_modules/minimatch",
+            "version": "9.0.9",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-runner/node_modules/minimatch",
+            "version": "10.2.6",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-runtime/node_modules/minimatch",
+            "version": "10.2.6",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-runtime/node_modules/test-exclude/node_modules/glob/node_modules/minimatch",
+            "version": "9.0.9",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-snapshot/node_modules/glob/node_modules/minimatch",
+            "version": "9.0.9",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-snapshot/node_modules/minimatch",
+            "version": "10.2.6",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "source": 1244623,
+            "id": "GHSA-g3hv-75wg-m249",
+            "severity": "moderate",
+            "range": ">=7.0.0 <11.0.1",
+            "title": "minimatch has potential denial of service via globparts amplification"
+          }
+        ]
+      },
+      {
+        "name": "test-exclude",
+        "severity": "moderate",
+        "range": ">=7.0.0",
+        "nodes": [
+          {
+            "path": "node_modules/@jest/core/node_modules/test-exclude",
+            "version": "7.0.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/@jest/reporters/node_modules/test-exclude",
+            "version": "7.0.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-config/node_modules/test-exclude",
+            "version": "7.0.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-expo/node_modules/test-exclude",
+            "version": "7.0.2",
+            "development": true
+          },
+          {
+            "path": "node_modules/jest-runner/node_modules/test-exclude",
+            "version": "7.0.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-runtime/node_modules/test-exclude",
+            "version": "7.0.2",
+            "development": false
+          },
+          {
+            "path": "node_modules/jest-snapshot/node_modules/test-exclude",
+            "version": "7.0.2",
+            "development": false
+          }
+        ],
+        "via": [
+          {
+            "dependency": "glob"
+          },
+          {
+            "dependency": "minimatch"
+          }
+        ]
+      }
+    ],
+    "contexts": [
+      {
+        "id": "expo-cli-config-glob",
+        "usedApi": "Expo SDK 58.0.23의 @expo/cli 58.1.19·@expo/fingerprint 0.21.9 및 Jest 도구는 glob 13.0.6과 minimatch 10.2.6으로 프로젝트 파일을 탐색하고, 설정·테스트 도구의 deepmerge 4.3.1은 고정된 로컬 입력을 병합한다. 등록된 파일·glob 패턴을 외부 사용자 요청에서 받지 않는다. 새 설치 npm audit에서는 @expo/config, @expo/config-plugins, @expo/metro-config의 기존 상위 취약 경로 및 CLI Zod high 경로가 더는 보고되지 않는다.",
+        "callLocations": "apps/mobile의 app.config.ts, plugins/ 로컬 설정 및 expo start·export·prebuild·expo-doctor·Jest 실행; node_modules/glob, node_modules/glob/node_modules/minimatch, node_modules/@expo/fingerprint/node_modules/minimatch, node_modules/deepmerge. 모바일 앱 릴리스 번들에서 외부 입력을 받아 파일 탐색하거나 병합하는 API 경로가 아니다.",
+        "assessment": "glob GHSA-3g3m-2fjr-6pw4는 호출자가 AbortSignal로 순회를 취소한 뒤에도 파일 처리가 이어지는 문제이고, minimatch GHSA-g3hv-75wg-m249는 공격자가 통제하는 패턴의 확장 폭주로 인한 DoS다. deepmerge GHSA-gcqx-w48m-w2h4는 보안 취약점이 아니라는 사유로 2026-11-16(UTC) 철회되어 평가 대상에서 제외했다. deepmerge 4.3.1의 설치·사용은 그대로이며 수정 버전 적용이나 라이브러리 제거가 아니다. 이 경로의 패턴과 병합 입력은 저장소가 소유한 설정이며 외부 요청 본문이 도달하지 않으므로 영향은 개발·CI 빌드 시간의 가용성으로 한정된다.",
+        "residualAssumptions": "2026-11-19(UTC) registry 재확인: GHSA-3g3m-2fjr-6pw4(glob >=9.0.0 <=14.0.1, 첫 수정 14.0.2)와 GHSA-g3hv-75wg-m249(minimatch >=7.0.0 <11.0.1, 첫 수정 11.0.1)는 철회되지 않았고 glob 13.x 최신 13.0.7·minimatch 10.x 최신 10.2.6도 영향 범위다. expo 58.0.23이 허용하는 범위(@expo/cli ^58.1.19, @expo/fingerprint ^0.21.9) 안의 @expo/cli 58.1.20·58.1.21은 glob 의존을 없앴고 @expo/fingerprint 0.21.10도 glob을 없앴다(minimatch ^10.2.6은 유지). 이 부분 수정본은 Dependabot expo-sdk 그룹 PR(#531)에 포함되지만 재생성된 원장과 맞지 않아 아직 적용하지 않았다. 수정본이 있는데 적용하지 못한 사용면이므로 검토일부터 2주인 2026-12-03까지 SDK 패치 적용 또는 재평가를 하고, 외부 요청에서 탐색 패턴이나 병합 객체를 받게 되면 즉시 재분류한다."
+      },
+      {
+        "id": "jest-test-runner",
+        "usedApi": "jest 30.5.2·jest-expo 58.0.13·babel-jest·babel-plugin-istanbul·test-exclude가 테스트 파일 탐색과 커버리지 계측에 glob 10.5.0·13.0.6, minimatch 9.0.9·10.2.6, deepmerge를 쓴다. expo-router의 선택적 peer(@testing-library/react-native) 때문에 npm lock의 dev 값이 false로 기록됐을 뿐 앱 소스는 jest 계열을 import하지 않는다.",
+        "callLocations": "apps/mobile package.json의 test 명령, jest.config.cjs·jest.e2e.config.cjs, tests/·e2e/의 테스트; node_modules/jest*, node_modules/@jest/*, node_modules/*/node_modules/test-exclude/node_modules/glob. CI와 개발자 로컬 테스트 실행에서만 로드된다.",
+        "assessment": "남은 공격 조건은 glob·minimatch 권고와 같고 입력은 저장소가 소유한 jest 설정의 testMatch·coverage 패턴과 테스트 파일 경로다. 외부 요청이나 앱 사용자 입력이 도달하지 않으며 영향은 테스트 실행 시간의 가용성으로 한정된다. Metro release 번들에는 jest 계열이 들어가지 않는다.",
+        "residualAssumptions": "2026-11-19(UTC) registry 재확인: jest 30.5.2와 babel-plugin-istanbul 8.0.0이 최신이다. jest-config·jest-runtime·@jest/reporters 30.5.2는 glob ^13.0.6, babel-plugin-istanbul 8.0.0은 test-exclude ^7.0.1(설치 7.0.2, glob ^10.4.1·minimatch ^10.2.2)을 요구하고 최신 test-exclude 8.0.0도 glob ^13.0.6·minimatch ^10.2.2라 수정본(glob 14.0.2·minimatch 11.0.1 이상)이 범위 밖이다. 범위 밖 major override는 적용하지 않는다. npm dev=false로 기록된 테스트 도구 DoS이므로 검토일부터 3주인 2026-12-10까지 jest·jest-expo 갱신을 재검토한다. 테스트가 외부에서 받은 패턴을 쓰게 되면 즉시 재분류한다."
+      },
+      {
+        "id": "eslint-lint-tooling",
+        "usedApi": "eslint-config-expo 58.0.4가 포함한 typescript-eslint 8.72.1의 @typescript-eslint/typescript-estree가 minimatch 10.2.6으로 projectService의 allowDefaultProject 파일 패턴을 해석하고, eslint-plugin-expo·@typescript-eslint/* 플러그인이 이를 통해 eslint.config.cjs의 린트를 수행한다.",
+        "callLocations": "apps/mobile package.json의 lint 명령과 eslint.config.cjs; node_modules/@typescript-eslint/*, node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch, node_modules/eslint-config-expo, node_modules/eslint-plugin-expo. npm lock에서 dev=true인 개발 도구 경로다.",
+        "assessment": "minimatch GHSA-g3hv-75wg-m249의 공격 조건은 공격자가 통제하는 glob 패턴이다. lint 패턴은 저장소가 소유한 설정 파일에 고정되어 있고 외부 입력이 도달하지 않으므로 영향은 개발·CI lint 시간의 가용성으로 한정된다. 앱 번들 경로가 아니다.",
+        "residualAssumptions": "2026-11-05(UTC) 기준 GitHub가 권고 범위를 >=7.0.0 <11.0.1로 정정해 eslint 9.39.1·eslint-plugin-import·eslint-plugin-react가 쓰는 minimatch 3.1.5와 그 전이 링크는 audit에서 빠졌다. 남은 10.x 최신 10.2.6도 영향 범위이고 최신 typescript-estree 8.72.1은 minimatch ^10.2.2를 선언해 수정본(11.0.1 이상)이 범위 밖이므로 major 강제 override는 하지 않았다. 개발 도구 전용이므로 기존 기한 2026-12-02까지 eslint-config-expo·typescript-eslint 갱신을 재검토하고, lint 패턴을 외부 입력으로 받게 되거나 권고 범위가 다시 바뀌어 3.x가 포함되면 즉시 재분류한다."
+      }
+    ],
+    "assessments": [
+      {
+        "key": "@expo/fingerprint:minimatch",
+        "contextId": "expo-cli-config-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "minimatch 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-03까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/core:@jest/reporters",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/reporters 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/core:@jest/transform",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/transform 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/core:jest-config",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-config 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/core:jest-resolve-dependencies",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-resolve-dependencies 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/core:jest-runner",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-runner 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/core:jest-runtime",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-runtime 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/core:jest-snapshot",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-snapshot 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/expect:jest-snapshot",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-snapshot 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/globals:@jest/expect",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/expect 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/reporters:@jest/transform",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/transform 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/reporters:glob",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "glob 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@jest/transform:babel-plugin-istanbul",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "babel-plugin-istanbul 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "@typescript-eslint/eslint-plugin:@typescript-eslint/type-utils",
+        "contextId": "eslint-lint-tooling",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-02",
+        "attackCondition": "@typescript-eslint/type-utils 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인하고 2026-11-05 권고 범위 정정 뒤 실제 audit로 다시 확인한 경로이며 2026-12-02까지 함께 재검토한다."
+      },
+      {
+        "key": "@typescript-eslint/eslint-plugin:@typescript-eslint/utils",
+        "contextId": "eslint-lint-tooling",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-02",
+        "attackCondition": "@typescript-eslint/utils 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인하고 2026-11-05 권고 범위 정정 뒤 실제 audit로 다시 확인한 경로이며 2026-12-02까지 함께 재검토한다."
+      },
+      {
+        "key": "@typescript-eslint/parser:@typescript-eslint/typescript-estree",
+        "contextId": "eslint-lint-tooling",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-02",
+        "attackCondition": "@typescript-eslint/typescript-estree 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인하고 2026-11-05 권고 범위 정정 뒤 실제 audit로 다시 확인한 경로이며 2026-12-02까지 함께 재검토한다."
+      },
+      {
+        "key": "@typescript-eslint/type-utils:@typescript-eslint/typescript-estree",
+        "contextId": "eslint-lint-tooling",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-02",
+        "attackCondition": "@typescript-eslint/typescript-estree 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인하고 2026-11-05 권고 범위 정정 뒤 실제 audit로 다시 확인한 경로이며 2026-12-02까지 함께 재검토한다."
+      },
+      {
+        "key": "@typescript-eslint/type-utils:@typescript-eslint/utils",
+        "contextId": "eslint-lint-tooling",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-02",
+        "attackCondition": "@typescript-eslint/utils 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인하고 2026-11-05 권고 범위 정정 뒤 실제 audit로 다시 확인한 경로이며 2026-12-02까지 함께 재검토한다."
+      },
+      {
+        "key": "@typescript-eslint/typescript-estree:minimatch",
+        "contextId": "eslint-lint-tooling",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-02",
+        "attackCondition": "minimatch 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인하고 2026-11-05 권고 범위 정정 뒤 실제 audit로 다시 확인한 경로이며 2026-12-02까지 함께 재검토한다."
+      },
+      {
+        "key": "@typescript-eslint/utils:@typescript-eslint/typescript-estree",
+        "contextId": "eslint-lint-tooling",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-02",
+        "attackCondition": "@typescript-eslint/typescript-estree 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인하고 2026-11-05 권고 범위 정정 뒤 실제 audit로 다시 확인한 경로이며 2026-12-02까지 함께 재검토한다."
+      },
+      {
+        "key": "babel-jest:@jest/transform",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/transform 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "babel-jest:babel-plugin-istanbul",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "babel-plugin-istanbul 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "babel-plugin-istanbul:test-exclude",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "test-exclude 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "expo:@expo/fingerprint",
+        "contextId": "expo-cli-config-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "@expo/fingerprint 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-03까지 함께 재검토한다."
+      },
+      {
+        "key": "glob:minimatch",
+        "contextId": "expo-cli-config-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "minimatch 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-03까지 함께 재검토한다."
+      },
+      {
+        "key": "glob:1244013",
+        "contextId": "expo-cli-config-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "GHSA-3g3m-2fjr-6pw4: 호출자가 AbortSignal로 glob 순회를 취소한 뒤에도 파일 처리가 이어지는 조건이 필요하다. 패턴과 루트는 Expo·jest 설정에 고정되어 외부 입력이 도달하지 않는다. 2026-11-19(UTC) registry 재확인에서 권고가 철회되지 않았고 이 패키지의 설치 major 안 수정본이 없음을 확인했다."
+      },
+      {
+        "key": "jest:@jest/core",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/core 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest:jest-cli",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-cli 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-circus:@jest/expect",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/expect 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-circus:jest-runtime",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-runtime 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-circus:jest-snapshot",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-snapshot 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-cli:@jest/core",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/core 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-cli:jest-config",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-config 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-config:babel-jest",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "babel-jest 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-config:glob",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "glob 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-config:jest-circus",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-circus 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-config:jest-runner",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-runner 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-expo:jest-watch-typeahead",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-watch-typeahead 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-resolve-dependencies:jest-snapshot",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-snapshot 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-runner:@jest/transform",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/transform 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-runner:jest-runtime",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-runtime 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-runtime:@jest/globals",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/globals 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-runtime:@jest/transform",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/transform 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-runtime:glob",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "glob 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-runtime:jest-snapshot",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest-snapshot 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-snapshot:@jest/transform",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "@jest/transform 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "jest-watch-typeahead:jest",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "jest 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "minimatch:1244623",
+        "contextId": "expo-cli-config-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "GHSA-g3hv-75wg-m249(2026-11-04T16:50Z 정정, >=7.0.0 <11.0.1): 공격자가 통제하는 glob 패턴으로 확장 폭주를 일으켜야 한다. 남은 minimatch 9.0.9·10.2.6을 쓰는 Expo·jest·typescript-eslint의 패턴은 저장소 설정과 패키지 기본값에 고정되어 있다. 2026-11-19(UTC) registry 재확인에서 권고가 철회되지 않았고 이 패키지의 설치 major 안 수정본이 없음을 확인했다."
+      },
+      {
+        "key": "test-exclude:glob",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "glob 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      },
+      {
+        "key": "test-exclude:minimatch",
+        "contextId": "jest-test-runner",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-10",
+        "attackCondition": "minimatch 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04 모바일 lock 최초 등록 시 확인한 경로이며 2026-11-19(UTC) registry 재확인 후 2026-12-10까지 함께 재검토한다."
+      }
+    ]
+  }
+}
