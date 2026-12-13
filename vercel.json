@@ -4,5 +4,6 @@
       "path": "/api/cron/cleanup-rate-limits",
       "schedule": "0 3 * * *"
     }
-  ]
+  ],
+  "ignoreCommand": "node scripts/vercel-ignore-build.mjs"
 }
