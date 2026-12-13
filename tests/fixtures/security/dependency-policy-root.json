@@ -1,0 +1,1600 @@
+{
+  "lock": {
+    "name": "hra-website",
+    "version": "0.3.0",
+    "lockfileVersion": 3,
+    "requires": true,
+    "packages": {
+      "": {
+        "name": "hra-website",
+        "version": "0.3.0",
+        "dependencies": {
+          "@base-ui/react": "^1.9.0",
+          "@hra/contracts": "file:packages/contracts",
+          "@neondatabase/serverless": "^1.2.1",
+          "@radix-ui/react-checkbox": "^1.4.1",
+          "@radix-ui/react-radio-group": "^1.5.1",
+          "@radix-ui/react-switch": "^1.4.1",
+          "@tailwindcss/typography": "^0.5.19",
+          "@tiptap/core": "^3.35.0",
+          "@tiptap/extension-color": "^3.35.0",
+          "@tiptap/extension-highlight": "^3.35.0",
+          "@tiptap/extension-image": "^3.35.0",
+          "@tiptap/extension-link": "^3.35.0",
+          "@tiptap/extension-paragraph": "^3.35.0",
+          "@tiptap/extension-placeholder": "^3.35.0",
+          "@tiptap/extension-table": "^3.35.0",
+          "@tiptap/extension-table-cell": "^3.35.0",
+          "@tiptap/extension-table-header": "^3.35.0",
+          "@tiptap/extension-table-row": "^3.35.0",
+          "@tiptap/extension-text-align": "^3.35.0",
+          "@tiptap/extension-text-style": "^3.35.0",
+          "@tiptap/extension-underline": "^3.35.0",
+          "@tiptap/markdown": "^3.35.0",
+          "@tiptap/pm": "^3.35.0",
+          "@tiptap/react": "^3.35.0",
+          "@tiptap/starter-kit": "^3.35.0",
+          "@vercel/blob": "^2.9.0",
+          "bcryptjs": "^3.0.3",
+          "class-variance-authority": "^0.7.1",
+          "clsx": "^2.1.1",
+          "drizzle-orm": "^0.45.4",
+          "gray-matter": "^4.0.3",
+          "js-yaml": "^4.2.0",
+          "lucide-react": "^1.77.0",
+          "next": "16.4.6",
+          "next-auth": "5.0.0-beta.32",
+          "next-themes": "^0.4.6",
+          "react": "19.3.1",
+          "react-dom": "19.3.1",
+          "react-markdown": "^10.1.0",
+          "rehype-raw": "^7.0.0",
+          "rehype-sanitize": "^6.0.0",
+          "remark-breaks": "^4.0.0",
+          "remark-gfm": "^4.0.1",
+          "sharp": "0.35.5",
+          "sonner": "^2.0.8",
+          "tailwind-merge": "^3.7.1",
+          "tw-animate-css": "^1.4.0",
+          "zod": "^4.6.6"
+        },
+        "devDependencies": {
+          "@auth/core": "0.41.3",
+          "@playwright/test": "^1.65.1",
+          "@tailwindcss/postcss": "^4",
+          "@testing-library/dom": "^10.4.2",
+          "@testing-library/react": "^16.3.3",
+          "@types/js-yaml": "^4.0.9",
+          "@types/node": "^24",
+          "@types/react": "^19",
+          "@types/react-dom": "^19",
+          "@types/turndown": "^5.0.6",
+          "@vitejs/plugin-react": "^6.3.0",
+          "dotenv": "^18.0.10",
+          "drizzle-kit": "^0.31.11",
+          "eslint": "^9",
+          "eslint-config-next": "16.4.6",
+          "hanspell": "^1.0.1",
+          "husky": "^9.1.7",
+          "jsdom": "^31.0.1",
+          "prettier": "3.10.1",
+          "rehype-stringify": "^10.0.1",
+          "remark-parse": "^11.0.0",
+          "remark-rehype": "^11.1.2",
+          "shadcn": "^4.23.0",
+          "tailwindcss": "^4",
+          "turndown": "^7.2.5",
+          "turndown-plugin-gfm": "^1.0.2",
+          "typescript": "^5",
+          "unified": "^11.0.5",
+          "vite-tsconfig-paths": "^6.1.1",
+          "vitest": "^5.1.1"
+        }
+      },
+      "node_modules/@auth/core": {
+        "version": "0.41.3",
+        "resolved": "https://registry.npmjs.org/@auth/core/-/core-0.41.3.tgz",
+        "integrity": "sha512-sJ3JMHHkXMD3aOjopv7mOBTO1Ocw4b0fAEXJBz6k7YHLpYQI6C40jCUPc5fNvUKxXRXNE1/sRISA15UrwWJBTw==",
+        "dependencies": {
+          "@panva/hkdf": "^1.2.1",
+          "jose": "^6.0.6",
+          "oauth4webapi": "^3.3.0",
+          "preact": "10.24.3",
+          "preact-render-to-string": "6.5.11"
+        }
+      },
+      "node_modules/@base-ui/react": {
+        "version": "1.9.0",
+        "resolved": "https://registry.npmjs.org/@base-ui/react/-/react-1.9.0.tgz",
+        "integrity": "sha512-S8CSYosASBKtpL8SWUfS78rFElfLijiCgA7oHOK22jCJ95FULsYyKwBNFOgudt0RA+/7yNc7F81bOvQnRgbBiQ==",
+        "dependencies": {
+          "@babel/runtime": "^7.29.7 || ^8.0.0",
+          "@base-ui/utils": "0.5.0",
+          "@floating-ui/react-dom": "^2.1.9",
+          "@floating-ui/utils": "^0.2.12",
+          "use-sync-external-store": "^1.7.0"
+        }
+      },
+      "node_modules/@esbuild-kit/core-utils": {
+        "version": "3.3.2",
+        "resolved": "https://registry.npmjs.org/@esbuild-kit/core-utils/-/core-utils-3.3.2.tgz",
+        "integrity": "sha512-sPRAnw9CdSsRmEtnsl2WXWdyquogVpB3yZ3dgwJfe8zrOzTsV7cJvmwrKVa+0ma5BoiGJ+BoqkMvawbayKUsqQ==",
+        "dev": true,
+        "dependencies": {
+          "esbuild": "~0.18.20",
+          "source-map-support": "^0.5.21"
+        }
+      },
+      "node_modules/@esbuild-kit/core-utils/node_modules/esbuild": {
+        "version": "0.18.20",
+        "resolved": "https://registry.npmjs.org/esbuild/-/esbuild-0.18.20.tgz",
+        "integrity": "sha512-ceqxoedUrcayh7Y7ZX6NdbbDzGROiyVBgC4PriJThBKSVPWnnFHZAkfI1lJT8QFkOwH4qOS2SJkS4wvpGl8BpA==",
+        "dev": true
+      },
+      "node_modules/@esbuild-kit/esm-loader": {
+        "version": "2.6.5",
+        "resolved": "https://registry.npmjs.org/@esbuild-kit/esm-loader/-/esm-loader-2.6.5.tgz",
+        "integrity": "sha512-FxEMIkJKnodyA1OaCUoEvbYRkoZlLZ4d/eXFu9Fh8CbBBgP5EmZxrfTRyN0qpXZ4vOvqnE5YdRdcrmUUXuU+dA==",
+        "dev": true,
+        "dependencies": {
+          "@esbuild-kit/core-utils": "^3.3.2",
+          "get-tsconfig": "^4.7.0"
+        }
+      },
+      "node_modules/@hra/contracts": {
+        "resolved": "packages/contracts",
+        "link": true
+      },
+      "node_modules/@neondatabase/serverless": {
+        "version": "1.2.1",
+        "resolved": "https://registry.npmjs.org/@neondatabase/serverless/-/serverless-1.2.1.tgz",
+        "integrity": "sha512-PI2JjuyEFE7oZDTkV/s6WP4KEceCwnjQHClfunhysuIATtvcVTBLdA4UgHTnJo7C0mkK+OZ6U7SV1NDnYa0HgA=="
+      },
+      "node_modules/@playwright/test": {
+        "version": "1.65.1",
+        "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.65.1.tgz",
+        "integrity": "sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==",
+        "dependencies": {
+          "playwright": "1.65.1"
+        }
+      },
+      "node_modules/@radix-ui/react-checkbox": {
+        "version": "1.4.1",
+        "resolved": "https://registry.npmjs.org/@radix-ui/react-checkbox/-/react-checkbox-1.4.1.tgz",
+        "integrity": "sha512-KWtwhh+98ML3seZ9vO9yRY2OwaQG90dCiDAxjpSNY2AaZ3Hik3B0dsk6m0ILywo/no3A9/SozadyPMNweVT8yw==",
+        "dependencies": {
+          "@radix-ui/primitive": "1.2.0",
+          "@radix-ui/react-compose-refs": "1.1.5",
+          "@radix-ui/react-context": "1.3.0",
+          "@radix-ui/react-presence": "1.1.11",
+          "@radix-ui/react-primitive": "2.2.0",
+          "@radix-ui/react-use-controllable-state": "1.3.0",
+          "@radix-ui/react-use-size": "1.1.5"
+        }
+      },
+      "node_modules/@radix-ui/react-radio-group": {
+        "version": "1.5.1",
+        "resolved": "https://registry.npmjs.org/@radix-ui/react-radio-group/-/react-radio-group-1.5.1.tgz",
+        "integrity": "sha512-QbyVT1ddnjqB9H+CUYKkNWdU9fIK3QHCYtjf7mS6ekSqiuXkWtWn5UZW9mhA8qtl3vrVyIsmR9gePstAtKrqkw==",
+        "dependencies": {
+          "@radix-ui/primitive": "1.2.0",
+          "@radix-ui/react-compose-refs": "1.1.5",
+          "@radix-ui/react-context": "1.3.0",
+          "@radix-ui/react-direction": "1.2.0",
+          "@radix-ui/react-presence": "1.1.11",
+          "@radix-ui/react-primitive": "2.2.0",
+          "@radix-ui/react-roving-focus": "1.2.1",
+          "@radix-ui/react-use-controllable-state": "1.3.0",
+          "@radix-ui/react-use-size": "1.1.5"
+        }
+      },
+      "node_modules/@radix-ui/react-switch": {
+        "version": "1.4.1",
+        "resolved": "https://registry.npmjs.org/@radix-ui/react-switch/-/react-switch-1.4.1.tgz",
+        "integrity": "sha512-NpBGwc40rY02ZmSvuyeKk0Bvc8ZsNeTMi4qHvJ+ZH4EiYCv0zIXEgdCW4bVdzgIUeP9xxbLJSxKOUfqITYNmkA==",
+        "dependencies": {
+          "@radix-ui/primitive": "1.2.0",
+          "@radix-ui/react-compose-refs": "1.1.5",
+          "@radix-ui/react-context": "1.3.0",
+          "@radix-ui/react-primitive": "2.2.0",
+          "@radix-ui/react-use-controllable-state": "1.3.0",
+          "@radix-ui/react-use-size": "1.1.5"
+        }
+      },
+      "node_modules/@shadcn/registry": {
+        "version": "0.2.1",
+        "resolved": "https://registry.npmjs.org/@shadcn/registry/-/registry-0.2.1.tgz",
+        "integrity": "sha512-wMvZ3DGdnhCwtpeFbwKybSGfCcP52bZX77jMKgZvupmirgyA5KRLlkeQXkI2RGHIaD8TX2iWe2wcIEjjqzg2FQ==",
+        "dev": true,
+        "dependencies": {
+          "@babel/core": "^7.28.0",
+          "@babel/parser": "^7.28.0",
+          "@babel/plugin-transform-typescript": "^7.28.0",
+          "@babel/preset-typescript": "^7.27.1",
+          "@dotenvx/dotenvx": "^1.48.4",
+          "cn": "^0.2.4",
+          "code-block-writer": "^13.0.3",
+          "deepmerge": "^4.3.1",
+          "execa": "^9.6.0",
+          "fast-glob": "^3.3.3",
+          "fs-extra": "^11.3.1",
+          "fuzzysort": "^3.1.0",
+          "kleur": "^4.1.5",
+          "ora": "^8.2.0",
+          "postcss": "^8.5.23",
+          "prompts": "^2.4.2",
+          "recast": "^0.23.11",
+          "socks": "^2.8.8",
+          "stringify-object": "^5.0.0",
+          "tsconfig-paths": "^4.2.0",
+          "type-fest": "^4.41.0",
+          "undici": "^7.30.1",
+          "zod": "^4.2.0"
+        }
+      },
+      "node_modules/@tailwindcss/postcss": {
+        "version": "4.3.5",
+        "resolved": "https://registry.npmjs.org/@tailwindcss/postcss/-/postcss-4.3.5.tgz",
+        "integrity": "sha512-FAV37Tlx9wBiT/hkfgVD0Q6CWsP2oUX3lf28nrfjW8+ksILjnpuFulUqWDfNR4/ZiEHHDRBX8DUTzD1Rys687A==",
+        "dev": true,
+        "dependencies": {
+          "@alloc/quick-lru": "^5.2.0",
+          "@tailwindcss/node": "4.3.5",
+          "@tailwindcss/oxide": "4.3.5",
+          "postcss": "^8.5.25",
+          "tailwindcss": "4.3.5"
+        }
+      },
+      "node_modules/@tailwindcss/typography": {
+        "version": "0.5.20",
+        "resolved": "https://registry.npmjs.org/@tailwindcss/typography/-/typography-0.5.20.tgz",
+        "integrity": "sha512-hwbzQuNUfcPvbegQFatVPl/MY/tcM9KLl963hQ5laJKPh81TEZ1+dNG9PirGvcaDBkp+BCshExAyKVPW91dozw==",
+        "dependencies": {
+          "postcss-selector-parser": "6.0.10"
+        }
+      },
+      "node_modules/@testing-library/dom": {
+        "version": "10.4.2",
+        "resolved": "https://registry.npmjs.org/@testing-library/dom/-/dom-10.4.2.tgz",
+        "integrity": "sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==",
+        "dev": true,
+        "dependencies": {
+          "@babel/code-frame": "^7.10.4",
+          "@babel/runtime": "^7.12.5",
+          "@types/aria-query": "^5.0.1",
+          "aria-query": "5.3.0",
+          "dom-accessibility-api": "^0.5.9",
+          "lz-string": "^1.5.0",
+          "picocolors": "1.1.1",
+          "pretty-format": "^27.0.2"
+        }
+      },
+      "node_modules/@testing-library/react": {
+        "version": "16.3.3",
+        "resolved": "https://registry.npmjs.org/@testing-library/react/-/react-16.3.3.tgz",
+        "integrity": "sha512-Uo193NgQbPMz6lrrhtRQQFcMC6Re/ELLFbbuVL30WDlZxlpZf9/lMHTAVxPRLw1q1iu9OJmR1c2BLiENRstdBg==",
+        "dev": true,
+        "dependencies": {
+          "@babel/runtime": "^7.12.5"
+        }
+      },
+      "node_modules/@tiptap/core": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/core/-/core-3.35.0.tgz",
+        "integrity": "sha512-jrtRrAfgL7bXd2ecy0T7G4b6ozwzW9h67B3iQsDmgu7PWytkqbrUPFrki6LjyysrxZEK4jqgRMNCvfe2Yx2fKg=="
+      },
+      "node_modules/@tiptap/extension-color": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-color/-/extension-color-3.35.0.tgz",
+        "integrity": "sha512-XgJGBghWoraKSA7OP0d59cpCBHrUIntPDww6DLXNk+K9mDuYn5KOQ8XhgaND2L+0loZu+KozDNPKgpCmVEs/Lg=="
+      },
+      "node_modules/@tiptap/extension-highlight": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-highlight/-/extension-highlight-3.35.0.tgz",
+        "integrity": "sha512-bSTwKVQHEDXK/KOgochOEiHHNPxuGGcdvoNllpB+Fcd30EX28eomY0zTXv4RUKd7y5olPfDsW61lUolhOfZgfQ=="
+      },
+      "node_modules/@tiptap/extension-image": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-image/-/extension-image-3.35.0.tgz",
+        "integrity": "sha512-duyDyLvrM4I9tEQRWTa/2lYsit+i7OWJv2XjzwYuPozSmhxuCSZaE0zbbH9+uQHz/Hv/8pRV8wq+r+6Y1AD4hQ=="
+      },
+      "node_modules/@tiptap/extension-link": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-link/-/extension-link-3.35.0.tgz",
+        "integrity": "sha512-s3yRI3JygzHrZilGyuwB+Z870TYUrH8LjDh3V25eOvswU8Q3neavSp695UNUzgV0+zmalrIhGImSp4K3TLV+ew==",
+        "dependencies": {
+          "linkifyjs": "^4.3.3"
+        }
+      },
+      "node_modules/@tiptap/extension-paragraph": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-paragraph/-/extension-paragraph-3.35.0.tgz",
+        "integrity": "sha512-3ep6HPJIipkPNSN49CylCeq59uQzfzrxZXEiad1Nk35CBHnICBSwawYz+h8L+FVh9Tn+XBQDZAU4NLEBRH0EIg=="
+      },
+      "node_modules/@tiptap/extension-placeholder": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-placeholder/-/extension-placeholder-3.35.0.tgz",
+        "integrity": "sha512-chFdNgE8vb6gLWcjFaeZU2J0USRUhtKA0Fmk6sA5iS+sN3mwMPLkCg9tcGcFG41poiST8UTiFDjrRDcKrDLEvA=="
+      },
+      "node_modules/@tiptap/extension-table": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-table/-/extension-table-3.35.0.tgz",
+        "integrity": "sha512-4XnShXqUmlTZTUaURKyDfvodWQxF+PJNukPdGgqrqEfZvB3v/N2ROuAGZ3NVMaaulCeeve3GRXzaAyn+Zp9mdw=="
+      },
+      "node_modules/@tiptap/extension-table-cell": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-table-cell/-/extension-table-cell-3.35.0.tgz",
+        "integrity": "sha512-80vLGalGNIMVWQCKz8rJB2e9xpYwvoREJhwnDEyxLKY9PzOLgkw+Zu9EtKKUcV6ZJyKJAET4DLpL/fGmjz0ACA=="
+      },
+      "node_modules/@tiptap/extension-table-header": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-table-header/-/extension-table-header-3.35.0.tgz",
+        "integrity": "sha512-G29FR5LPoCNBT9Lq3SUAUXDjjcOF2aPouFAoEsftYl9phoiwq7V1SrjnScn7b2zkVz9nf9DfVrHyg+XhBkFl5Q=="
+      },
+      "node_modules/@tiptap/extension-table-row": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-table-row/-/extension-table-row-3.35.0.tgz",
+        "integrity": "sha512-Imfy7Q9RwTdTCAWPP6f3Hqa6cQ39E7mqzwPzp00g6mdHaDMPLGYk0IqZlLaRRJ3W/KX2FY6Klu0X8VisE9gXtQ=="
+      },
+      "node_modules/@tiptap/extension-text-align": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-text-align/-/extension-text-align-3.35.0.tgz",
+        "integrity": "sha512-5Zfbc7OfK+cXvrGtjzgsjcbr73r/9dzg4df96LcJFrTd1i5lGS1o1mIBUqWSVrIUiGBwYDt6mTf5hh9Zslg6Tw=="
+      },
+      "node_modules/@tiptap/extension-text-style": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-text-style/-/extension-text-style-3.35.0.tgz",
+        "integrity": "sha512-fqqGhIVMuIWgi+YR1iNJPGN7sqOt8hQF4oXKmz1jhrDmEody62wOBIe72dXbPTZxp0i5RWljGx7qgotFe8EsBw=="
+      },
+      "node_modules/@tiptap/extension-underline": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/extension-underline/-/extension-underline-3.35.0.tgz",
+        "integrity": "sha512-OLQlcmHcwvh1SDmqLDX0gyXIacaDS+jpwXZOKTipuanhSpSZnCzITqvmf5CRW+NhVFfMgsrlC+nKgu/O8St10Q=="
+      },
+      "node_modules/@tiptap/markdown": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/markdown/-/markdown-3.35.0.tgz",
+        "integrity": "sha512-kB1qchLPH5wBwnF9uQ9ZQ7sBBW1HToVFfH+O0YqOXvAE8jh8ndpe7elvOrRr7u+2tFijQ+pAbObZEf17C5CMyA==",
+        "dependencies": {
+          "marked": "^17.0.1"
+        }
+      },
+      "node_modules/@tiptap/pm": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/pm/-/pm-3.35.0.tgz",
+        "integrity": "sha512-bijTl/bhwi+KYo0Xte872JwJl6rTsz557z5NTuuf8f5oqlocIESQLLFHLHsII2t3Urrf78OSnZaGe0qJ/kEU0Q==",
+        "dependencies": {
+          "prosemirror-changeset": "^2.4.4",
+          "prosemirror-commands": "^1.7.2",
+          "prosemirror-dropcursor": "^1.8.4",
+          "prosemirror-gapcursor": "^1.4.1",
+          "prosemirror-history": "^1.5.1",
+          "prosemirror-inputrules": "^1.5.1",
+          "prosemirror-keymap": "^1.2.3",
+          "prosemirror-model": "^1.25.12",
+          "prosemirror-schema-list": "^1.5.1",
+          "prosemirror-state": "^1.4.4",
+          "prosemirror-tables": "^1.8.5",
+          "prosemirror-transform": "^1.12.2",
+          "prosemirror-view": "^1.42.6"
+        }
+      },
+      "node_modules/@tiptap/react": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/react/-/react-3.35.0.tgz",
+        "integrity": "sha512-9aCpTU1YjpZDYhCN3fioFgdKok8k2VNqwdQq8cirzJ5ZC354zu26rn7wtFWVoDz/NIu1sCL5RzS1EF2vM0l+jQ==",
+        "dependencies": {
+          "@types/use-sync-external-store": "^0.0.6",
+          "fast-equals": "^5.3.3",
+          "use-sync-external-store": "^1.4.0"
+        }
+      },
+      "node_modules/@tiptap/starter-kit": {
+        "version": "3.35.0",
+        "resolved": "https://registry.npmjs.org/@tiptap/starter-kit/-/starter-kit-3.35.0.tgz",
+        "integrity": "sha512-8+RCgXBlI6rqARCr5RP9Jn73CxNFIuGyh3u2nxcs87QN15xzCKzZWlIBDE4fb9Y2ieWX06QZ9Lx34YjbzwoGLQ==",
+        "dependencies": {
+          "@tiptap/core": "3.35.0",
+          "@tiptap/extension-blockquote": "3.35.0",
+          "@tiptap/extension-bold": "3.35.0",
+          "@tiptap/extension-bullet-list": "3.35.0",
+          "@tiptap/extension-code": "3.35.0",
+          "@tiptap/extension-code-block": "3.35.0",
+          "@tiptap/extension-document": "3.35.0",
+          "@tiptap/extension-dropcursor": "3.35.0",
+          "@tiptap/extension-gapcursor": "3.35.0",
+          "@tiptap/extension-hard-break": "3.35.0",
+          "@tiptap/extension-heading": "3.35.0",
+          "@tiptap/extension-horizontal-rule": "3.35.0",
+          "@tiptap/extension-italic": "3.35.0",
+          "@tiptap/extension-link": "3.35.0",
+          "@tiptap/extension-list": "3.35.0",
+          "@tiptap/extension-list-item": "3.35.0",
+          "@tiptap/extension-list-keymap": "3.35.0",
+          "@tiptap/extension-ordered-list": "3.35.0",
+          "@tiptap/extension-paragraph": "3.35.0",
+          "@tiptap/extension-strike": "3.35.0",
+          "@tiptap/extension-text": "3.35.0",
+          "@tiptap/extension-underline": "3.35.0",
+          "@tiptap/extensions": "3.35.0",
+          "@tiptap/pm": "3.35.0"
+        }
+      },
+      "node_modules/@ts-morph/common": {
+        "version": "0.27.0",
+        "resolved": "https://registry.npmjs.org/@ts-morph/common/-/common-0.27.0.tgz",
+        "integrity": "sha512-Wf29UqxWDpc+i61k3oIOzcUfQt79PIT9y/MWfAGlrkjg6lBC1hwDECLXPVJAhWjiGbfBCxZd65F/LIZF3+jeJQ==",
+        "dev": true,
+        "dependencies": {
+          "fast-glob": "^3.3.3",
+          "minimatch": "^10.0.1",
+          "path-browserify": "^1.0.1"
+        }
+      },
+      "node_modules/@ts-morph/common/node_modules/minimatch": {
+        "version": "10.2.5",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.5.tgz",
+        "integrity": "sha512-MULkVLfKGYDFYejP07QOurDLLQpcjk7Fw+7jXS2R2czRQzR56yHRveU5NDJEOviH+hETZKSkIk5c+T23GjFUMg==",
+        "dev": true,
+        "dependencies": {
+          "brace-expansion": "^5.0.5"
+        }
+      },
+      "node_modules/@types/js-yaml": {
+        "version": "4.0.9",
+        "resolved": "https://registry.npmjs.org/@types/js-yaml/-/js-yaml-4.0.9.tgz",
+        "integrity": "sha512-k4MGaQl5TGo/iipqb2UDG2UwjXziSWkh0uysQelTlJpX1qGlpUZYm8PnO4DxG1qBomtJUdYJ6qR6xdIah10JLg==",
+        "dev": true
+      },
+      "node_modules/@types/node": {
+        "version": "24.19.2",
+        "resolved": "https://registry.npmjs.org/@types/node/-/node-24.19.2.tgz",
+        "integrity": "sha512-93d49wCWJkCyN87MxLpNN6KXPCwFw7bVUg79mGUV1OS40JGWwVCr8n61DXCSqz7CV6/VfPkb7xec7uP2M+QHWQ==",
+        "dev": true,
+        "dependencies": {
+          "undici-types": ">=7.24.0 <7.24.7"
+        }
+      },
+      "node_modules/@types/react": {
+        "version": "19.3.0",
+        "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.0.tgz",
+        "integrity": "sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg==",
+        "dependencies": {
+          "csstype": "^3.2.2"
+        }
+      },
+      "node_modules/@types/react-dom": {
+        "version": "19.3.0",
+        "resolved": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz",
+        "integrity": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="
+      },
+      "node_modules/@types/turndown": {
+        "version": "5.0.6",
+        "resolved": "https://registry.npmjs.org/@types/turndown/-/turndown-5.0.6.tgz",
+        "integrity": "sha512-ru00MoyeeouE5BX4gRL+6m/BsDfbRayOskWqUvh7CLGW+UXxHQItqALa38kKnOiZPqJrtzJUgAC2+F0rL1S4Pg==",
+        "dev": true
+      },
+      "node_modules/@typescript-eslint/eslint-plugin": {
+        "version": "8.61.0",
+        "resolved": "https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.61.0.tgz",
+        "integrity": "sha512-bFNvl9ZczlVb+wR2Akszf3gHfKVj/8WanXaGJ3UstTA7brNKg0cNdk6X1Psu5V7MZ2oQtzZKOEzIUehaoxbDGw==",
+        "dev": true,
+        "dependencies": {
+          "@eslint-community/regexpp": "^4.12.2",
+          "@typescript-eslint/scope-manager": "8.61.0",
+          "@typescript-eslint/type-utils": "8.61.0",
+          "@typescript-eslint/utils": "8.61.0",
+          "@typescript-eslint/visitor-keys": "8.61.0",
+          "ignore": "^7.0.5",
+          "natural-compare": "^1.4.0",
+          "ts-api-utils": "^2.5.0"
+        }
+      },
+      "node_modules/@typescript-eslint/parser": {
+        "version": "8.61.0",
+        "resolved": "https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.61.0.tgz",
+        "integrity": "sha512-5B7PfA2e1NQGCnDHd/0lW7W3gvp3d59Ryw54FYO8Uswxo9f6ikw3AZV+Xj/TvpImmpsiYyUqAfhC6kJID1jF6w==",
+        "dev": true,
+        "dependencies": {
+          "@typescript-eslint/scope-manager": "8.61.0",
+          "@typescript-eslint/types": "8.61.0",
+          "@typescript-eslint/typescript-estree": "8.61.0",
+          "@typescript-eslint/visitor-keys": "8.61.0",
+          "debug": "^4.4.3"
+        }
+      },
+      "node_modules/@typescript-eslint/type-utils": {
+        "version": "8.61.0",
+        "resolved": "https://registry.npmjs.org/@typescript-eslint/type-utils/-/type-utils-8.61.0.tgz",
+        "integrity": "sha512-TuBiQYIkd97yBfInHCTKVYMbX4kvEmpOEuixIuzCU9p8BGT1SfyyO0d0IfDMbPIHcjn/hWnusUX5e8v5Xg+X8A==",
+        "dev": true,
+        "dependencies": {
+          "@typescript-eslint/types": "8.61.0",
+          "@typescript-eslint/typescript-estree": "8.61.0",
+          "@typescript-eslint/utils": "8.61.0",
+          "debug": "^4.4.3",
+          "ts-api-utils": "^2.5.0"
+        }
+      },
+      "node_modules/@typescript-eslint/typescript-estree": {
+        "version": "8.61.0",
+        "resolved": "https://registry.npmjs.org/@typescript-eslint/typescript-estree/-/typescript-estree-8.61.0.tgz",
+        "integrity": "sha512-42zatd5qSvvcV1JdDBCLxYRznvP4eIHpPoZXdkPFnAmanA4FuZ5dibSnCBggY8hQnqajPpoGjXFdZ7fIJKQnlA==",
+        "dev": true,
+        "dependencies": {
+          "@typescript-eslint/project-service": "8.61.0",
+          "@typescript-eslint/tsconfig-utils": "8.61.0",
+          "@typescript-eslint/types": "8.61.0",
+          "@typescript-eslint/visitor-keys": "8.61.0",
+          "debug": "^4.4.3",
+          "minimatch": "^10.2.2",
+          "semver": "^7.7.3",
+          "tinyglobby": "^0.2.15",
+          "ts-api-utils": "^2.5.0"
+        }
+      },
+      "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch": {
+        "version": "10.2.5",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.5.tgz",
+        "integrity": "sha512-MULkVLfKGYDFYejP07QOurDLLQpcjk7Fw+7jXS2R2czRQzR56yHRveU5NDJEOviH+hETZKSkIk5c+T23GjFUMg==",
+        "dev": true,
+        "dependencies": {
+          "brace-expansion": "^5.0.5"
+        }
+      },
+      "node_modules/@typescript-eslint/utils": {
+        "version": "8.61.0",
+        "resolved": "https://registry.npmjs.org/@typescript-eslint/utils/-/utils-8.61.0.tgz",
+        "integrity": "sha512-3bzFt7ImFMW/jVYwJamDoe/dMOdFLSC6pom6rRjdh4SZJEYupyMzem8e7vKZLclLfpHjlwSAXOUxtKxGXUiLqA==",
+        "dev": true,
+        "dependencies": {
+          "@eslint-community/eslint-utils": "^4.9.1",
+          "@typescript-eslint/scope-manager": "8.61.0",
+          "@typescript-eslint/types": "8.61.0",
+          "@typescript-eslint/typescript-estree": "8.61.0"
+        }
+      },
+      "node_modules/@vercel/blob": {
+        "version": "2.9.0",
+        "resolved": "https://registry.npmjs.org/@vercel/blob/-/blob-2.9.0.tgz",
+        "integrity": "sha512-o+1CMRlT8/RvGo1aGkFv40F7v3MLdSOaVaIccepBXWrXgonKId3hHKSKGQ+iBDPoSe03crmHfhpHtTs0CCXiig==",
+        "dependencies": {
+          "@vercel/oidc": "^3.6.1",
+          "async-retry": "^1.3.3",
+          "is-buffer": "^2.0.5",
+          "is-node-process": "^1.2.0",
+          "throttleit": "^2.1.0",
+          "undici": "^6.23.0"
+        }
+      },
+      "node_modules/@vitejs/plugin-react": {
+        "version": "6.3.0",
+        "resolved": "https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-6.3.0.tgz",
+        "integrity": "sha512-H9E955aVvD2F4zNHCw4eIZbIfF6xKldlh7MNu+hSU7xwQzh65lI/N+CJWqmfhi0PEjDXIt/H7T7J/4wU63KJiw==",
+        "dev": true,
+        "dependencies": {
+          "@rolldown/pluginutils": "^1.0.1"
+        }
+      },
+      "node_modules/bcryptjs": {
+        "version": "3.0.3",
+        "resolved": "https://registry.npmjs.org/bcryptjs/-/bcryptjs-3.0.3.tgz",
+        "integrity": "sha512-GlF5wPWnSa/X5LKM1o0wz0suXIINz1iHRLvTS+sLyi7XPbe5ycmYI3DlZqVGZZtDgl4DmasFg7gOB3JYbphV5g=="
+      },
+      "node_modules/class-variance-authority": {
+        "version": "0.7.1",
+        "resolved": "https://registry.npmjs.org/class-variance-authority/-/class-variance-authority-0.7.1.tgz",
+        "integrity": "sha512-Ka+9Trutv7G8M6WT6SeiRWz792K5qEqIGEGzXKhAE6xOWAY6pPH8U+9IY3oCMv6kqTmLsv7Xh/2w2RigkePMsg==",
+        "dependencies": {
+          "clsx": "^2.1.1"
+        }
+      },
+      "node_modules/clsx": {
+        "version": "2.1.1",
+        "resolved": "https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz",
+        "integrity": "sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA=="
+      },
+      "node_modules/deepmerge": {
+        "version": "4.3.1",
+        "resolved": "https://registry.npmjs.org/deepmerge/-/deepmerge-4.3.1.tgz",
+        "integrity": "sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A==",
+        "dev": true
+      },
+      "node_modules/dotenv": {
+        "version": "18.0.10",
+        "resolved": "https://registry.npmjs.org/dotenv/-/dotenv-18.0.10.tgz",
+        "integrity": "sha512-89FAA1xchzK2mxVWdr5F/0rldwiueXs6zJM86rO66EzekR1iBdiXRthyG+m5GvkJaFH3C2LESzamTkgndmLT2A==",
+        "dev": true
+      },
+      "node_modules/drizzle-kit": {
+        "version": "0.31.11",
+        "resolved": "https://registry.npmjs.org/drizzle-kit/-/drizzle-kit-0.31.11.tgz",
+        "integrity": "sha512-YCYqxTLIB2OCqf6w9/Vef13baBVbwQIPcbT4Y56AfO6B9ajZhDhD8Jkveg/hJvT/iuMloKD/IYYkyMMNhr7Kqg==",
+        "dev": true,
+        "dependencies": {
+          "@drizzle-team/brocli": "^0.10.2",
+          "@esbuild-kit/esm-loader": "^2.5.5",
+          "esbuild": "^0.25.4",
+          "tsx": "^4.21.0"
+        }
+      },
+      "node_modules/drizzle-orm": {
+        "version": "0.45.4",
+        "resolved": "https://registry.npmjs.org/drizzle-orm/-/drizzle-orm-0.45.4.tgz",
+        "integrity": "sha512-NiM1YZpJ2UxyeE67DpDDZ+Tsw4YLX3trSlkNT7Tm9eKoUNb1LvaAaQzXgYQsWs+AQ9TUmmwMmBOCXuqqxUWKKQ=="
+      },
+      "node_modules/eslint": {
+        "version": "9.39.4",
+        "resolved": "https://registry.npmjs.org/eslint/-/eslint-9.39.4.tgz",
+        "integrity": "sha512-XoMjdBOwe/esVgEvLmNsD3IRHkm7fbKIUGvrleloJXUZgDHig2IPWNniv+GwjyJXzuNqVjlr5+4yVUZjycJwfQ==",
+        "dev": true,
+        "dependencies": {
+          "@eslint-community/eslint-utils": "^4.8.0",
+          "@eslint-community/regexpp": "^4.12.1",
+          "@eslint/config-array": "^0.21.2",
+          "@eslint/config-helpers": "^0.4.2",
+          "@eslint/core": "^0.17.0",
+          "@eslint/eslintrc": "^3.3.5",
+          "@eslint/js": "9.39.4",
+          "@eslint/plugin-kit": "^0.4.1",
+          "@humanfs/node": "^0.16.6",
+          "@humanwhocodes/module-importer": "^1.0.1",
+          "@humanwhocodes/retry": "^0.4.2",
+          "@types/estree": "^1.0.6",
+          "ajv": "^6.14.0",
+          "chalk": "^4.0.0",
+          "cross-spawn": "^7.0.6",
+          "debug": "^4.3.2",
+          "escape-string-regexp": "^4.0.0",
+          "eslint-scope": "^8.4.0",
+          "eslint-visitor-keys": "^4.2.1",
+          "espree": "^10.4.0",
+          "esquery": "^1.5.0",
+          "esutils": "^2.0.2",
+          "fast-deep-equal": "^3.1.3",
+          "file-entry-cache": "^8.0.0",
+          "find-up": "^5.0.0",
+          "glob-parent": "^6.0.2",
+          "ignore": "^5.2.0",
+          "imurmurhash": "^0.1.4",
+          "is-glob": "^4.0.0",
+          "json-stable-stringify-without-jsonify": "^1.0.1",
+          "lodash.merge": "^4.6.2",
+          "minimatch": "^3.1.5",
+          "natural-compare": "^1.4.0",
+          "optionator": "^0.9.3"
+        }
+      },
+      "node_modules/eslint-config-next": {
+        "version": "16.4.6",
+        "resolved": "https://registry.npmjs.org/eslint-config-next/-/eslint-config-next-16.4.6.tgz",
+        "integrity": "sha512-IBGGrVf9E6pL0NGL0hmeicVGeSyv1VEzIWq6IecDqkw+YFByhEtDJS9u1r6s6a1VxK6rssh69KyNFQUgfaacqw==",
+        "dev": true,
+        "dependencies": {
+          "@next/eslint-plugin-next": "16.4.6",
+          "eslint-import-resolver-node": "^0.3.6",
+          "eslint-import-resolver-typescript": "^3.5.2",
+          "eslint-plugin-import": "^2.32.0",
+          "eslint-plugin-jsx-a11y": "^6.10.0",
+          "eslint-plugin-react": "^7.37.0",
+          "eslint-plugin-react-hooks": "^7.1.0",
+          "globals": "16.4.0",
+          "typescript-eslint": "^8.56.0"
+        }
+      },
+      "node_modules/gray-matter": {
+        "version": "4.0.3",
+        "resolved": "https://registry.npmjs.org/gray-matter/-/gray-matter-4.0.3.tgz",
+        "integrity": "sha512-5v6yZd4JK3eMI3FqqCouswVqwugaA9r4dNZB1wwcmrD02QkV5H0y7XBQW8QwQqEaZY1pM9aqORSORhJRdNK44Q==",
+        "dependencies": {
+          "js-yaml": "^3.13.1",
+          "kind-of": "^6.0.2",
+          "section-matter": "^1.0.0",
+          "strip-bom-string": "^1.0.0"
+        }
+      },
+      "node_modules/hanspell": {
+        "version": "1.0.1",
+        "resolved": "https://registry.npmjs.org/hanspell/-/hanspell-1.0.1.tgz",
+        "integrity": "sha512-+TNK+K5a4AJcsJeBLuiamiH+F5qVSQif0oiz1cWHQY1/RUd3MM9iItBsT0bsvy5fGYePHyOz8B+5Pz8Be32E7Q==",
+        "dev": true,
+        "dependencies": {
+          "chalk": "^4.1.2",
+          "html-entities": "^2.6.0",
+          "minimatch": "^10.2.5"
+        }
+      },
+      "node_modules/hanspell/node_modules/minimatch": {
+        "version": "10.2.5",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.5.tgz",
+        "integrity": "sha512-MULkVLfKGYDFYejP07QOurDLLQpcjk7Fw+7jXS2R2czRQzR56yHRveU5NDJEOviH+hETZKSkIk5c+T23GjFUMg==",
+        "dev": true,
+        "dependencies": {
+          "brace-expansion": "^5.0.5"
+        }
+      },
+      "node_modules/husky": {
+        "version": "9.1.7",
+        "resolved": "https://registry.npmjs.org/husky/-/husky-9.1.7.tgz",
+        "integrity": "sha512-5gs5ytaNjBrh5Ow3zrvdUUY+0VxIuWVL4i9irt6friV+BqdCfmV11CQTWMiBYWHbXhco+J1kHfTOUkePhCDvMA==",
+        "dev": true
+      },
+      "node_modules/js-yaml": {
+        "version": "4.3.2",
+        "resolved": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.2.tgz",
+        "integrity": "sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==",
+        "dependencies": {
+          "argparse": "^2.0.1"
+        }
+      },
+      "node_modules/jsdom": {
+        "version": "31.0.1",
+        "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-31.0.1.tgz",
+        "integrity": "sha512-CbhJL8ZQg3eKswxSZth4QO9tW0jPIhmR0vtSXQSbKSfWbwIT6hoRc17wdHIVTQ43KI0mdV5iTJr3281IDgVZ5g==",
+        "dev": true,
+        "dependencies": {
+          "@exodus/bytes": "^1.16.0",
+          "bcp-47": "^2.1.2",
+          "bcp-47-match": "^2.0.3",
+          "data-urls": "^8.0.0",
+          "decimal.js": "^10.6.0",
+          "html-encoding-sniffer": "^7.0.0",
+          "is-potential-custom-element-name": "^1.0.1",
+          "lru-cache": "^11.5.3",
+          "parse5": "^8.1.0",
+          "parse5-parser-stream": "^8.1.0",
+          "saxes": "^6.0.0",
+          "tough-cookie": "^6.0.2",
+          "undici": "^8.12.3",
+          "w3c-xmlserializer": "^6.0.0",
+          "webidl-conversions": "^8.0.1",
+          "whatwg-mimetype": "^5.0.0",
+          "whatwg-url": "^17.3.0",
+          "xml-name-validator": "^5.0.0"
+        }
+      },
+      "node_modules/lucide-react": {
+        "version": "1.77.0",
+        "resolved": "https://registry.npmjs.org/lucide-react/-/lucide-react-1.77.0.tgz",
+        "integrity": "sha512-VS6sOi8ZUH1qm6swBL/tpI4xAhB6pFTdHvw3pfCJD+DaTJwpyynVzfOS6mdyMZ+OCdY/GMSQbqinOMOPbNSrQA=="
+      },
+      "node_modules/minimatch": {
+        "version": "3.1.5",
+        "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-3.1.5.tgz",
+        "integrity": "sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==",
+        "dev": true,
+        "dependencies": {
+          "brace-expansion": "^1.1.7"
+        }
+      },
+      "node_modules/next": {
+        "version": "16.4.6",
+        "resolved": "https://registry.npmjs.org/next/-/next-16.4.6.tgz",
+        "integrity": "sha512-QZJiYhaZLJMo2KpkQGQIwvmd79WVsAWeYIU554a8d7zArS3si/IRy3lBNV/rtYhE70oLwdLYhPAXLPx8HwcwtA==",
+        "dependencies": {
+          "@next/env": "16.4.6",
+          "@swc/helpers": "0.5.23",
+          "baseline-browser-mapping": "^2.9.19",
+          "caniuse-lite": "^1.0.30001579",
+          "postcss": "8.5.23",
+          "styled-jsx": "5.1.6"
+        }
+      },
+      "node_modules/next-auth": {
+        "version": "5.0.0-beta.32",
+        "resolved": "https://registry.npmjs.org/next-auth/-/next-auth-5.0.0-beta.32.tgz",
+        "integrity": "sha512-CGlChIEWZ6LltNVxrE5yiySMID+Idpmry47JYA5lLwgD8Sx02a8M65VL0TWVz9nbnOioS/tCW/rP/0+mE7Qp4Q==",
+        "dependencies": {
+          "@auth/core": "0.41.3"
+        }
+      },
+      "node_modules/next-themes": {
+        "version": "0.4.6",
+        "resolved": "https://registry.npmjs.org/next-themes/-/next-themes-0.4.6.tgz",
+        "integrity": "sha512-pZvgD5L0IEvX5/9GWyHMf3m8BKiVQwsCMHfoFosXtXBMnaS0ZnIJ9ST4b4NqLVKDEm8QBxoNNGNaBv2JNF6XNA=="
+      },
+      "node_modules/picomatch": {
+        "version": "2.3.2",
+        "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-2.3.2.tgz",
+        "integrity": "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA==",
+        "dev": true
+      },
+      "node_modules/postcss-selector-parser": {
+        "version": "6.1.5",
+        "resolved": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-6.1.5.tgz",
+        "integrity": "sha512-TEHFzb5KRDKaOgJ4TYE+0jyJtFbjLvkdVOu0fZ2b6MTWzoqZd4Le+61aEppWkvTlYePgOX4ATL1wsAIPMLTw6Q==",
+        "dependencies": {
+          "cssesc": "^3.0.0",
+          "util-deprecate": "^1.0.2"
+        }
+      },
+      "node_modules/prettier": {
+        "version": "3.10.1",
+        "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.1.tgz",
+        "integrity": "sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==",
+        "dev": true
+      },
+      "node_modules/react": {
+        "version": "19.3.1",
+        "resolved": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+        "integrity": "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="
+      },
+      "node_modules/react-dom": {
+        "version": "19.3.1",
+        "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz",
+        "integrity": "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==",
+        "dependencies": {
+          "scheduler": "^0.28.0"
+        }
+      },
+      "node_modules/react-markdown": {
+        "version": "10.1.0",
+        "resolved": "https://registry.npmjs.org/react-markdown/-/react-markdown-10.1.0.tgz",
+        "integrity": "sha512-qKxVopLT/TyA6BX3Ue5NwabOsAzm0Q7kAPwq6L+wWDwisYs7R8vZ0nRXqq6rkueboxpkjvLGU9fWifiX/ZZFxQ==",
+        "dependencies": {
+          "@types/hast": "^3.0.0",
+          "@types/mdast": "^4.0.0",
+          "devlop": "^1.0.0",
+          "hast-util-to-jsx-runtime": "^2.0.0",
+          "html-url-attributes": "^3.0.0",
+          "mdast-util-to-hast": "^13.0.0",
+          "remark-parse": "^11.0.0",
+          "remark-rehype": "^11.0.0",
+          "unified": "^11.0.0",
+          "unist-util-visit": "^5.0.0",
+          "vfile": "^6.0.0"
+        }
+      },
+      "node_modules/rehype-raw": {
+        "version": "7.0.0",
+        "resolved": "https://registry.npmjs.org/rehype-raw/-/rehype-raw-7.0.0.tgz",
+        "integrity": "sha512-/aE8hCfKlQeA8LmyeyQvQF3eBiLRGNlfBJEvWH7ivp9sBqs7TNqBL5X3v157rM4IFETqDnIOO+z5M/biZbo9Ww==",
+        "dependencies": {
+          "@types/hast": "^3.0.0",
+          "hast-util-raw": "^9.0.0",
+          "vfile": "^6.0.0"
+        }
+      },
+      "node_modules/rehype-sanitize": {
+        "version": "6.0.0",
+        "resolved": "https://registry.npmjs.org/rehype-sanitize/-/rehype-sanitize-6.0.0.tgz",
+        "integrity": "sha512-CsnhKNsyI8Tub6L4sm5ZFsme4puGfc6pYylvXo1AeqaGbjOYyzNv3qZPwvs0oMJ39eryyeOdmxwUIo94IpEhqg==",
+        "dependencies": {
+          "@types/hast": "^3.0.0",
+          "hast-util-sanitize": "^5.0.0"
+        }
+      },
+      "node_modules/rehype-stringify": {
+        "version": "10.0.1",
+        "resolved": "https://registry.npmjs.org/rehype-stringify/-/rehype-stringify-10.0.1.tgz",
+        "integrity": "sha512-k9ecfXHmIPuFVI61B9DeLPN0qFHfawM6RsuX48hoqlaKSF61RskNjSm1lI8PhBEM0MRdLxVVm4WmTqJQccH9mA==",
+        "dev": true,
+        "dependencies": {
+          "@types/hast": "^3.0.0",
+          "hast-util-to-html": "^9.0.0",
+          "unified": "^11.0.0"
+        }
+      },
+      "node_modules/remark-breaks": {
+        "version": "4.0.0",
+        "resolved": "https://registry.npmjs.org/remark-breaks/-/remark-breaks-4.0.0.tgz",
+        "integrity": "sha512-IjEjJOkH4FuJvHZVIW0QCDWxcG96kCq7An/KVH2NfJe6rKZU2AsHeB3OEjPNRxi4QC34Xdx7I2KGYn6IpT7gxQ==",
+        "dependencies": {
+          "@types/mdast": "^4.0.0",
+          "mdast-util-newline-to-break": "^2.0.0",
+          "unified": "^11.0.0"
+        }
+      },
+      "node_modules/remark-gfm": {
+        "version": "4.0.1",
+        "resolved": "https://registry.npmjs.org/remark-gfm/-/remark-gfm-4.0.1.tgz",
+        "integrity": "sha512-1quofZ2RQ9EWdeN34S79+KExV1764+wCUGop5CPL1WGdD0ocPpu91lzPGbwWMECpEpd42kJGQwzRfyov9j4yNg==",
+        "dependencies": {
+          "@types/mdast": "^4.0.0",
+          "mdast-util-gfm": "^3.0.0",
+          "micromark-extension-gfm": "^3.0.0",
+          "remark-parse": "^11.0.0",
+          "remark-stringify": "^11.0.0",
+          "unified": "^11.0.0"
+        }
+      },
+      "node_modules/remark-parse": {
+        "version": "11.0.0",
+        "resolved": "https://registry.npmjs.org/remark-parse/-/remark-parse-11.0.0.tgz",
+        "integrity": "sha512-FCxlKLNGknS5ba/1lmpYijMUzX2esxW5xQqjWxw2eHFfS2MSdaHVINFmhjo+qN1WhZhNimq0dZATN9pH0IDrpA==",
+        "dependencies": {
+          "@types/mdast": "^4.0.0",
+          "mdast-util-from-markdown": "^2.0.0",
+          "micromark-util-types": "^2.0.0",
+          "unified": "^11.0.0"
+        }
+      },
+      "node_modules/remark-rehype": {
+        "version": "11.1.2",
+        "resolved": "https://registry.npmjs.org/remark-rehype/-/remark-rehype-11.1.2.tgz",
+        "integrity": "sha512-Dh7l57ianaEoIpzbp0PC9UKAdCSVklD8E5Rpw7ETfbTl3FqcOOgq5q2LVDhgGCkaBv7p24JXikPdvhhmHvKMsw==",
+        "dependencies": {
+          "@types/hast": "^3.0.0",
+          "@types/mdast": "^4.0.0",
+          "mdast-util-to-hast": "^13.0.0",
+          "unified": "^11.0.0",
+          "vfile": "^6.0.0"
+        }
+      },
+      "node_modules/shadcn": {
+        "version": "4.23.0",
+        "resolved": "https://registry.npmjs.org/shadcn/-/shadcn-4.23.0.tgz",
+        "integrity": "sha512-lKgq7QPFgkV/6EOrMCwvEn7ZAw/YnM/grhxzJmK4cZdw3E4F3Ut2EmWvrn2E+vzJp1y/76mxU185OSkXo9Ff+Q==",
+        "dev": true,
+        "dependencies": {
+          "@babel/core": "^7.28.0",
+          "@babel/parser": "^7.28.0",
+          "@babel/plugin-transform-typescript": "^7.28.0",
+          "@babel/preset-typescript": "^7.27.1",
+          "@dotenvx/dotenvx": "^1.48.4",
+          "@modelcontextprotocol/server": "^2.3.1",
+          "@shadcn/registry": "0.2.1",
+          "@types/validate-npm-package-name": "^4.0.2",
+          "browserslist": "^4.29.3",
+          "cn": "^0.2.4",
+          "commander": "^14.0.0",
+          "dedent": "^1.6.0",
+          "deepmerge": "^4.3.1",
+          "diff": "^8.0.2",
+          "execa": "^9.6.0",
+          "fast-glob": "^3.3.3",
+          "fs-extra": "^11.3.1",
+          "fuzzysort": "^3.1.0",
+          "kleur": "^4.1.5",
+          "open": "^11.0.4",
+          "ora": "^8.2.0",
+          "postcss": "^8.5.23",
+          "postcss-selector-parser": "^7.1.6",
+          "prompts": "^2.4.2",
+          "recast": "^0.23.11",
+          "socks": "^2.8.8",
+          "stringify-object": "^5.0.0",
+          "ts-morph": "^26.0.0",
+          "tsconfig-paths": "^4.2.0",
+          "undici": "^7.30.1",
+          "validate-npm-package-name": "^7.0.1",
+          "zod": "^4.2.0"
+        }
+      },
+      "node_modules/sharp": {
+        "version": "0.35.5",
+        "resolved": "https://registry.npmjs.org/sharp/-/sharp-0.35.5.tgz",
+        "integrity": "sha512-Ywn4OnzGukp7CDMrp08RQ50YKmuwG47brZgIVPTvBaaAfQlRlygrRqSrxdCiL9M+LlzLBiJ68IR1QqvzHyjC7g==",
+        "dependencies": {
+          "@img/colour": "^1.1.0",
+          "detect-libc": "^2.1.2",
+          "semver": "^7.8.5"
+        }
+      },
+      "node_modules/sonner": {
+        "version": "2.0.8",
+        "resolved": "https://registry.npmjs.org/sonner/-/sonner-2.0.8.tgz",
+        "integrity": "sha512-UM/ByIoFra8yzV75n1o0Puu0bw5U/9UNnDacrJNspekBewIfsQ3D6ez1nvlWpt7aTsO6rujQtifBpycwIivqlg=="
+      },
+      "node_modules/tailwind-merge": {
+        "version": "3.7.1",
+        "resolved": "https://registry.npmjs.org/tailwind-merge/-/tailwind-merge-3.7.1.tgz",
+        "integrity": "sha512-v7y4BV4FUlO8exj/4M5UXKeoowDiuugVUg3tkMNIyOUCOHy5xp8+5aWQeXCtZ2491sUV1YPsVeM9EveZ6/xuZQ=="
+      },
+      "node_modules/tailwindcss": {
+        "version": "4.3.5",
+        "resolved": "https://registry.npmjs.org/tailwindcss/-/tailwindcss-4.3.5.tgz",
+        "integrity": "sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ=="
+      },
+      "node_modules/ts-morph": {
+        "version": "26.0.0",
+        "resolved": "https://registry.npmjs.org/ts-morph/-/ts-morph-26.0.0.tgz",
+        "integrity": "sha512-ztMO++owQnz8c/gIENcM9XfCEzgoGphTv+nKpYNM1bgsdOVC/jRZuEBf6N+mLLDNg68Kl+GgUZfOySaRiG1/Ug==",
+        "dev": true,
+        "dependencies": {
+          "@ts-morph/common": "~0.27.0",
+          "code-block-writer": "^13.0.3"
+        }
+      },
+      "node_modules/turndown": {
+        "version": "7.2.5",
+        "resolved": "https://registry.npmjs.org/turndown/-/turndown-7.2.5.tgz",
+        "integrity": "sha512-EKZvCCFHh8sWttpAMs10U6niZFJ2cpz8LkCPlylxoG4JcHF50J7EHnnBW3AY1qXtUMu7kDjCp7dnggB1sIbqEQ==",
+        "dev": true,
+        "dependencies": {
+          "@mixmark-io/domino": "^2.2.0"
+        }
+      },
+      "node_modules/turndown-plugin-gfm": {
+        "version": "1.0.2",
+        "resolved": "https://registry.npmjs.org/turndown-plugin-gfm/-/turndown-plugin-gfm-1.0.2.tgz",
+        "integrity": "sha512-vwz9tfvF7XN/jE0dGoBei3FXWuvll78ohzCZQuOb+ZjWrs3a0XhQVomJEb2Qh4VHTPNRO4GPZh0V7VRbiWwkRg==",
+        "dev": true
+      },
+      "node_modules/tw-animate-css": {
+        "version": "1.4.0",
+        "resolved": "https://registry.npmjs.org/tw-animate-css/-/tw-animate-css-1.4.0.tgz",
+        "integrity": "sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ=="
+      },
+      "node_modules/typescript": {
+        "version": "5.9.3",
+        "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+        "integrity": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
+        "dev": true
+      },
+      "node_modules/typescript-eslint": {
+        "version": "8.61.0",
+        "resolved": "https://registry.npmjs.org/typescript-eslint/-/typescript-eslint-8.61.0.tgz",
+        "integrity": "sha512-8y31Rd0eGTrDKqhy6vT0HtzhN+YLjQizwX3aA3hPXP/ynSfnrBXcQY5IzsP9/DM7+klX4IUncZZjkchP0z+rUw==",
+        "dev": true,
+        "dependencies": {
+          "@typescript-eslint/eslint-plugin": "8.61.0",
+          "@typescript-eslint/parser": "8.61.0",
+          "@typescript-eslint/typescript-estree": "8.61.0",
+          "@typescript-eslint/utils": "8.61.0"
+        }
+      },
+      "node_modules/unified": {
+        "version": "11.0.5",
+        "resolved": "https://registry.npmjs.org/unified/-/unified-11.0.5.tgz",
+        "integrity": "sha512-xKvGhPWw3k84Qjh8bI3ZeJjqnyadK+GEFtazSfZv/rKeTkTjOJho6mFqh2SM96iIcZokxiOpg78GazTSg8+KHA==",
+        "dependencies": {
+          "@types/unist": "^3.0.0",
+          "bail": "^2.0.0",
+          "devlop": "^1.0.0",
+          "extend": "^3.0.0",
+          "is-plain-obj": "^4.0.0",
+          "trough": "^2.0.0",
+          "vfile": "^6.0.0"
+        }
+      },
+      "node_modules/vite-tsconfig-paths": {
+        "version": "6.1.1",
+        "resolved": "https://registry.npmjs.org/vite-tsconfig-paths/-/vite-tsconfig-paths-6.1.1.tgz",
+        "integrity": "sha512-2cihq7zliibCCZ8P9cKJrQBkfgdvcFkOOc3Y02o3GWUDLgqjWsZudaoiuOwO/gzTzy17cS5F7ZPo4bsnS4DGkg==",
+        "dev": true,
+        "dependencies": {
+          "debug": "^4.1.1",
+          "globrex": "^0.1.2",
+          "tsconfck": "^3.0.3"
+        }
+      },
+      "node_modules/vitest": {
+        "version": "5.1.1",
+        "resolved": "https://registry.npmjs.org/vitest/-/vitest-5.1.1.tgz",
+        "integrity": "sha512-trVmzUFOSraCZcI3uZIMD5FqBh4atFkC/XuJP/IU7qtyQay0FCs3Ia+0QiQ2JJwGyWG/xrcBoJNel2+O7kEZ0g==",
+        "dev": true,
+        "dependencies": {
+          "@types/chai": "^5.2.2",
+          "@vitest/mocker": "5.1.1",
+          "chai": "^6.3.0",
+          "es-module-lexer": "^2.3.2",
+          "expect-type": "^1.4.0",
+          "magic-string": "^1.4.5",
+          "obug": "^3.0.0",
+          "picomatch": "^4.0.7",
+          "std-env": "^4.3.0",
+          "tinybench": "^6.2.3",
+          "tinyexec": "^1.3.1",
+          "tinyglobby": "^0.2.17",
+          "why-is-node-running": "3.2.1"
+        }
+      },
+      "node_modules/zod": {
+        "version": "4.6.7",
+        "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",
+        "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="
+      }
+    }
+  },
+  "policy": {
+    "schemaVersion": 3,
+    "identityMode": "reviewed-input-origin-leaf-v1",
+    "manifestBinding": {
+      "algorithm": "sha256",
+      "input": "package-json.release-version-masked-v1",
+      "digest": "c4fc40d860c5c81cea64a8bf2a35797b19bdcdde32ab489f6667cc3a9aac981a"
+    },
+    "lockBinding": {
+      "algorithm": "sha256",
+      "input": "package-lock.release-version-masked-v1",
+      "digest": "0eddf2c3dcb8001f7ca02c3d07542a6a7c73cf61e085c0d2d9247008c5f1ee09"
+    },
+    "note": "P2는 코드 사용면 평가이며 owner의 P1 위험 수용 승인이 아니다. advisory 집합과 nodes는 독립적이며 모든 조합이 실제 영향 경로라는 뜻이 아니다. 독립 리뷰에서 재검토한다.",
+    "packages": [
+      {
+        "name": "@esbuild-kit/core-utils",
+        "severity": "moderate",
+        "range": "*",
+        "nodes": [
+          {
+            "path": "node_modules/@esbuild-kit/core-utils",
+            "version": "3.3.2",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "esbuild"
+          }
+        ]
+      },
+      {
+        "name": "@esbuild-kit/esm-loader",
+        "severity": "moderate",
+        "range": "*",
+        "nodes": [
+          {
+            "path": "node_modules/@esbuild-kit/esm-loader",
+            "version": "2.6.5",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@esbuild-kit/core-utils"
+          }
+        ]
+      },
+      {
+        "name": "@ts-morph/common",
+        "severity": "moderate",
+        "range": "0.19.0 - 0.29.0",
+        "nodes": [
+          {
+            "path": "node_modules/@ts-morph/common",
+            "version": "0.27.0",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "minimatch"
+          }
+        ]
+      },
+      {
+        "name": "@typescript-eslint/eslint-plugin",
+        "severity": "moderate",
+        "range": "6.16.0 - 8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/@typescript-eslint/eslint-plugin",
+            "version": "8.61.0",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@typescript-eslint/type-utils"
+          },
+          {
+            "dependency": "@typescript-eslint/utils"
+          }
+        ]
+      },
+      {
+        "name": "@typescript-eslint/parser",
+        "severity": "moderate",
+        "range": "6.16.0 - 8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/@typescript-eslint/parser",
+            "version": "8.61.0",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@typescript-eslint/typescript-estree"
+          }
+        ]
+      },
+      {
+        "name": "@typescript-eslint/type-utils",
+        "severity": "moderate",
+        "range": "6.16.0 - 8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/@typescript-eslint/type-utils",
+            "version": "8.61.0",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@typescript-eslint/typescript-estree"
+          },
+          {
+            "dependency": "@typescript-eslint/utils"
+          }
+        ]
+      },
+      {
+        "name": "@typescript-eslint/typescript-estree",
+        "severity": "moderate",
+        "range": "6.16.0 - 8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/@typescript-eslint/typescript-estree",
+            "version": "8.61.0",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "minimatch"
+          }
+        ]
+      },
+      {
+        "name": "@typescript-eslint/utils",
+        "severity": "moderate",
+        "range": "6.16.0 - 8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/@typescript-eslint/utils",
+            "version": "8.61.0",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@typescript-eslint/typescript-estree"
+          }
+        ]
+      },
+      {
+        "name": "drizzle-kit",
+        "severity": "moderate",
+        "range": "0.19.0 - 1.0.0-beta.1-fd8bfcc",
+        "nodes": [
+          {
+            "path": "node_modules/drizzle-kit",
+            "version": "0.31.11",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@esbuild-kit/esm-loader"
+          }
+        ]
+      },
+      {
+        "name": "esbuild",
+        "severity": "moderate",
+        "range": "<=0.24.2",
+        "nodes": [
+          {
+            "path": "node_modules/@esbuild-kit/core-utils/node_modules/esbuild",
+            "version": "0.18.20",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "source": 1102341,
+            "id": "GHSA-67mh-4wv8-2f99",
+            "severity": "moderate",
+            "range": "<=0.24.2",
+            "title": "esbuild enables any website to send any requests to the development server and read the response"
+          }
+        ]
+      },
+      {
+        "name": "hanspell",
+        "severity": "moderate",
+        "range": ">=0.10.0",
+        "nodes": [
+          {
+            "path": "node_modules/hanspell",
+            "version": "1.0.1",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "minimatch"
+          }
+        ]
+      },
+      {
+        "name": "minimatch",
+        "severity": "moderate",
+        "range": "7.0.0 - 11.0.0",
+        "nodes": [
+          {
+            "path": "node_modules/@ts-morph/common/node_modules/minimatch",
+            "version": "10.2.5",
+            "development": true
+          },
+          {
+            "path": "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch",
+            "version": "10.2.5",
+            "development": true
+          },
+          {
+            "path": "node_modules/hanspell/node_modules/minimatch",
+            "version": "10.2.5",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "source": 1244623,
+            "id": "GHSA-g3hv-75wg-m249",
+            "severity": "moderate",
+            "range": ">=7.0.0 <11.0.1",
+            "title": "minimatch has potential denial of service via globparts amplification"
+          }
+        ]
+      },
+      {
+        "name": "shadcn",
+        "severity": "moderate",
+        "range": "<=0.0.0-rc-20261007105214 || >=2.0.0",
+        "nodes": [
+          {
+            "path": "node_modules/shadcn",
+            "version": "4.23.0",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "ts-morph"
+          }
+        ]
+      },
+      {
+        "name": "ts-morph",
+        "severity": "moderate",
+        "range": "18.0.0 - 27.0.2",
+        "nodes": [
+          {
+            "path": "node_modules/ts-morph",
+            "version": "26.0.0",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@ts-morph/common"
+          }
+        ]
+      },
+      {
+        "name": "typescript-eslint",
+        "severity": "moderate",
+        "range": "<=8.72.2",
+        "nodes": [
+          {
+            "path": "node_modules/typescript-eslint",
+            "version": "8.61.0",
+            "development": true
+          }
+        ],
+        "via": [
+          {
+            "dependency": "@typescript-eslint/eslint-plugin"
+          },
+          {
+            "dependency": "@typescript-eslint/parser"
+          },
+          {
+            "dependency": "@typescript-eslint/typescript-estree"
+          },
+          {
+            "dependency": "@typescript-eslint/utils"
+          }
+        ]
+      }
+    ],
+    "contexts": [
+      {
+        "id": "build-esbuild",
+        "usedApi": "drizzle-kit 0.31.11이 drizzle.config.ts 로드에 쓰는 @esbuild-kit/esm-loader 2.6.5 → @esbuild-kit/core-utils 3.3.2의 esbuild 0.18.20 transform API다. 운영 Next 서버의 외부 요청 처리나 esbuild serve 개발 서버가 아니다.",
+        "callLocations": "package.json db:* 명령; drizzle.config.ts; node_modules/@esbuild-kit/core-utils/node_modules/esbuild. 루트 esbuild는 2026-11-04(KST) 0.28.2로 갱신되어 이 맥락의 영향 경로가 아니다.",
+        "assessment": "남은 공격 조건(GHSA-67mh-4wv8-2f99)은 esbuild serve 개발 서버가 임의 origin의 요청에 응답을 노출하는 것이다. drizzle-kit 경로는 serve를 열지 않고 transform만 호출하므로 브라우저 요청이 도달하지 않는다. Windows 개발 서버 파일 읽기 권고(GHSA-g7r4-m6w7-qqqr)는 0.28.2 갱신으로 해소됐다.",
+        "residualAssumptions": "2026-11-04(KST) 기준 drizzle-kit 최신 0.31.11과 @esbuild-kit/core-utils 최신 3.3.2도 esbuild ~0.18.20을 고정해 범위 내 수정본이 없다. 개발 도구 전용이므로 2026-12-03까지 drizzle-kit의 @esbuild-kit 제거·상위 갱신을 재검토하고, 누군가 이 esbuild로 serve를 실행하면 즉시 재분류한다."
+      },
+      {
+        "id": "tooling-minimatch-glob",
+        "usedApi": "TypeScript-ESLint(@typescript-eslint/typescript-estree 내부)와 hanspell이 포함한 minimatch 10.2.5의 glob 패턴 전처리·매칭 API다. TypeScript-ESLint는 고정 저장소 경로 패턴을 매칭하고, 맞춤법 스크립트의 hanspell은 minimatch를 전이 의존성으로만 포함한다.",
+        "callLocations": "eslint.config.mjs(eslint-config-next → typescript-eslint); package.json lint 및 spell-check/spell-fix(scripts/spell-check.mjs의 fs.readdirSync 기반 .tsx 순회·hanspell API 호출). Next.js 서버·클라이언트 번들과 API 경로에는 호출이 없다.",
+        "assessment": "공식 권고 https://github.com/advisories/GHSA-g3hv-75wg-m249 는 >=7.0.0 <11.0.1(2026-11-04 UTC 정정, npm source 1244623)에서 optimizationLevel >= 2의 firstPhasePreProcess **/.. 복제 루프와 secondPhasePreProcess 쌍별 비교로 공격자 제어 glob 패턴이 CPU·메모리 소모를 유발하는 조건을 다룬다. 정정 전 범위(<11.0.1, source 1244012)에 포함되던 루트 minimatch 3.1.5와 이를 쓰는 ESLint·@eslint/*·eslint-plugin-*·@next/eslint-plugin-next 경로는 audit에서 빠져 평가를 제거했다. 운영 웹 요청이 glob 패턴으로 전달되는 경로는 확인되지 않아 P2로 추적한다.",
+        "residualAssumptions": "2026-11-05(UTC) 기준 10.x 최신 10.2.6도 영향 범위이고 수정본은 11.0.1 major뿐이다. 최신 typescript-eslint 8.72.1의 typescript-estree는 minimatch ^10.2.2, hanspell 1.0.1은 ^10.2.5를 선언해 선언 범위 밖 major 강제 override는 하지 않았다. 미신뢰 외부 glob·설정 입력으로 도구를 실행하지 않고 2026-12-03까지 백포트·상위 갱신을 재검토한다. 권고 범위가 다시 바뀌어 3.x가 포함되면 exact gate가 차단해 재분류한다."
+      },
+      {
+        "id": "shadcn-ts-morph-glob",
+        "usedApi": "shadcn 4.23.0(devDependencies) CLI가 코드 변환용 ts-morph 26.0.0·@ts-morph/common 0.27.0을 통해 간접 참조하는 minimatch 10.2.5 glob 매칭이다. 제품 앱은 shadcn/tailwind.css 스타일시트만 빌드 시 읽는다.",
+        "callLocations": "src/app/globals.css:3의 CSS @import; node_modules/shadcn, node_modules/ts-morph, node_modules/@ts-morph/common. src/·packages/·scripts/ 및 운영 런타임에서 해당 JavaScript 모듈을 import하지 않는다.",
+        "assessment": "2026-11-04 shadcn을 devDependencies로 옮겨 npm lock의 dev 표시가 true가 됐고, 이전에도 운영 Next.js 요청이 shadcn·ts-morph·minimatch 코드에 도달하는 경로는 발견되지 않았다. 공식 https://github.com/advisories/GHSA-g3hv-75wg-m249 조건과 CLI 실행 위험을 분리 검토해 P2로 추적하며 npm dev=false 표시를 자동 면제나 P1 수용으로 취급하지 않는다.",
+        "residualAssumptions": "2026-11-19(UTC) registry 재확인: GHSA-g3hv-75wg-m249는 철회되지 않았고(>=7.0.0 <11.0.1, 첫 수정 11.0.1) minimatch 10.x 최신 10.2.6도 영향 범위다. @ts-morph/common 0.29.1(2026-11-16 배포)은 minimatch ^11.0.1을 쓰지만 이를 쓰는 ts-morph 28.0.0으로만 도달하며, 최신 shadcn 4.23.0도 ts-morph ^26.0.0(→ @ts-morph/common ~0.27.0, minimatch ^10.0.1)을 유지해 범위 밖 0.x override 없이는 적용할 수 없다. 신뢰할 수 없는 프로젝트 경로·글롭·원격 registry로 shadcn CLI를 실행하지 않고, 제품 코드에서 ts-morph·shadcn JS를 연결하면 즉시 재분류한다. dev=true 개발 도구 전용 경로이므로 검토일부터 4주를 넘지 않는 2026-12-17까지 shadcn의 ts-morph 28 전환 여부를 재검토한다."
+      }
+    ],
+    "assessments": [
+      {
+        "key": "@esbuild-kit/core-utils:esbuild",
+        "contextId": "build-esbuild",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-03",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "esbuild 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04(KST) 재확인 결과 경로가 그대로이며 2026-12-03까지 함께 재검토한다."
+      },
+      {
+        "key": "@esbuild-kit/esm-loader:@esbuild-kit/core-utils",
+        "contextId": "build-esbuild",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-03",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "@esbuild-kit/core-utils 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04(KST) 재확인 결과 경로가 그대로이며 2026-12-03까지 함께 재검토한다."
+      },
+      {
+        "key": "drizzle-kit:@esbuild-kit/esm-loader",
+        "contextId": "build-esbuild",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-06",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "@esbuild-kit/esm-loader 전이 advisory의 공격 조건을 해당 패키지 항목에서 별도로 검토한다. 2026-11-04(KST) 재확인 결과 경로가 그대로이며 2026-12-03까지 함께 재검토한다."
+      },
+      {
+        "key": "esbuild:1102341",
+        "contextId": "build-esbuild",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-03",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "GHSA-67mh-4wv8-2f99(<=0.24.2): esbuild serve 개발 서버가 모든 origin 요청에 응답을 노출하는 조건이다. 영향 설치본은 drizzle-kit → @esbuild-kit/core-utils의 esbuild 0.18.20(dev=true)뿐이며 transform만 호출하고 serve를 열지 않는다. 2026-11-04(KST) registry 재확인 결과 ~0.18.20 범위 수정본과 drizzle-kit 대체 릴리스가 없어 개발 도구 위험으로 2026-12-03까지 재검토한다."
+      },
+      {
+        "key": "@ts-morph/common:minimatch",
+        "contextId": "shadcn-ts-morph-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-17",
+        "attackCondition": "@ts-morph/common 0.27.0이 minimatch 10.2.5(^10.0.1)를 사용하는 CLI 파일 경로 매칭 전이 경로다. 공식 https://github.com/advisories/GHSA-g3hv-75wg-m249 조건을 따르며 제품은 CSS만 읽고 해당 모듈을 호출하지 않는다. 미신뢰 경로·설정 CLI 실행을 금지하고 2026-12-17까지 패치 여부를 재검토한다. 2026-11-19(UTC) registry 재확인에서 최신 shadcn 4.23.0도 ts-morph ^26을 유지해 경로와 범위 안 무패치 상태가 그대로임을 확인했다."
+      },
+      {
+        "key": "@typescript-eslint/eslint-plugin:@typescript-eslint/type-utils",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "@typescript-eslint/eslint-plugin 8.61.0이 @typescript-eslint/type-utils을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      },
+      {
+        "key": "@typescript-eslint/eslint-plugin:@typescript-eslint/utils",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "@typescript-eslint/eslint-plugin 8.61.0이 @typescript-eslint/utils을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      },
+      {
+        "key": "@typescript-eslint/parser:@typescript-eslint/typescript-estree",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "@typescript-eslint/parser 8.61.0이 @typescript-eslint/typescript-estree을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      },
+      {
+        "key": "@typescript-eslint/type-utils:@typescript-eslint/typescript-estree",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "@typescript-eslint/type-utils 8.61.0이 @typescript-eslint/typescript-estree을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      },
+      {
+        "key": "@typescript-eslint/type-utils:@typescript-eslint/utils",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "@typescript-eslint/type-utils 8.61.0이 @typescript-eslint/utils을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      },
+      {
+        "key": "@typescript-eslint/typescript-estree:minimatch",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "@typescript-eslint/typescript-estree 8.61.0이 minimatch을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      },
+      {
+        "key": "@typescript-eslint/utils:@typescript-eslint/typescript-estree",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "@typescript-eslint/utils 8.61.0이 @typescript-eslint/typescript-estree을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      },
+      {
+        "key": "hanspell:minimatch",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "hanspell 1.0.1이 minimatch 10.2.5(^10.2.5)를 전이 포함하는 맞춤법 점검 도구 경로다. scripts/spell-check.mjs는 로컬 .tsx 텍스트만 전달하며 minimatch 항목의 GHSA-g3hv-75wg-m249 조건을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다. 2026-12-03까지 함께 재검토한다."
+      },
+      {
+        "key": "minimatch:1244623",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "GHSA-g3hv-75wg-m249(>=7.0.0 <11.0.1, source 1244623): optimizationLevel >= 2 전처리의 **/.. globParts 증폭과 후속 쌍별 비교가 과도한 CPU·메모리를 쓰는 조건이다. 2026-11-04(UTC) 권고 정정으로 영향 범위 하한이 7.0.0이 되어 루트 minimatch 3.1.5(ESLint·eslint-plugin-* 경로)는 영향 범위에서 빠졌다. 남은 설치본은 @typescript-eslint/typescript-estree·hanspell·@ts-morph/common 내부의 10.2.5이며 10.x 최신 10.2.6도 영향 범위로 백포트가 없다. 고정 저장소 glob만 쓰는 개발 도구 경로이므로 2026-12-03까지 재검토한다."
+      },
+      {
+        "key": "shadcn:ts-morph",
+        "contextId": "shadcn-ts-morph-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-17",
+        "attackCondition": "shadcn 4.23.0이 ts-morph 26.0.0을 거쳐 @ts-morph/common·minimatch 10.2.5로 이어지는 CLI 전용 전이 경로다. 공식 https://github.com/advisories/GHSA-g3hv-75wg-m249 를 기준으로 검토하며 제품은 CSS만 사용한다. 미신뢰 원격 registry·경로 CLI 실행을 금지하고 2026-12-17까지 패치를 재검토한다. 2026-11-19(UTC) registry 재확인에서 최신 shadcn 4.23.0도 ts-morph ^26을 유지해 경로와 범위 안 무패치 상태가 그대로임을 확인했다."
+      },
+      {
+        "key": "ts-morph:@ts-morph/common",
+        "contextId": "shadcn-ts-morph-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-19",
+        "reviewBy": "2026-12-17",
+        "attackCondition": "ts-morph 26.0.0이 @ts-morph/common 0.27.0을 거쳐 minimatch 10.2.5로 이어지는 CLI 코드 변환 전이 경로다. 공식 https://github.com/advisories/GHSA-g3hv-75wg-m249 를 기준으로 검토하며 운영 런타임 호출은 없다. 미신뢰 입력 CLI 실행을 금지하고 2026-12-17까지 무패치 상태를 재검토한다. 2026-11-19(UTC) registry 재확인에서 최신 shadcn 4.23.0도 ts-morph ^26을 유지해 경로와 범위 안 무패치 상태가 그대로임을 확인했다."
+      },
+      {
+        "key": "typescript-eslint:@typescript-eslint/eslint-plugin",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "typescript-eslint 8.61.0이 @typescript-eslint/eslint-plugin을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      },
+      {
+        "key": "typescript-eslint:@typescript-eslint/parser",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "typescript-eslint 8.61.0이 @typescript-eslint/parser을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      },
+      {
+        "key": "typescript-eslint:@typescript-eslint/typescript-estree",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "typescript-eslint 8.61.0이 @typescript-eslint/typescript-estree을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      },
+      {
+        "key": "typescript-eslint:@typescript-eslint/utils",
+        "contextId": "tooling-minimatch-glob",
+        "priority": "P2",
+        "owner": "repo-maintainers",
+        "reviewedOn": "2026-11-05",
+        "reviewBy": "2026-12-03",
+        "attackCondition": "typescript-eslint 8.61.0이 @typescript-eslint/utils을 통해 minimatch 10.2.5(>=7.0.0 <11.0.1, GHSA-g3hv-75wg-m249)의 고정 저장소 린트 glob 매칭으로 이어지는 개발 도구 전이 경로다. 해당 패키지 항목의 공격 조건과 2026-12-03 기한을 함께 검토한다. 2026-11-05(UTC) 빈 캐시 registry audit 재확인에서 권고 범위가 >=7.0.0 <11.0.1로 정정된 뒤에도 이 경로의 minimatch 10.2.5가 영향 범위에 남고 10.x 백포트가 없음을 확인했다."
+      }
+    ]
+  }
+}
