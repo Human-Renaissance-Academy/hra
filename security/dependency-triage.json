@@ -4,12 +4,12 @@
   "manifestBinding": {
     "algorithm": "sha256",
     "input": "package-json.release-version-masked-v1",
-    "digest": "e677225ed2f91c1752e4206a79c66d9ecf31c9fe8ee16f18e1bae042e6823d85"
+    "digest": "07915fb9fd598a6af566e50cef3a62032bd56b6bc2096cb7960cdba75de0c06a"
   },
   "lockBinding": {
     "algorithm": "sha256",
     "input": "package-lock.release-version-masked-v1",
-    "digest": "250b3cb12a27dcb8ee3bafa0aed7e219a4a24e168dedb8fa26817c4caa2d3f72"
+    "digest": "9392ec7d23bb28c043223ee55952c2e85bdcf875c2b89616c9eba114eec76684"
   },
   "note": "P2는 코드 사용면 평가이며 owner의 P1 위험 수용 승인이 아니다. advisory 집합과 nodes는 독립적이며 모든 조합이 실제 영향 경로라는 뜻이 아니다. 독립 리뷰에서 재검토한다.",
   "packages": [],
