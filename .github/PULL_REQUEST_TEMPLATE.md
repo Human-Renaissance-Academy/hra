@@ -13,6 +13,7 @@ Refs #번호
 ## 변경 내용
 
 - 변경한 내용:
+- 화면 변경 시 전후 비교(화면 폭·확인 방법):
 - 호환성 변경: 없음 / 내용 기재 (있으면 제목에 ! 및 아래 BREAKING CHANGE 설명)
 
 ## 검증 결과
@@ -26,6 +27,8 @@ Refs #번호
 | `node --test scripts/tests/release-policy.test.mjs` (자동화 변경 시) | |
 | `node scripts/check-release-config.mjs` (릴리스 설정 변경 시) | |
 | 수동 확인·`npm run test:e2e` (해당 시) | |
+
+<!-- AI 사용 여부와 관계없이 Diff, 재현 가능한 증거, 미실행 사유를 직접 확인합니다. -->
 
 ## 배포 영향과 리뷰
 

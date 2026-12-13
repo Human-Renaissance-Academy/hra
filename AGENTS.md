@@ -192,6 +192,10 @@ src/app/(admin)/admin/[feature]/
 - 영어 UI 텍스트 금지
 - 운영 콘텐츠를 `content/` 파일 기반 CMS로 되돌리지 않는다. 보고서 양식·가이드의 기존 내장 기본본(`content/member/`)은 DB 우선 조회의 예외로 유지한다.
 
+## 겨울합숙 기여
+
+학생 작업은 [개인 Fork와 작업 브랜치](docs/contributing/fork-pr.md)를 기준으로 한다. 작업 전 관련 코드·규칙을 확인하고, 허용된 범위를 변경한 뒤 Diff·실제 검증 결과·미실행 항목을 보고한다. 공식 `main`과 운영 자원(환경변수, DB, Blob, 배포)은 학생 실습 대상에서 제외한다. 도구 선택·학습 절차는 [학생용 AI 가이드](docs/contributing/ai-tools.md)를 따른다.
+
 ## 8. 문서화 규칙
 
 모든 코드에 **한국어 주석**을 자세히 작성합니다:

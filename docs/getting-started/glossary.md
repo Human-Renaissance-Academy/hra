@@ -7,6 +7,23 @@ HRA 문서에서 자주 쓰는 단어를 작업 맥락과 함께 설명합니다
 | 용어 | 뜻 | 작업에서 쓰는 예 |
 | --- | --- | --- |
 | 저장소(repository) | 코드와 변경 이력을 함께 보관하는 공간 | GitHub의 `hra` |
+| 작업 디렉터리(working directory) | 편집기에 보이는 현재 코드 폴더 | 저장하면 Diff에 나타남 |
+| 스테이징 영역(staging area) | 다음 커밋에 넣기로 선택한 변경 | `git add`, `git diff --cached` |
+| 로컬·원격 저장소(local/remote repository) | 내 컴퓨터의 이력과 GitHub의 이력 | 로컬에서 Commit, 개인 GitHub에 Push |
+| Fork·Clone | GitHub 계정에 저장소 복사·컴퓨터로 복제 | 공식 HRA를 Fork한 뒤 개인 Fork를 Clone |
+| origin·upstream | 협업 시 내 Fork와 HRA 원본을 가리키는 원격 별칭 | `git remote -v`로 실제 주소 확인 |
+| Diff | 파일과 커밋 사이의 차이 | PR의 Files changed |
+| Fetch·Pull·Push | 이력 가져오기·가져온 이력 합치기·커밋 올리기 | `git fetch upstream`, `git pull --ff-only origin main`, 작업 브랜치 Push |
+| Issue | 해결할 문제와 목표의 기록 | 이슈에 사용자 문제와 완료 조건 명시 |
+| Draft PR | 진행 중인 변경을 공유하는 PR | 초기 피드백을 받은 뒤 검토 준비 표시 |
+| Code Review·Review Comment | 변경 검토와 검토 중 남긴 의견 | 근거가 있는 질문·개선 사항 기록 |
+| Approve·Request changes | 승인·병합 전에 수정 요청 | 리뷰 결론을 GitHub에 제출 |
+| Merge Conflict | 자동으로 합칠 수 없는 서로 다른 변경 | 충돌 줄을 해결한 뒤 다시 테스트 |
+| Rebase | 한 브랜치의 커밋들을 새 기준에서 다시 적용 | 커밋 ID가 바뀌므로 공유 브랜치는 팀과 협의 |
+| Squash Merge | PR의 여러 커밋을 한 커밋으로 병합 | 최종 커밋 제목에 검증된 PR 제목 사용 |
+| Revert | 기존 커밋 변경을 상쇄하는 새 커밋 | 공유 이력을 보존한 채 변경 취소 |
+| Release | 사용자에게 공개할 버전과 변경 기록 | GitHub Release와 실제 배포 상태를 별도 확인 |
+| Contributor·Maintainer | 변경을 제안하는 기여자·프로젝트 책임자 | 학생은 PR·동료 리뷰, Maintainer는 병합·운영 |
 | 브랜치(branch) | 변경을 다른 작업과 분리해 진행하는 이름 | `docs/update-guide`에서 문서 수정 |
 | 커밋(commit) | 어떤 파일을 왜 바꿨는지 남기는 변경 단위 | 수정한 안내와 이유를 한 번에 기록 |
 | PR(Pull Request) | 브랜치의 변경을 다른 사람에게 검토받고 합치자는 요청 | 변경 내용·검증 결과를 설명 |

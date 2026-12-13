@@ -4,26 +4,24 @@
 
 ## 1. 작업 폴더에 코드 가져오기
 
-내 계정이 파일을 만들 수 있는 폴더에서 터미널을 엽니다. 아래는 **원본 저장소에 작업 브랜치를 올릴 권한이 있는 팀원**을 위한 예시이며, 사용자 폴더 아래에 `projects`를 만듭니다.
+[내 GitHub 계정에 Fork](../contributing/fork-pr.md)를 먼저 만듭니다. 아래 `YOUR-GITHUB-ID`를 본인 계정으로 바꿉니다. 이미 GitHub Desktop에서 개인 Fork를 Clone했다면 작업 폴더를 열고 원격 주소 확인부터 진행합니다.
 
 ```bash
 mkdir -p ~/projects
 cd ~/projects
-git clone https://github.com/Human-Renaissance-Academy/hra.git
+git clone https://github.com/YOUR-GITHUB-ID/hra.git
 cd hra
+git remote -v
 ```
 
-**클론(clone)**은 코드와 변경 이력을 함께 가져오는 작업입니다. 이미 복제한 폴더가 있다면 다시 복제하지 말고 그 폴더로 이동합니다.
-
-원본 쓰기 권한이 없는 외부 기여자는 GitHub에서 자신의 계정으로 **포크(fork)**를 만든 뒤, 위 `git clone` 주소를 자신의 포크 주소로 바꿉니다. 이 경우 `origin`은 자신의 포크를 가리키며, PR의 병합 대상은 `Human-Renaissance-Academy/hra`의 작업 기준 브랜치로 선택합니다. 포크 생성과 원본 연결 방법은 [GitHub 공식 안내](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project)를 참고합니다.
-
-VS Code에서 폴더를 엽니다.
+`origin`은 반드시 자신의 Fork인지 확인하세요. 목록에 `upstream`이 없다면 공식 HRA 저장소를 추가합니다.
 
 ```bash
-code .
+git remote add upstream https://github.com/Human-Renaissance-Academy/hra.git
+git remote -v
 ```
 
-`code` 명령이 없다면 VS Code의 **파일 → 폴더 열기**에서 `hra`를 선택합니다. 파일 목록에 `package.json`, `package-lock.json`, `src`, `docs`가 보이는지 확인합니다.
+GitHub Desktop이 이미 `upstream`을 등록했다면 주소만 확인합니다. GitHub 웹에서 문서만 변경하는 실습은 [첫 PR 가이드](../contributing/fork-pr.md)에서 계속할 수 있습니다.
 
 ## 2. 저장소에 고정된 패키지 설치하기
 
