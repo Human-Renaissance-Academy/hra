@@ -1,23 +1,25 @@
 # HRA 개발 안내
 
-**HRA**(Human Renaissance Academy, **HRA 통합 서비스**)는 프로그램 소개·모집을 위한 공개 웹, 회원 자료실, 관리자 화면, 학사 기능(학생 명부·과제·출결·피드백), API v1·OpenAPI 계약, 모바일 앱 코드를 하나의 제품으로 다루는 저장소입니다. 지금 실제로 운영하는 것은 **Web**이며, 나머지는 아래 표처럼 상태가 서로 다릅니다.
+HRA(Human Renaissance Academy)는 고전 읽기, 토론과 사례 학습을 진행하는 교육 공동체입니다. 홈페이지는 지원자에게 교육과 모집 정보를 안내하고, 학생·교수진에게 로그인 후 자료실을 제공하며, 운영자에게 콘텐츠와 회원 관리 화면을 제공합니다.
 
-| 상태 | 대상 | 설명 |
-| --- | --- | --- |
-| 현재 운영 | 공개 Web, 회원 자료실, 관리자 화면 | 1인 저관여 **Web Production 우선** 원칙으로 운영합니다. |
-| 코드에 구현됨·비활성 | 학사 G1(명부·과제·개인 PDF 제출), G2(출결·운영 인력), G3(교수 과제 피드백), 과제 제출 V2(#516, 진행 중) | 코드와 격리 검증이 있으나 `ACADEMIC_*` 설정이 `.env.example`에서 기본 `false`입니다. |
-| 설정·운영 승인 대기 | 학사 기능의 운영 활성화 | 운영 DB 변경 게이트(#280), 보존·파기 정책(#142), 학사 운영 정책(#143) 승인과 SQL 적용 뒤에 설정을 켭니다. |
-| Android 출시 준비 | 모바일 앱(`apps/mobile`)과 API v1(`/api/v1`) | 2026-11-20 [출시 재개 결정](docs/decisions/2026-11-20-android-play-release-resume.md)(#576)에 따라 Android 출시 필수 개발·API 보완·Play 준비를 진행합니다. **아직 스토어 미출시**이며 운영·실기기·정책 승인 게이트는 남아 있습니다. |
-| 장기 목표 | 모듈러 모놀리스·monorepo 전환, iOS 출시 | [플랫폼 아키텍처](docs/developer/platform-architecture.md)에 조건부 목표로만 기록했습니다. 현재 작업 계획이 아닙니다. |
+웹은 **Next.js 16 · React 19 · TypeScript · Tailwind CSS 4**, 서버 데이터는 **Drizzle ORM · Neon PostgreSQL**을 사용합니다. 인증은 Auth.js(NextAuth), 파일은 Vercel Blob, 개발 문서는 MkDocs로 관리합니다.
 
-GitHub 저장소 이름은 `hra`(#575)입니다. 루트 패키지 이름 `hra-website`와 운영 주소 `hra-website-theta.vercel.app`은 웹 앱 식별자로 유지하며, 모바일은 `apps/mobile`, 공용 계약은 `@hra/contracts`로 서로 다릅니다.
+[운영 홈페이지](https://hra-website-theta.vercel.app) · [전체 개발 문서](https://human-renaissance-academy.github.io/hra/)
 
-개발을 전공하지 않은 참여자도 **무엇을 수정할지 찾고, 내 컴퓨터에서 확인한 뒤, 다른 사람의 검토를 받아 반영하는 과정**을 따라갈 수 있도록 문서를 구성했습니다.
+| 하고 싶은 일 | 바로 가기 |
+| --- | --- |
+| 프로젝트 이해하기 | [화면부터 DB까지 따라가기](docs/getting-started/project-tour.md) |
+| 처음 개발 시작하기 | [도구와 계정 준비](docs/getting-started/prerequisites.md), [내 수준에 맞는 작업](docs/contributing/tasks-by-level.md) |
+| GitHub 협업 배우기 | [Fork·동기화·동료 리뷰](docs/contributing/fork-pr.md) |
+| AI 에이전트로 개발하기 | [무료 도구와 실전 프롬프트](docs/contributing/ai-tools.md) |
+| 첫 번째 Pull Request 만들기 | [첫 PR 튜토리얼](docs/contributing/fork-pr.md#3-첫-pr-열고-리뷰받기) |
+| 전체 개발 문서 | [문서 사이트](https://human-renaissance-academy.github.io/hra/), [저장소 문서 지도](docs/documentation-map.md) |
 
-- [개발 문서 시작 페이지](docs/index.md)
-- [운영 Web](https://hra-website-theta.vercel.app)
-- [문서 사이트](https://human-renaissance-academy.github.io/hra/)
-- [전체 작업 우선순위](https://github.com/Human-Renaissance-Academy/hra-website/issues/300)
+## 겨울합숙에서 기여하기
+
+개발 경험이 없어도 GitHub 웹에서 문서 링크나 설명 한 곳을 고치고 리뷰받는 일부터 참여할 수 있습니다. 웹 화면, 기능과 테스트는 준비된 개발 환경에서 다룹니다. 모두 같은 **사용자 문제 → 이슈와 완료 조건 → Fork·브랜치 → 변경과 테스트 → PR·동료 리뷰 → CI·병합 확인** 과정을 따릅니다.
+
+AI 에이전트에게 코드 탐색과 수정을 요청하고, 제출 전에는 변경 이유와 Diff를 직접 설명하고 테스트 결과를 남깁니다. Maintainer가 검토 후 공식 저장소에 병합합니다. 학생 실습에는 운영 계정, DB, 파일 저장소 또는 배포 권한이 필요하지 않습니다. [실무 개발 전체 흐름](docs/contributing/software-engineering.md)을 참고하세요.
 
 ## 1. 지금 구현된 것과 앞으로 할 것
 
@@ -50,10 +52,10 @@ GitHub 저장소 이름은 `hra`(#575)입니다. 루트 패키지 이름 `hra-we
 상세 절차는 시작 안내 세 문서가 담당합니다. 아래는 전체 순서입니다.
 
 1. Node.js, Git, 편집기를 준비합니다. 이 프로젝트는 지원 중인 LTS인 **Node.js 24.15.0 이상(24 계열)**을 사용합니다. `.nvmrc`와 `package.json`의 `engines.node`가 기준입니다.
-2. 저장소를 내려받고, 버전이 기록된 `package-lock.json`을 기준으로 의존성을 설치합니다.
+2. [개인 Fork](docs/contributing/fork-pr.md)를 만든 뒤 예시의 `YOUR-GITHUB-ID`를 본인 계정으로 바꿔 저장소를 내려받습니다. 버전이 기록된 `package-lock.json`을 기준으로 의존성을 설치합니다.
 
    ```bash
-   git clone https://github.com/Human-Renaissance-Academy/hra.git
+   git clone https://github.com/YOUR-GITHUB-ID/hra.git
    cd hra
    node --version
    npm ci
@@ -115,7 +117,7 @@ GitHub 저장소 이름은 `hra`(#575)입니다. 루트 패키지 이름 `hra-we
 
 회원 역할은 `PENDING`(승인 대기), `MEMBER`(회원), `FACULTY`(교수진), `ADMIN`(홈페이지 관리자)입니다. 자료 종류·소속·파일 소유 관계에 따른 추가 검사가 있습니다. **홈페이지 관리자 역할과 학사 운영 승인자는 서로 다른 권한**입니다.
 
-DB나 파일 저장 방식을 바꿀 때는 [DB 안내](docs/DATABASE.md), [자료 파일 접근 정책](docs/resource-file-access-policy.md), [학사 데이터 모델](docs/ACADEMIC-DATA-MODEL.md)을 함께 확인합니다. 이미 발표된 보안 공지의 후속 수정은 [전체 우선순위](https://github.com/Human-Renaissance-Academy/hra-website/issues/300)에 따릅니다.
+DB나 파일 저장 방식을 바꿀 때는 [DB 안내](docs/DATABASE.md), [자료 파일 접근 정책](docs/resource-file-access-policy.md), [학사 데이터 모델](docs/ACADEMIC-DATA-MODEL.md)을 함께 확인합니다. 이미 발표된 보안 공지의 후속 수정은 [전체 우선순위](https://github.com/Human-Renaissance-Academy/hra/issues/300)에 따릅니다.
 
 ## 7. 버전과 문서의 기준
 
