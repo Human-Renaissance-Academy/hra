@@ -40,14 +40,19 @@ nav:
       - 코드 받아오기와 설정: getting-started/clone-and-setup.md
       - 첫 실행: getting-started/first-run.md
       - 화면부터 DB까지 따라가기: getting-started/project-tour.md
-      - 용어집: getting-started/glossary.md
-      - 현재 폴더와 기능: GUIDE.md
-  - 수정하고 기여하기:
-      - 화면과 내용 수정: CUSTOMIZATION.md
-      - 협업 순서: contributing/workflow.md
-      - 코드 작성 규칙: contributing/conventions.md
+  - 실무 소프트웨어공학:
+      - 사용자 문제부터 회고까지: contributing/software-engineering.md
       - 작업 난이도와 첫 기여: contributing/tasks-by-level.md
-      - AI 도구 사용: contributing/ai-tools.md
+  - GitHub 협업:
+      - Fork와 첫 Pull Request: contributing/fork-pr.md
+      - 이슈·PR 작성과 병합 규칙: contributing/workflow.md
+      - 버전과 릴리스: contributing/releasing.md
+  - AI로 개발하기:
+      - 무료 도구·프롬프트·검증: contributing/ai-tools.md
+  - 개발자 가이드:
+      - 현재 폴더와 기능: GUIDE.md
+      - 화면과 내용 수정: CUSTOMIZATION.md
+      - 코드 작성 규칙: contributing/conventions.md
       - 품질 검사와 CI 범위: QUALITY-GATE.md
       - 확장 E2E 회귀: developer/expanded-e2e-quality-gate.md
       - 인증 비용·권한 회수: developer/authentication-measurement.md
@@ -56,7 +61,6 @@ nav:
       - 공개 산출물 안전 검사: developer/public-artifact-safety.md
       - GitHub Actions 보안: developer/github-actions-security.md
       - 빌드·배포 안전 가이드: contributing/build-and-deploy-safety.md
-      - 버전과 릴리스: contributing/releasing.md
   - 관리자와 운영:
       - 관리자 메뉴: ADMIN-GUIDE.md
       - 데이터베이스: DATABASE.md
@@ -130,17 +134,23 @@ nav:
       - 환경변수 계약 목록: developer/environment-inventory.md
       - 검색 색인·canonical 정책: developer/seo-indexing-policy.md
       - Server Action 입력 상한: developer/server-action-payload-limits.md
+  - 참고 자료:
+      - 용어집: getting-started/glossary.md
+      - 전체 문서 지도: documentation-map.md
   - 기록과 문서 관리:
       - 전체 경로 감사 기록: developer/site-route-audit.md
       - 문서별 검토 기록: developer/document-review-ledger.md
       - 초기 P1 변경 적용 기록: developer/p1-security-rollout.md
       - 언론 기사 조사 기록: PRESS-ARTICLES.md
-      - 전체 문서 지도: documentation-map.md
 
 markdown_extensions:
   - admonition
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite

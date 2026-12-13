@@ -15,6 +15,10 @@
 
 PR #301의 [문서별 검토 기록](developer/document-review-ledger.md)은 원래 기준의 기존 Markdown 66개를 변경·보존으로 구분하고, 각 문서에서 대조한 구현 근거와 남은 운영 확인을 적는다. 이 기록을 실제 배포 검증으로 확대하지 않는다.
 
+## 학생 학습 경로
+
+[난이도별 선택](contributing/tasks-by-level.md) → [Fork와 PR](contributing/fork-pr.md) → [AI 에이전트](contributing/ai-tools.md) → [실무 개발 생명주기](contributing/software-engineering.md). 시작 안내는 실행과 도구 설정, 협업 안내는 제출과 검증을 담당합니다. 운영·학사·API 자료의 정본은 아래 문서를 사용합니다.
+
 ## 1. 시작·수정·협업
 
 | 문서 | 이 문서로 해결할 질문 |
