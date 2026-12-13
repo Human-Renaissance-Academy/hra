@@ -2,17 +2,16 @@
 
 이 문서는 HRA(통합 서비스)의 운영 대상인 Web을 **실행하고, 수정하고, 확인한 뒤 반영하는 방법**을 안내합니다. 개발을 전공하지 않았더라도 필요한 일을 순서대로 찾을 수 있도록 구성했습니다.
 
-[운영 Web](https://hra-website-theta.vercel.app) · [코드 저장소](https://github.com/Human-Renaissance-Academy/hra) · [전체 문서 지도](documentation-map.md) · [작업 우선순위](https://github.com/Human-Renaissance-Academy/hra-website/issues/300)
+[운영 Web](https://hra-website-theta.vercel.app) · [코드 저장소](https://github.com/Human-Renaissance-Academy/hra) · [전체 문서 지도](documentation-map.md) · [작업 우선순위](https://github.com/Human-Renaissance-Academy/hra/issues/300)
 
 ## 처음 참여한다면
 
-1. [사전 준비](getting-started/prerequisites.md)에서 Node.js·Git·편집기를 설치하고 버전을 확인합니다.
-2. [코드와 설정 준비](getting-started/clone-and-setup.md)에서 저장소와 개발용 환경을 준비합니다.
-3. [첫 실행](getting-started/first-run.md)에서 서버를 켜고 정상 화면과 로그인 결과를 확인합니다.
-4. [화면부터 DB까지 따라가기](getting-started/project-tour.md)로 코드가 연결되는 순서를 봅니다.
-5. [협업 절차](contributing/workflow.md)에 따라 작은 이슈와 작업 브랜치를 만들고 검토를 요청합니다.
+겨울합숙에서는 홈페이지를 실제로 개선하는 Contributor로 참여합니다. 모든 학생이 [사용자 문제부터 리뷰와 회고까지](contributing/software-engineering.md) 같은 절차를 따르고, 구현 범위를 선택합니다.
 
-모르는 용어는 [용어집](getting-started/glossary.md)에서 확인하세요. 설치 시간과 접근 권한은 개인 환경에 따라 달라지므로 특정 시간 안에 끝내는 것을 성공 기준으로 삼지 않습니다.
+1. [난이도별 작업](contributing/tasks-by-level.md)에서 문서·화면·기능 중 첫 작업을 고릅니다.
+2. [첫 Fork와 PR](contributing/fork-pr.md)에서 GitHub 웹·Desktop·CLI 중 한 가지 방법으로 시작합니다. 문서 실습에는 GitHub 웹만으로 충분합니다.
+3. 화면을 개발할 때는 [사전 준비](getting-started/prerequisites.md) → [개인 Fork와 설정](getting-started/clone-and-setup.md) → [첫 실행](getting-started/first-run.md)을 따릅니다.
+4. [AI 코딩 에이전트](contributing/ai-tools.md)로 코드 위치를 찾고 변경을 검토합니다. [용어집](getting-started/glossary.md)에서 Git과 개발 용어를 찾아봅니다.
 
 ## 하려는 일로 찾기
 

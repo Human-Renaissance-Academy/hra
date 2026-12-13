@@ -1,6 +1,8 @@
 # 협업 워크플로우 — 이슈부터 릴리스까지
 
-작업 관리는 **GitHub 이슈 → 작업 브랜치 → PR → CI·리뷰 → 완료 확인**으로 합니다. 이슈는 작업의 목표와 완료 조건, 브랜치는 변경을 따로 기록하는 작업 흐름, PR(Pull Request)은 변경을 검토하고 병합해 달라는 요청입니다. CI(Continuous Integration)는 GitHub에서 자동 실행하는 검사입니다.
+겨울합숙 학생의 기본 기여 방식은 [개인 Fork와 PR](fork-pr.md)입니다. 이 문서는 이슈·PR 작성 규칙과 Maintainer가 적용하는 검증 절차를 설명합니다.
+
+작업 관리는 **GitHub 이슈 → 개인 Fork와 작업 브랜치 → PR → CI·리뷰 → 완료 확인**으로 합니다. 이슈는 작업의 목표와 완료 조건, 브랜치는 변경을 따로 기록하는 작업 흐름, PR(Pull Request)은 변경을 검토하고 병합해 달라는 요청입니다. CI(Continuous Integration)는 GitHub에서 자동 실행하는 검사입니다.
 
 버전 기록은 release-please를 활성화한 뒤 **릴리스 PR → 검토·병합 → GitHub Release**로 진행합니다. 기능 배포와 버전 기록의 차이, 최초 활성화 조건은 [릴리스 운영](releasing.md)을 확인하세요. 현재 작업 관리에 별도 프로젝트 보드나 마일스톤을 추가할 필요는 없습니다.
 
@@ -61,7 +63,7 @@ gh issue create --title "요약" --label bug --label P2 --label 기능 --body-fi
 
 ## 2. 작업 브랜치와 PR
 
-`main`에서 직접 작업하지 말고, 최신 `main`에서 브랜치를 만듭니다. 먼저 `git status --short`에서 진행 중인 변경이 없는지 확인합니다. 변경이 있으면 해당 작업부터 정리하고, 브랜치 이름의 번호와 설명을 실제 작업에 맞게 바꿉니다.
+개인 Fork를 [공식 저장소와 동기화](fork-pr.md)한 뒤 최신 `main`에서 작업 브랜치를 만듭니다. 학생의 `origin`은 개인 Fork입니다. 먼저 `git status --short`에서 진행 중인 변경이 없는지 확인합니다. 변경이 있으면 해당 작업부터 정리하고, 브랜치 이름의 번호와 설명을 실제 작업에 맞게 바꿉니다.
 
 ```bash
 git status --short
