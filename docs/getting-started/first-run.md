@@ -4,7 +4,13 @@
 
 ## 공개 소개 화면만 빠르게 실습하기
 
-[`npm ci`까지 준비](clone-and-setup.md)한 뒤, 운영 설정이 들어 있지 않은 개인 Fork에서 아래 명령을 Git Bash(macOS/Linux는 기본 터미널)로 실행합니다. 값은 이 명령으로 시작한 서버 프로세스에만 적용됩니다. DB 주소의 루프백 포트 1은 연결용 DB가 없음을 나타냅니다.
+[`npm ci`까지 준비](clone-and-setup.md)한 뒤, 운영 설정이 들어 있지 않은 개인 Fork의 로컬 폴더를 엽니다. Git Bash(macOS/Linux는 기본 터미널)에서 `git status --short`를 실행해 기존 변경이 없는지 확인하고 실습 브랜치를 만듭니다.
+
+```bash
+git switch -c practice/first-about
+```
+
+아래 명령으로 개발 서버를 시작합니다. 값은 이 명령으로 시작한 서버 프로세스에만 적용됩니다. DB 주소의 루프백 포트 1은 연결용 DB가 없음을 나타냅니다.
 
 ```bash
 DATABASE_URL=postgresql://ci:ci@127.0.0.1:1/isolated \
@@ -66,7 +72,7 @@ export default function HelloPage() {
 
 ## 4. 서버 종료하고 다시 시작하기
 
-개발 서버를 실행한 터미널에서 `Ctrl + C`를 누릅니다. 다시 시작할 때는 같은 프로젝트 폴더에서 `npm run dev`를 실행합니다. 설정 파일을 바꿨을 때도 서버를 다시 시작하고 결과를 확인합니다.
+개발 서버를 실행한 터미널에서 `Ctrl + C`를 누릅니다. 같은 프로젝트 폴더에서 다시 시작합니다. 공개 소개 화면 실습은 위의 루프백 주소와 임시 환경변수가 포함된 명령을 다시 실행합니다. 격리 개발 환경을 설정했다면 1단계의 `npm run dev`를 사용합니다. 설정 파일을 바꾼 뒤에도 서버를 다시 시작하고 결과를 확인합니다.
 
 화면이 잘 보이면 다음으로 [개발 가이드](../GUIDE.md)에서 수정할 기능의 위치를 찾습니다. PR 제출 전 검사는 [빌드·배포 가이드](../contributing/build-and-deploy-safety.md)를 참고합니다.
 
