@@ -2,6 +2,24 @@
 
 [프로젝트 설정](clone-and-setup.md)을 마쳤다면 개발 서버를 실행하고, 화면과 데이터 연결을 나누어 확인합니다.
 
+## 공개 소개 화면만 빠르게 실습하기
+
+[`npm ci`까지 준비](clone-and-setup.md)한 뒤, 운영 설정이 들어 있지 않은 개인 Fork의 로컬 폴더를 엽니다. Git Bash(macOS/Linux는 기본 터미널)에서 `git status --short`를 실행해 기존 변경이 없는지 확인하고 실습 브랜치를 만듭니다.
+
+```bash
+git switch -c practice/first-about
+```
+
+아래 명령으로 개발 서버를 시작합니다. 값은 이 명령으로 시작한 서버 프로세스에만 적용됩니다. DB 주소의 루프백 포트 1은 연결용 DB가 없음을 나타냅니다.
+
+```bash
+DATABASE_URL=postgresql://ci:ci@127.0.0.1:1/isolated \
+  AUTH_SECRET=hra-local-practice-only \
+  NEXT_PUBLIC_APP_URL=http://127.0.0.1:3000 npm run dev -- --hostname 127.0.0.1
+```
+
+터미널에 표시된 로컬 주소로 접속해 `/about`의 ‘HRA 소개’를 확인합니다. `src/app/(public)/about/page.tsx`에서 문구 한 줄을 바꿔 저장하고 브라우저에서 달라진 부분을 찾습니다. 홈과 자료실 등 DB 의존 동작에는 아래의 격리 개발 설정이 필요합니다. 합성 데이터를 사용한 전체 실습 환경은 [#660](https://github.com/Human-Renaissance-Academy/hra/issues/660)에서 준비합니다.
+
 ## 1. 개발 서버 시작하기
 
 터미널에서 `package.json`이 있는 `hra` 폴더로 이동합니다. [Node 24 실행 환경](prerequisites.md)에서 nvm을 사용한다면 `nvm use`로 `.nvmrc` 버전을 선택하고, `node --version`이 `v24.15.0` 이상인 24 계열인지 확인한 뒤 실행합니다.
@@ -50,11 +68,11 @@ export default function HelloPage() {
 
 파일을 저장하고 실행 중인 주소의 `/hello`를 엽니다. 문구를 한 번 바꿔 저장한 뒤 화면에도 반영되는지 확인합니다. `(public)`은 코드 정리용 폴더 이름이어서 주소에 포함되지 않습니다.
 
-실습 파일을 팀에 제출할 필요는 없습니다. 제출하려면 실제로 필요한 변경인지 확인하고 [협업 절차](../contributing/workflow.md)에 따라 PR을 만듭니다. **PR(Pull Request)**은 브랜치의 변경을 검토하고 병합해 달라는 요청입니다.
+이 예제는 개인 Fork의 로컬 실습입니다. 실제 홈페이지 개선을 제출할 때는 [첫 Fork와 PR](../contributing/fork-pr.md)로 이어갑니다. DB 준비가 필요한 경우 [문서만으로 첫 기여](../contributing/fork-pr.md)를 먼저 진행할 수 있습니다. **PR(Pull Request)**은 브랜치의 변경을 검토하고 병합해 달라는 요청입니다.
 
 ## 4. 서버 종료하고 다시 시작하기
 
-개발 서버를 실행한 터미널에서 `Ctrl + C`를 누릅니다. 다시 시작할 때는 같은 프로젝트 폴더에서 `npm run dev`를 실행합니다. 설정 파일을 바꿨을 때도 서버를 다시 시작하고 결과를 확인합니다.
+개발 서버를 실행한 터미널에서 `Ctrl + C`를 누릅니다. 같은 프로젝트 폴더에서 다시 시작합니다. 공개 소개 화면 실습은 위의 루프백 주소와 임시 환경변수가 포함된 명령을 다시 실행합니다. 격리 개발 환경을 설정했다면 1단계의 `npm run dev`를 사용합니다. 설정 파일을 바꾼 뒤에도 서버를 다시 시작하고 결과를 확인합니다.
 
 화면이 잘 보이면 다음으로 [개발 가이드](../GUIDE.md)에서 수정할 기능의 위치를 찾습니다. PR 제출 전 검사는 [빌드·배포 가이드](../contributing/build-and-deploy-safety.md)를 참고합니다.
 
