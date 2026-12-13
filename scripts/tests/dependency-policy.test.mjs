@@ -703,15 +703,13 @@ test("모바일 원장은 lock 스냅샷과 정확히 일치하고 모든 resolv
   );
 });
 
-test("Expo 58 패치의 호환 버전과 Zod high audit 제거를 정확히 검증한다", () => {
-  const app = JSON.parse(readFileSync(new URL("../../apps/mobile/package.json", import.meta.url)));
+test("과거 Expo 58 패치의 호환 버전과 Zod high audit 제거를 재현한다", () => {
   for (const [name, version] of Object.entries({
     expo: "58.0.26",
     react: "19.3.0",
     "react-dom": "19.3.0",
     "react-native-safe-area-context": "5.11.1",
   })) {
-    assert.equal(app.dependencies[name], version);
     assert.equal(mobileLock.packages[""].dependencies[name], version);
     assert.equal(mobileLock.packages["node_modules/" + name].version, version);
   }
@@ -2290,4 +2288,12 @@ test("release 버전: 이전 raw-bytes-v1 tag·digest로 되돌린 원장은 실
     downgraded.lockBinding.digest = fixtureHash(input.lockBytes);
     assert.throws(() => bindingVerify(input, downgraded), /DEPENDENCY_INPUT_BINDING_INVALID/);
   }
+});
+
+// 현재 Expo SDK는 별도로 manifest와 lock이 정확하게 일치해야 한다.
+test("현재 Expo SDK 버전은 manifest·lock 간에 일치한다", () => {
+  const app = JSON.parse(repositoryFile("apps/mobile/package.json"));
+  const current = JSON.parse(repositoryFile("apps/mobile/package-lock.json"));
+  assert.equal(current.packages[""].dependencies.expo, app.dependencies.expo);
+  assert.equal(current.packages["node_modules/expo"].version, app.dependencies.expo);
 });
