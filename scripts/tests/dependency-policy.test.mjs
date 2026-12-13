@@ -1912,7 +1912,7 @@ test("재생성 CLI는 verify와 같은 npm audit 인자를 쓴다", () => {
   );
 });
 /** 격리 mirror와 가짜 npm으로 재생성 CLI의 dry-run/--write/거부를 확인한다. */
-function runRegenerateCli(ledger, auditReport, args) {
+function runRegenerateCli(ledger, auditReport, args, today = regenerateToday) {
   const directory = mkdtempSync(join(tmpdir(), "hra-regenerate-fixture-"));
   try {
     mkdirSync(join(directory, "scripts/_lib"), { recursive: true });
@@ -1938,9 +1938,16 @@ process.stdout.write(fs.readFileSync(${JSON.stringify(auditPath)}));process.exit
 `,
       { mode: 0o700 },
     );
+    // 기준 시각은 이 테스트의 자식 프로세스에만 적용한다.
+    const clock = `import {mock} from "node:test"; mock.timers.enable({apis:["Date"], now:new Date(${JSON.stringify(today + "T12:00:00Z")})});`;
     const result = spawnSync(
       process.execPath,
-      [join(directory, "scripts/regenerate-dependency-triage.mjs"), ...args],
+      [
+        "--import",
+        "data:text/javascript," + encodeURIComponent(clock),
+        join(directory, "scripts/regenerate-dependency-triage.mjs"),
+        ...args,
+      ],
       {
         cwd: directory,
         env: {
@@ -1996,6 +2003,25 @@ test("재생성 CLI: 추가가 있으면 exit 1이며 --write여도 원장을 �
   assert.equal(result.status, 1);
   assert.match(result.stderr, /DEPENDENCY_REGENERATE_REVIEW_REQUIRED/);
   assert.match(result.stderr, /PACKAGE_METADATA_CHANGED/);
+  assert.equal(result.ledger, before);
+});
+test("재생성 CLI: 유지되는 검토가 만료되면 --write여도 원장을 바꾸지 않는다", () => {
+  const current = JSON.parse(repositoryFile(realTargets.root.policyPath));
+  const ledger = withWithdrawnFixture(current);
+  const before = JSON.stringify(ledger, null, 2) + "\n";
+  const reviewBy = current.assessments.reduce(
+    (latest, item) => (item.reviewBy > latest ? item.reviewBy : latest),
+    regenerateToday,
+  );
+  const expired = new Date(Date.parse(reviewBy) + 86_400_000).toISOString().slice(0, 10);
+  const result = runRegenerateCli(
+    ledger,
+    auditFromPolicy(current),
+    ["--target", "root", "--write"],
+    expired,
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /DEPENDENCY_TRIAGE_INVALID/);
   assert.equal(result.ledger, before);
 });
 test("재생성 CLI: 잘못된 인자는 npm을 실행하지 않고 실패한다", () => {
