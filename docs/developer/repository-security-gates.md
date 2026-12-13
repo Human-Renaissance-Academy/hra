@@ -27,7 +27,9 @@ node --test scripts/tests/secret-scan.test.mjs scripts/tests/dependency-policy.t
 
 실행기는 credential 환경을 전달하지 않고, 소유 임시 디렉터리의 package/lock 복사본과 비어 있는 npm 설정으로 `npm audit --json --package-lock-only --ignore-scripts`를 실행한다. registry는 `https://registry.npmjs.org`로 고정한다. exit 1의 발견과 통신/구문 오류를 구분하며 raw npm 오류는 출력하지 않는다. 설치 파일을 수정하거나 자동 업데이트하지 않는다.
 
-현행 schema v3 정본은 루트 `security/dependency-triage.json`과 모바일 `security/mobile-dependency-triage.json`이다. 현재 검토 정본은 root **15 package·20평가·3맥락**, mobile **28·52·3**이며 이는 새 registry 감사 성공을 뜻하지 않는다. v3 전환 당시267개 평가/8개 맥락과 그 안의 원래72개 평가/6개 맥락의 값·담당자·날짜는 전환 때 바꾸지 않는다. 원장은 schema/mode와 검토된 전체 manifest/lock의 SHA256 binding header만 추가한다. 결과는 같은 CLI의 실제 종료값과 함께 확인한다.
+현행 schema v3 정본은 루트 `security/dependency-triage.json`과 모바일 `security/mobile-dependency-triage.json`이다. 원장은 실제 audit 결과와 검토된 전체 manifest/lock의 SHA256 binding을 기록한다. 현재 감사 결과는 같은 CLI의 실제 종료값과 함께 확인한다.
+
+2026-12-13 #662 검토에서 루트와 모바일 lockfile의 감사 결과가 각각 **0건**인 패치 조합을 확인했다. `npm audit fix --package-lock-only`가 선택한 전이 패치에 더해 루트의 맞춤법·스키마 도구에는 minimatch·esbuild를 경로별로 지정했다. 모바일에는 영향을 받는 범위의 glob·minimatch를 지정하고 구형 glob을 사용하던 test-exclude 6.0.0을 7.0.2로 올렸다. 영향 노드가 사라진 두 원장에는 해당 lockfile의 binding과 빈 audit 스냅샷을 기록했다. 전환 전 감사 그래프·평가 기한은 테스트 전용 fixture로 사용하며, 실제 CLI와 release binding 검증은 현행 원장과 lockfile을 읽는다.
 
 ### v3 입력 binding과 qualified reporting identity
 
