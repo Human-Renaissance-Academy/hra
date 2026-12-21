@@ -424,6 +424,22 @@ export const environmentInventory = {
       "정확한 production만 운영 canonical·색인 허용; 다른 값이나 미설정은 noindex·robots 전체 차단. 정확한 VERCEL=1과 preview 조합은 업무 503. API/image rewrite는 빌드 시 생성하므로 실행 tuple 동일 필수; promotion/prebuilt 재사용 금지",
     ),
     variable(
+      "VERCEL_GIT_COMMIT_SHA",
+      "platform",
+      "Vercel 배포 대상 커밋 SHA(40자리 hex)",
+      false,
+      "Vercel에서 제공하는 경우만",
+      "ignoreCommand에서 모바일 전용 변경 여부 비교용(누락·비정상 시 빌드 진행)",
+    ),
+    variable(
+      "VERCEL_GIT_PREVIOUS_SHA",
+      "platform",
+      "직전 Vercel 배포 커밋 SHA(40자리 hex)",
+      false,
+      "Vercel에서 제공하는 경우만",
+      "ignoreCommand에서 모바일 전용 변경 여부 비교용(누락·비정상 시 빌드 진행)",
+    ),
+    variable(
       "VERCEL_PROJECT_PRODUCTION_URL",
       "platform",
       "Vercel production 도메인 메타데이터 우선값",
