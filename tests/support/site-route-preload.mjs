@@ -11,8 +11,16 @@ import { getGlobalDispatcher, setGlobalDispatcher } from "undici";
 
 const databaseFetch = globalThis.fetch;
 const appUrl = new URL(process.env.HRA_SITE_ROUTE_ORIGIN ?? process.env.AUTH_URL);
-if (appUrl.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(appUrl.hostname) ||
-    !appUrl.port || appUrl.username || appUrl.password || appUrl.pathname !== "/" || appUrl.search || appUrl.hash) {
+if (
+  appUrl.protocol !== "http:" ||
+  !["localhost", "127.0.0.1"].includes(appUrl.hostname) ||
+  !appUrl.port ||
+  appUrl.username ||
+  appUrl.password ||
+  appUrl.pathname !== "/" ||
+  appUrl.search ||
+  appUrl.hash
+) {
   throw new Error("SITE_ROUTE_ORIGIN_INVALID");
 }
 const appPort = Number(appUrl.port);
@@ -24,8 +32,13 @@ function blocked(code) {
   return new Error(`SITE_ROUTE_${code}`);
 }
 function isAppUrl(url) {
-  return url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname) &&
-    Number(url.port) === appPort && !url.username && !url.password;
+  return (
+    url.protocol === "http:" &&
+    ["localhost", "127.0.0.1"].includes(url.hostname) &&
+    Number(url.port) === appPort &&
+    !url.username &&
+    !url.password
+  );
 }
 
 // 명시적 undici Agent·dispatcher나 node:http를 사용해도 소켓 경계를 우회하지 못한다.
@@ -40,26 +53,35 @@ Socket.prototype.connect = function (...args) {
   if (options.path !== undefined) {
     if (options.path !== qaSocket) throw blocked("SOCKET_BLOCKED");
   } else {
-    if (Number(options.port) !== appPort || !["localhost", "127.0.0.1"].includes(options.host ?? "localhost")) {
+    if (
+      Number(options.port) !== appPort ||
+      !["localhost", "127.0.0.1"].includes(options.host ?? "localhost")
+    ) {
       throw blocked("SOCKET_BLOCKED");
     }
     // 사용자 lookup 함수나 hosts 설정이 허용된 localhost를 외부 IP로 바꾸지 못하게 한다.
     options.host = "127.0.0.1";
     delete options.lookup;
   }
-  const callback = values.findLast(value => typeof value === "function");
+  const callback = values.findLast((value) => typeof value === "function");
   return callback ? socketConnect.call(this, options, callback) : socketConnect.call(this, options);
 };
 
-// @vercel/blob은 global fetch 대신 undici.fetch를 직접 import한다.
-// 공용 dispatcher에서도 원점을 검사하고, 직접 Agent 사용은 위 소켓 경계가 처리한다.
+// @vercel/blob 3.0.1부터 전역 fetch를 사용하므로 SDK 요청은 아래 fetch 경계가 먼저 검사한다.
+// Node 내장 fetch와 undici는 전역 dispatcher를 공유하므로 여기서도 원점을 검사하고, 직접 Agent 사용은 위 소켓 경계가 처리한다.
 const dispatcher = getGlobalDispatcher();
 setGlobalDispatcher({
   dispatch(options, handler) {
     let allowed = false;
-    try { allowed = isAppUrl(new URL(options.origin)); }
-    catch { allowed = false; }
-    if (!allowed) { handler.onError(blocked("UNDICI_REQUEST_BLOCKED")); return false; }
+    try {
+      allowed = isAppUrl(new URL(options.origin));
+    } catch {
+      allowed = false;
+    }
+    if (!allowed) {
+      handler.onError(blocked("UNDICI_REQUEST_BLOCKED"));
+      return false;
+    }
     return dispatcher.dispatch(options, handler);
   },
   close: (...args) => dispatcher.close(...args),
