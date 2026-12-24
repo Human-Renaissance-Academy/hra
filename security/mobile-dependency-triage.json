@@ -4,12 +4,12 @@
   "manifestBinding": {
     "algorithm": "sha256",
     "input": "package-json.release-version-masked-v1",
-    "digest": "58331f16c0133696c1aec4310fd33cfa9647cc61e40cff3e4730b7509f788fc1"
+    "digest": "0017e33592632a10505420b93337b17527b134696fb8384f4c81cb0379f0adcf"
   },
   "lockBinding": {
     "algorithm": "sha256",
     "input": "package-lock.release-version-masked-v1",
-    "digest": "5e72c1df924059fc1e2ab959e210765cdece84e7afbb3089319efdf89585b6c6"
+    "digest": "4a4a22e4957c218f0cdeca1bd7fc84dbced16071657476d307eba69590b217ef"
   },
   "note": "모바일 앱(apps/mobile/package-lock.json) 원장이다. P2는 코드 사용면 평가이며 owner의 P1 위험 수용 승인이 아니다. advisory 집합과 nodes는 독립적이며 모든 조합이 실제 영향 경로라는 뜻이 아니다. 독립 리뷰에서 재검토한다.",
   "packages": [],
