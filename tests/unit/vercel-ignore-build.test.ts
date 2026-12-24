@@ -204,9 +204,10 @@ describe("불확실하면 빌드한다", () => {
 describe("웹이 실행 중에 읽는 문서", () => {
   it("관리자 문서 화면의 목록과 생략 제외 목록이 같다", () => {
     const page = readFileSync("src/app/(admin)/admin/docs/page.tsx", "utf8");
-    const shown = [...page.matchAll(/["'`](?:docs\/)?([\w-]+\.md)["'`]/g)].map(
-      ([, name]) => `docs/${name}`,
-    );
+    // 하위 폴더·한글 이름도 놓치지 않도록 설정 배열의 fileName 값을 형식 제한 없이 모두 읽는다.
+    const config = page.slice(page.indexOf("DOCS_CONFIG"), page.indexOf("function readDocFile"));
+    const shown = [...config.matchAll(/fileName:\s*"([^"]+)"/g)].map(([, name]) => `docs/${name}`);
+    assert.equal(shown.length, [...config.matchAll(/\bid:/g)].length);
     assert.ok(shown.length > 0);
     assert.deepEqual([...new Set(shown)].sort(), [...WEB_RUNTIME_DOCS].sort());
   });
