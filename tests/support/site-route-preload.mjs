@@ -51,8 +51,8 @@ Socket.prototype.connect = function (...args) {
   return callback ? socketConnect.call(this, options, callback) : socketConnect.call(this, options);
 };
 
-// @vercel/blob은 global fetch 대신 undici.fetch를 직접 import한다.
-// 공용 dispatcher에서도 원점을 검사하고, 직접 Agent 사용은 위 소켓 경계가 처리한다.
+// @vercel/blob 3.0.1부터 전역 fetch를 사용하므로 SDK 요청은 아래 fetch 경계가 먼저 검사한다.
+// Node 내장 fetch와 undici는 전역 dispatcher를 공유하므로 여기서도 원점을 검사하고, 직접 Agent 사용은 위 소켓 경계가 처리한다.
 const dispatcher = getGlobalDispatcher();
 setGlobalDispatcher({
   dispatch(options, handler) {
