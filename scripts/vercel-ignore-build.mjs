@@ -4,6 +4,7 @@
  * - 종료 코드 0은 빌드 생략, 1은 빌드 진행입니다. 불확실하면 항상 빌드합니다.
  * - 생략 대상(모바일·문서 전용)은 필수 CI와 같은 허용 목록(detect-ci-scope.mjs)을 씁니다.
  * - 새 브랜치의 첫 Preview에는 직전 배포 SHA가 없으므로 공식 main과의 공통 조상에서 비교합니다.
+ * - 직전 Preview가 있으면 이력이 끊겨도 그 배포와 직접 비교해 브랜치 주소에 옛 화면이 남지 않게 합니다.
  */
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -56,7 +57,16 @@ export function decideVercelBuild({ env, cwd = process.cwd(), repository = OFFIC
   // 2) Production은 비교 기준이 없거나 이력이 끊기면 항상 빌드합니다.
   if (env.VERCEL_ENV !== "preview") return build("비교 기준 없음");
 
-  // 3) 첫 Preview·강제 푸시는 main과의 공통 조상에서 브랜치 전체 변경을 봅니다.
+  // 3) 강제 푸시 등으로 이력이 끊긴 Preview는 직전 배포의 파일 상태와 직접 비교합니다.
+  // main과 비교하면 되돌린 웹 변경이 가려져 브랜치 주소에 옛 화면이 남을 수 있습니다.
+  if (previous !== "") {
+    if (!SHA.test(previous)) return build("직전 배포 확인 불가");
+    if (git(["fetch", "--quiet", "--no-tags", "--depth=1", repository, previous]) === null)
+      return build("직전 배포 조회 실패");
+    return compare(git, previous, current, "직전 배포 기준");
+  }
+
+  // 4) 첫 Preview는 main과의 공통 조상에서 브랜치 전체 변경을 봅니다.
   // 얕은 복제에서 공통 조상을 찾지 못하면 빌드합니다.
   const refspec = `+refs/heads/main:${BASE_REF}`;
   if (git(["fetch", "--quiet", "--no-tags", "--depth=100", repository, refspec]) === null)

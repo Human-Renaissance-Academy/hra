@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
+import { WEB_RUNTIME_DOCS } from "../../scripts/detect-ci-scope.mjs";
 import { decideVercelBuild } from "../../scripts/vercel-ignore-build.mjs";
 
 // 임시 저장소 복제가 여러 번 일어나므로 느린 CI에서도 시간 초과로 실패하지 않게 한다.
@@ -110,6 +111,7 @@ describe("새 브랜치의 첫 Preview", () => {
       ["apps/mobile/package.json", "package-lock.json"],
       ["apps/mobile/package.json", "security/mobile-dependency-triage.json"],
       ["docs/developer/environment-inventory.md"],
+      ["docs/DEPLOYMENT.md"],
       ["vercel.json"],
     ];
     for (const [index, paths] of cases.entries()) {
@@ -140,12 +142,28 @@ describe("직전 배포가 있는 경우", () => {
     assert.equal(decide("next", next, { previous: web }).skip, false);
   });
 
-  it("강제 푸시로 이력이 끊기면 main 기준으로 다시 판단한다", () => {
-    const [old] = branch("rebased", ["apps/mobile/old.ts"]);
+  it("강제 푸시로 이력이 끊기면 직전 배포의 파일 상태와 직접 비교한다", () => {
+    const [oldMobile] = branch("rebased", ["apps/mobile/old.ts"]);
+    git(origin, "tag", "old-mobile", oldMobile);
     const [mobile] = branch("rebased", ["apps/mobile/new.ts"]);
-    assert.equal(decide("rebased", mobile, { previous: old }).skip, true);
-    const [web] = branch("rebased", ["src/lib/d.ts"]);
-    assert.equal(decide("rebased", web, { previous: old }).skip, false);
+    assert.equal(decide("rebased", mobile, { previous: oldMobile }).skip, true);
+    const [oldWeb] = branch("rebased", ["src/lib/d.ts"]);
+    git(origin, "tag", "old-web", oldWeb);
+    // 웹 변경을 빼고 문서만 남겨도 이전 Preview에는 웹 변경이 있으므로 다시 빌드한다.
+    const [docs] = branch("rebased", ["docs/e.md"]);
+    assert.equal(decide("rebased", docs, { previous: oldWeb }).skip, false);
+    // 직전 배포를 가져올 수 없으면 빌드한다.
+    assert.equal(decide("rebased", docs, { previous: "f".repeat(40) }).skip, false);
+    assert.equal(decide("rebased", docs, { previous: "--help" }).skip, false);
+  });
+
+  it("배포한 웹 변경을 되돌린 커밋은 빌드한다", () => {
+    const [web] = branch("reverted", ["src/lib/g.ts"]);
+    git(origin, "switch", "-q", "reverted");
+    git(origin, "revert", "--no-edit", "HEAD");
+    const sha = git(origin, "rev-parse", "HEAD");
+    git(origin, "switch", "-q", "main");
+    assert.equal(decide("reverted", sha, { previous: web }).skip, false);
   });
 
   it("Production은 이어지는 이력의 모바일·문서 변경만 생략한다", () => {
@@ -180,6 +198,17 @@ describe("불확실하면 빌드한다", () => {
       ...Array.from({ length: 12 }, (_, index) => [`docs/deep-${index}.md`]),
     );
     assert.equal(decide("deep", shas.at(-1) ?? "").skip, false);
+  });
+});
+
+describe("웹이 실행 중에 읽는 문서", () => {
+  it("관리자 문서 화면의 목록과 생략 제외 목록이 같다", () => {
+    const page = readFileSync("src/app/(admin)/admin/docs/page.tsx", "utf8");
+    const shown = [...page.matchAll(/["'`](?:docs\/)?([\w-]+\.md)["'`]/g)].map(
+      ([, name]) => `docs/${name}`,
+    );
+    assert.ok(shown.length > 0);
+    assert.deepEqual([...new Set(shown)].sort(), [...WEB_RUNTIME_DOCS].sort());
   });
 });
 

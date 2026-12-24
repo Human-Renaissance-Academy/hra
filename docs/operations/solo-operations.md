@@ -25,7 +25,7 @@
     1. Vercel 사용량 화면에서 프로젝트별 Function Storage와 최근 배포 수를 확인하고 날짜와 함께 이슈에 기록한다.
     2. 현재 Production과 되돌릴 직전 성공 Production 배포를 먼저 정하고 삭제 대상에서 제외한다.
     3. 병합·종료된 PR의 오래된 Preview부터 정리한다. DB·Blob·환경변수는 건드리지 않는다.
-    4. 모바일·문서 전용 변경이 계속 빌드된다면 [배포 생략 기준](../DEPLOYMENT.md#5-1인-운영-기준으로-배포하기)과 배포 로그의 판별 이유를 확인한다.
+    4. 모바일·문서 전용 변경이 계속 빌드된다면 [배포 생략 기준](../DEPLOYMENT.md#deploy-flow)과 배포 로그의 판별 이유를 확인한다.
 - 실제 사용자가 없는 기능·Android 출시 범위를 넘는 모바일 확장·불필요한 타사 서비스는 추가하지 않는다([Android 출시 재개 결정(#576)](../decisions/2026-11-20-android-play-release-resume.md)이 대체한 범위를 제외하고 #491 [동결 결정](../decisions/2026-11-19-mobile-api-freeze.md) 취지를 유지).
 
 ## 알림이 왔을 때
