@@ -44,6 +44,7 @@ export const REQUIRED_MAIN_STATUS_CHECKS = Object.freeze([
 ]);
 
 export const NON_REQUIRED_WORKFLOWS = Object.freeze([
+  "android-emulator-e2e.yml",
   "authentication-measurement.yml",
   "expanded-e2e.yml",
   "mobile-server-e2e.yml",

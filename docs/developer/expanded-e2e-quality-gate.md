@@ -17,6 +17,10 @@ HRA_TEST_PG_BIN="$(pg_config --bindir)" npm run test:e2e:expanded
 
 `.github/workflows/expanded-e2e.yml`은 매일 한국 시간 03:23과 수동 실행을 지원하며, 실행기·공개 spec·해당 workflow를 수정한 PR에서도 자체 검증을 실행합니다. 일반 PR의 기존 `.github/workflows/ci.yml`은 유지합니다. 예약은 GitHub 대기열에 따라 지연될 수 있습니다. 한 ref의 실행은 직렬 처리하고 25분 제한을 둡니다. 일일 한 번부터 시작하며 실제 소요와 불안정성은 Actions 로그의 단계 시간과 실패 사례로 판단합니다. 실행하지 않은 플랫폼의 시간·비용을 추정값으로 완료 보고하지 않습니다.
 
+## QA job
+
+같은 workflow의 `qa-web`, `qa-cross` job은 위 공개·G1 검사와 별도로 병렬 실행합니다. `qa-web`은 `tests/support/qa-web-run.mjs`(PC·모바일 에뮬레이션), `qa-cross`는 쿠키·Bearer 권한 일치 통합 시험과 `tests/e2e-cross/`·모바일 클라이언트 계정 전환 검사를 실행합니다. skip·0건은 실패이며 artifact는 올리지 않습니다. 검증 범위는 [QA 검증 매트릭스](qa-matrix.md)를 따릅니다. 아래 절의 범위·artifact 설명은 `expanded` job에 관한 것입니다.
+
 ## 전체 spec 목록과 실행 범위
 
 | spec | 흐름·위험 | 기본 PR CI | 확장 검사·외부 조건 |

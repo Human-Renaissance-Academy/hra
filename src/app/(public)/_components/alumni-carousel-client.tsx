@@ -32,25 +32,33 @@ export function AlumniCarouselClient({ slides }: AlumniCarouselClientProps) {
   return (
     <section className="py-24 px-4 max-w-7xl mx-auto w-full border-t border-[#D9D9D9]">
       <div className="flex flex-col items-center text-center mb-16">
-        <h2 className="text-[40px] font-bold text-[#1a1a1a] tracking-tight">
-          수료생 이야기
-        </h2>
+        <h2 className="text-[40px] font-bold text-[#1a1a1a] tracking-tight">수료생 이야기</h2>
         <div className="w-12 h-1 bg-[var(--brand)] mx-auto mt-4 mb-4" />
       </div>
 
       <div className="relative border border-[#D9D9D9] shadow-[var(--shadow-soft)] rounded-2xl overflow-hidden bg-white">
-        <div className="flex transition-transform duration-700 ease-in-out h-auto md:h-[500px]" style={{ transform: `translateX(-${currentSlide * 100}%)` }}>
+        <div
+          className="flex transition-transform duration-700 ease-in-out h-auto md:h-[500px]"
+          style={{ transform: `translateX(-${currentSlide * 100}%)` }}
+        >
           {slides.map((alumni) => (
             <div key={alumni.id} className="min-w-full relative h-full flex flex-col md:flex-row">
-              <div className={`w-full md:w-[60%] h-64 md:h-full relative bg-gradient-to-br ${alumni.gradient} border-r border-[#D9D9D9]`}>
+              <div
+                className={`w-full md:w-[60%] h-64 md:h-full relative bg-gradient-to-br ${alumni.gradient} border-r border-[#D9D9D9]`}
+              >
                 {alumni.imageUrl ? (
-                  <Image src={alumni.imageUrl} alt={`${alumni.name} 수료생 사진`} fill className="object-cover" />
+                  <Image
+                    src={alumni.imageUrl}
+                    alt={`${alumni.name} 수료생 사진`}
+                    fill
+                    className="object-cover"
+                  />
                 ) : (
                   <div className="w-full h-full bg-black/10" />
                 )}
               </div>
 
-              <div className="w-full md:w-[40%] p-6 md:p-16 flex flex-col justify-center bg-white relative">
+              <div className="w-full md:w-[40%] p-6 pb-14 md:p-16 flex flex-col justify-center bg-white relative">
                 <div className="inline-block px-4 py-1.5 bg-gray-100 text-gray-800 font-semibold text-lg rounded-full mb-6 w-max">
                   {alumni.title ?? alumni.name}
                 </div>
@@ -59,7 +67,10 @@ export function AlumniCarouselClient({ slides }: AlumniCarouselClientProps) {
                   &quot;{alumni.quote}&quot;
                 </h3>
 
-                <Link href={`/alumni/${alumni.id}`} className="text-[var(--brand)] font-semibold flex items-center hover:underline transition-colors mt-auto md:mt-0 w-max text-lg">
+                <Link
+                  href={`/alumni/${alumni.id}`}
+                  className="text-[var(--brand)] font-semibold flex items-center hover:underline transition-colors mt-auto md:mt-0 w-max text-lg"
+                >
                   자세히 읽어보기 <ChevronRight className="w-5 h-5 ml-1" />
                 </Link>
               </div>
@@ -85,17 +96,25 @@ export function AlumniCarouselClient({ slides }: AlumniCarouselClientProps) {
           <ChevronRight className="w-6 h-6" />
         </button>
 
-        <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-3">
+        {/* 점 묶음의 빈 영역이 아래 링크의 터치를 가로채지 않게 버튼만 입력을 받습니다. */}
+        <div className="pointer-events-none absolute bottom-4 left-0 right-0 flex justify-center gap-1">
           {slides.map((alumni, index) => (
             <button
               type="button"
               key={`nav-${alumni.id}`}
               onClick={() => setCurrentSlide(index)}
-              className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
-                currentSlide === index ? "bg-[#1a1a1a] w-8" : "bg-[#D9D9D9] hover:bg-gray-400"
-              }`}
+              // 보이는 점은 작게 두고 누르는 영역은 최소 24px로 확보합니다.
+              className="group pointer-events-auto flex h-6 min-w-6 items-center justify-center"
               aria-label={`슬라이드 ${index + 1}로 이동`}
-            />
+            >
+              <span
+                className={`h-2.5 rounded-full transition-all duration-300 ${
+                  currentSlide === index
+                    ? "w-8 bg-[#1a1a1a]"
+                    : "w-2.5 bg-[#D9D9D9] group-hover:bg-gray-400"
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>
