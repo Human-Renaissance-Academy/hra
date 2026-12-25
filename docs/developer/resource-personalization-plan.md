@@ -88,4 +88,4 @@ G1 운영 미활성 상태의 자료실에는 학적·과제 링크와 제출 �
 - [ ] **웹 화면** — 320·375·390·768·1280px에서 가로 넘침, 긴 제목, 터치·키보드 포커스·스크린리더 이름을 확인한다. `tests/e2e/resources-responsive.spec.ts`, `tests/unit/resource-portal.test.tsx`, `tests/unit/resources-tabs.test.ts`의 검증을 활용한다.
 - [ ] **Android 화면** — 작은 화면·큰 글씨·안전 영역과 홈↔자료·공지 딥링크·뒤로가기·오프라인·계정 전환을 확인한다. `apps/mobile/tests/home-screen.test.tsx`, `apps/mobile/tests/resources-screen.test.tsx` 및 #579 실기기 검증을 활용한다.
 
-검토 승인 후 남은 웹 작업은 역할별 분류·기수 기본값과 상세 복귀 흐름으로 나눠 검증할 수 있다. Android 자료 종류 확대는 기존 계약·캐시·인가를 확인한 뒤 별도로 검토하며, [Android 출시 재개 결정](../decisions/2026-11-20-android-play-release-resume.md)의 필수 범위에 추가하는 선행 조건으로 두지 않는다. 구현·운영 설정 변경·DB 적용은 각각 해당 후속 결정에서 다룬다.
+2026-12-24 웹에 역할별 분류 순서·배정 학생의 기본 기수·미배정 안내를 반영했다. 상세 복귀 링크의 분류 유지는 `2b53532`에서 반영됐다. 위 '현행 화면' 표는 기준 코드 시점의 기록이다. Android 자료 종류 확대는 기존 계약·캐시·인가를 확인한 뒤 별도로 검토하며, [Android 출시 재개 결정](../decisions/2026-11-20-android-play-release-resume.md)의 필수 범위에 추가하는 선행 조건으로 두지 않는다. 구현·운영 설정 변경·DB 적용은 각각 해당 후속 결정에서 다룬다.

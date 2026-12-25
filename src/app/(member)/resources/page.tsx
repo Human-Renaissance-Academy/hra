@@ -236,12 +236,13 @@ export default async function ResourcesPage({ searchParams }: Props) {
           {portalRole ? "자료실 전체 보기" : "자료 목록"}
         </h2>
         <ResourcesTabs
-          key={initialCategory}
+          key={`${previewRole}:${initialCategory}`}
           initialCategory={initialCategory}
           items={items}
           cohorts={cohortRows}
           userCohortId={userCohortId}
           userRole={userRole ?? null}
+          previewRole={previewRole}
         />
       </section>
     </div>
