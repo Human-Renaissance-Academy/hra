@@ -5,7 +5,7 @@
  */
 import { ApiError } from '../../api/errors';
 import type { ResumeRecord } from './resume-store';
-import type { SelectedPdf, SubmitCommand, SubmitDependencies, SubmitEvent, SubmitResult } from './types';
+import type { Intent, SelectedPdf, SubmitCommand, SubmitDependencies, SubmitEvent, SubmitResult } from './types';
 
 export function validatePdf(file: SelectedPdf): SelectedPdf {
   const name = file.name.trim();
@@ -29,6 +29,36 @@ export async function runSubmitFlow(deps: SubmitDependencies, command: SubmitCom
     emit({ state: 'cancelled' });
     return { kind: 'cancelled' };
   };
+  /** 승인된 의도로 파일을 한 번 전송합니다. 사용자가 취소하면 전송 결과를 확인하지 않고 false를 돌려줍니다. */
+  const transfer = async (intent: Intent, assignmentId: string, file: SelectedPdf): Promise<boolean> => {
+    if (cancelled()) return false;
+    emit({ state: 'authorizing' });
+    const clientToken = await deps.api.clientToken(intent, assignmentId, controls.signal);
+    if (cancelled()) return false;
+    emit({ state: 'uploading', percentage: 0 });
+    if (cancelled()) return false;
+    try {
+      await deps.upload({ pathname: intent.pathname, clientToken, file, signal: controls.signal,
+        onProgress: (percentage) => emit({ state: 'uploading', percentage }) });
+    } catch (error) {
+      // 토큰이나 네이티브 오류 원문은 상태·로그로 전달하지 않습니다. 성공 여부는 검증만 판단합니다.
+      if (!(error instanceof Error)) throw new ApiError({ status: 0, code: 'NETWORK' });
+    }
+    return true;
+  };
+  /** 검증합니다. 404·409는 의도를 되살릴 수 없으므로 취소하고 재개 기록을 지웁니다. */
+  const verify = async (target: ResumeRecord): Promise<void> => {
+    emit({ state: 'verifying' });
+    try { await deps.api.verify(target); }
+    catch (error) {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
+        await deps.api.cancel(target);
+        await deps.store.clear();
+        record = null;
+      }
+      throw error;
+    }
+  };
   try {
     record = await deps.store.read();
     switch (command.kind) {
@@ -50,34 +80,27 @@ export async function runSubmitFlow(deps: SubmitDependencies, command: SubmitCom
         record = { assignmentId: command.assignmentId, uploadIntentId: intent.uploadIntentId, requestId, submissionKey, phase: 'verifying' };
         try { await deps.store.write(record); }
         catch (error) { await deps.api.cancel(record); record = null; throw error; }
-        if (cancelled()) return await cancel();
-        emit({ state: 'authorizing' });
-        const clientToken = await deps.api.clientToken(intent, command.assignmentId, controls.signal);
-        if (cancelled()) return await cancel();
-        emit({ state: 'uploading', percentage: 0 });
-        if (cancelled()) return await cancel();
-        try {
-          await deps.upload({ pathname: intent.pathname, clientToken, file, signal: controls.signal,
-            onProgress: (percentage) => emit({ state: 'uploading', percentage }) });
-        } catch (error) {
-          // 토큰이나 네이티브 오류 원문은 상태·로그로 전달하지 않습니다. 성공 여부는 검증만 판단합니다.
-          if (!(error instanceof Error)) throw new ApiError({ status: 0, code: 'NETWORK' });
-        }
+        if (!(await transfer(intent, command.assignmentId, file))) return await cancel();
         break;
       }
       default: { const exhaustive: never = command; return exhaustive; }
     }
     if (!record) throw new ApiError({ status: 404, code: 'NOT_FOUND' });
     if (record.phase === 'verifying') {
-      emit({ state: 'verifying' });
-      try { await deps.api.verify(record); }
+      try { await verify(record); }
       catch (error) {
-        if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
-          await deps.api.cancel(record);
-          await deps.store.clear();
-          record = null;
-        }
-        throw error;
+        // 전송 전에 멈췄거나 전송이 유실되면 객체가 없어 검증이 저장소 오류(503)로 끝납니다.
+        const source = command.kind === 'resume' ? command.source : undefined;
+        if (!(error instanceof ApiError && error.code === 'STORAGE_UNAVAILABLE')
+          || !record || source?.assignmentId !== record.assignmentId) throw error;
+        const file = validatePdf(source.file);
+        emit({ state: 'creatingIntent' });
+        // 같은 requestId의 발급은 서버가 같은 의도를 돌려주며, 처음과 이름·크기가 다르면 409로 거부합니다.
+        const intent = await deps.api.createIntent({ assignmentId: record.assignmentId, requestId: record.requestId,
+          originalName: file.name, sizeBytes: file.sizeBytes, mimeType: 'application/pdf' });
+        if (intent.uploadIntentId !== record.uploadIntentId) throw new ApiError({ status: 409, code: 'CONFLICT' });
+        if (!(await transfer(intent, record.assignmentId, file))) return await cancel();
+        await verify(record);
       }
       if (cancelled()) return await cancel();
       record = { ...record, phase: 'finalizing' };
