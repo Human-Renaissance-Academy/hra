@@ -90,9 +90,16 @@ async function logoutFromProfile() {
 }
 
 /** 에뮬레이터 밖으로 나가는 통신은 runner(10.0.2.0/24)만 남기고 거부합니다. */
-function lockNetwork() {
-  adb(["root"]);
-  adb(["wait-for-device"]);
+async function lockNetwork() {
+  // 부팅 직후에는 adbd 재시작 명령이 끊길 수 있으므로 root 셸이 확인될 때까지 준비를 기다립니다.
+  const deadline = Date.now() + 90_000;
+  for (;;) {
+    adb(["root"], { allowFailure: true });
+    adb(["wait-for-device"]);
+    if (shell("id -u", { allowFailure: true }).trim() === "0") break;
+    check(Date.now() < deadline, "root 셸 준비");
+    await delay(3_000);
+  }
   for (const rule of [
     "-A OUTPUT -o lo -j ACCEPT",
     "-A OUTPUT -d 10.0.2.0/24 -j ACCEPT",
@@ -186,7 +193,7 @@ mkdirSync(output, { recursive: true });
 try {
   backend = await startBackend(root);
   const { cluster } = backend;
-  lockNetwork();
+  await lockNetwork();
   // debug 앱은 에뮬레이터 이미지에 따라 localhost의 Metro를 찾으므로 runner로 되돌려 연결합니다.
   adb(["reverse", `tcp:${metroPort}`, `tcp:${metroPort}`]);
   metro = await startMetro();
