@@ -4,7 +4,6 @@
  */
 import "server-only";
 
-import { get } from "@vercel/blob";
 import { z } from "zod/v4";
 import {
   enforceResourceReadLimit,
@@ -13,8 +12,8 @@ import {
 } from "@/features/resources/read-limit";
 import { logServerError } from "@/lib/errors";
 import { requireSharedResourceReader } from "@/lib/resource-access";
-import { resourceBlobToken } from "@/lib/resource-blob-store";
 import { attachmentDisposition } from "@/lib/resource-download";
+import { openClassLogDocumentObject } from "./read-object";
 import {
   findClassLogDocumentDownload,
   findClassLogDocumentHistory,
@@ -59,32 +58,11 @@ export async function getClassLogDocumentDownload(
   try {
     await enforceResourceReadLimit(session.user.id);
     const file = await findClassLogDocumentDownload(parsed.data);
-    // UUID 입력의 대소문자 표기와 무관하게 DB 계약의 소문자 저장 키를 대조합니다.
-    const key = `class-log-documents/${parsed.data.toLowerCase()}/original`;
-    if (!file || file.storageKey !== key || (preview && file.format !== "PDF")) {
-      return missingDocument();
-    }
-
-    const host = process.env.RESOURCE_PRIVATE_BLOB_HOST;
-    const expectedUrl = `https://${host}/${key}`;
-    const token = resourceBlobToken(expectedUrl);
-    if (!host || !token) throw new Error("비공개 자료 저장소가 연결되지 않았습니다.");
-    const blob = await get(key, {
-      access: "private",
-      token,
-      storeId: host.split(".")[0],
-      useCache: false,
-      abortSignal: AbortSignal.timeout(45_000),
-    });
-    if (!blob || blob.statusCode !== 200) return missingDocument();
-
-    if (
-      blob.headers?.has("content-range") ||
-      blob.blob.pathname !== key ||
-      URL.parse(blob.blob.url)?.href !== expectedUrl ||
-      blob.blob.size !== file.byteSize ||
-      (preview && blob.blob.contentType !== "application/pdf")
-    ) {
+    // PDF가 아닌 원본의 브라우저 열기는 저장소에 접근하기 전에 거부합니다.
+    if (!file || (preview && file.format !== "PDF")) return missingDocument();
+    const blob = await openClassLogDocumentObject(parsed.data, file);
+    if (!blob) return missingDocument();
+    if (preview && blob.contentType !== "application/pdf") {
       await blob.stream.cancel();
       throw new Error("저장된 원본의 정보가 일치하지 않습니다.");
     }

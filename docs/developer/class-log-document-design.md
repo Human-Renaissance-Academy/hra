@@ -52,3 +52,7 @@
 만료된 예약은 확정할 수 없습니다. 미완료 비공개 객체와 예약의 실제 정리는 보존 기준과 #268 운영 검증을 바탕으로 작성 경로의 활성화 전에 확정합니다. 초기 연결에는 자동 제거 스케줄을 추가하지 않습니다. 계정 삭제 뒤 남는 예약 키의 보존·파기를 이 정리 범위에 포함합니다.
 
 운영용 웹 빌드 뒤 `HRA_TEST_PG_BIN=<격리 PostgreSQL 실행 파일 디렉터리> node scripts/verify-resources-responsive.mjs --class-log-documents`를 실행하면 합성 회원 세션과 확정 이력으로 320·390·1280px 화면의 주차 필터, 최신본·이전본 링크, 수정본 폼과 상세 주소 복사를 확인합니다. 실제 저장소 전송은 이 검증의 범위 밖이며 #268 활성화 검증에서 확인합니다.
+
+## 앱용 읽기 API (#637)
+
+`GET /api/v1/resources/class-logs`(목록·기수 선택지), `GET /api/v1/resources/class-logs/{id}`(수정본 이력), `GET /api/v1/resources/class-logs/files/{id}`(첨부 다운로드)는 웹과 같은 공동 수업일지 열람 정책과 조회 제한을 적용합니다. `CLASS_LOG_DOCUMENTS_ENABLED`가 `true`가 아니면 승인 회원에게도 404를 반환하며 문서 테이블을 조회하지 않습니다. 작성·업로드 API는 제공하지 않습니다.

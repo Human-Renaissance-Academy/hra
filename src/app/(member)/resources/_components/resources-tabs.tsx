@@ -6,8 +6,8 @@
  * 역할: 기수 드롭다운 + 카테고리 탭 + (주차별 텍스트 전용) 서브필터로
  *       자료를 필터링해 페이지네이션 테이블로 표시한다.
  *
- * 탭 순서: 가이드북 → 강의 자료 → 주차별 텍스트 → 주차별 수업일지 → 보고서 양식 ("전체" 없음)
- * 기수 기본값: 최신 기수 (page.tsx에서 desc 정렬된 cohorts[0])
+ * 탭 순서: 화면 역할별(#603). 첫 항목이 기본 선택 분류다 ("전체" 없음)
+ * 기수 기본값: 배정된 학생은 본인 기수, 그 밖에는 전체
  * ALL_COHORT sentinel: "__all__" (UUID와 절대 충돌하지 않는 내부 상수)
  * 주차별 텍스트 서브필터: 전체 / 고전명작 / 경영서 / 기업실무
  *
@@ -38,17 +38,20 @@ export type WeeklyTextType = (typeof WEEKLY_TEXT_TYPES)[number];
 const CLASS_MATERIAL_AUDIENCE_FILTERS = ["전체", "학생용", "교수용"] as const;
 type ClassMaterialAudienceFilter = (typeof CLASS_MATERIAL_AUDIENCE_FILTERS)[number];
 
-/** 카테고리 탭 — 표시 순서 그대로 */
+/** 자료 분류 이름 */
 export type ResourceCategory =
   "가이드북" | "강의 자료" | "주차별 텍스트" | "주차별 수업일지" | "보고서 양식";
 
-const CATEGORY_TABS: ResourceCategory[] = [
-  "가이드북",
-  "강의 자료",
-  "주차별 텍스트",
-  "주차별 수업일지",
-  "보고서 양식",
-];
+/**
+ * 역할별 분류 표시 순서(docs/developer/resource-personalization-plan.md).
+ * 순서만 바꾸며 어떤 자료를 볼 수 있는지는 서버 조회가 정합니다.
+ */
+const CATEGORY_ORDER = {
+  assignedMember: ["주차별 텍스트", "주차별 수업일지", "강의 자료", "가이드북", "보고서 양식"],
+  unassignedMember: ["강의 자료", "가이드북", "보고서 양식", "주차별 수업일지", "주차별 텍스트"],
+  faculty: ["강의 자료", "주차별 텍스트", "주차별 수업일지", "가이드북", "보고서 양식"],
+  admin: ["가이드북", "강의 자료", "주차별 텍스트", "주차별 수업일지", "보고서 양식"],
+} satisfies Record<string, ResourceCategory[]>;
 
 export type ResourceItem = {
   id: number | string;
@@ -72,6 +75,8 @@ interface ResourcesTabsProps {
   cohorts: { id: string; name: string }[];
   userCohortId: string | null;
   userRole: "ADMIN" | "FACULTY" | "MEMBER" | "PENDING" | null;
+  /** 관리자 미리보기에서 분류 순서만 따라갈 화면 역할. 작성 버튼 등은 userRole 기준입니다. */
+  previewRole?: "FACULTY" | "MEMBER" | null;
 }
 
 /** 카테고리별 배지 색상 */
@@ -96,14 +101,28 @@ export function ResourcesTabs({
   cohorts,
   userCohortId,
   userRole,
+  previewRole = null,
 }: ResourcesTabsProps) {
-  // 기수 기본값: 전체
-  const defaultCohort = ALL_COHORT;
+  const viewRole = previewRole ?? userRole;
+  // 미리보기에는 관리자 본인의 기수를 쓰지 않고 미배정 학생 화면을 보여줍니다.
+  const assignedCohortId = userRole === "MEMBER" ? userCohortId : null;
+  const categoryTabs =
+    viewRole === "FACULTY"
+      ? CATEGORY_ORDER.faculty
+      : viewRole === "MEMBER"
+        ? assignedCohortId
+          ? CATEGORY_ORDER.assignedMember
+          : CATEGORY_ORDER.unassignedMember
+        : CATEGORY_ORDER.admin;
+  // 배정된 기수가 목록에 있을 때만 기본 선택하고, 아니면 전체를 보여줍니다.
+  const defaultCohort = cohorts.some((cohort) => cohort.id === assignedCohortId)
+    ? (assignedCohortId ?? ALL_COHORT)
+    : ALL_COHORT;
 
   const [activeCohort, setActiveCohort] = useState<string>(defaultCohort);
   // 상세 화면에서 돌아온 카테고리만 허용하고, 잘못된 쿼리는 기본 탭으로 돌립니다.
   const [activeCategory, setActiveCategory] = useState<ResourceCategory>(
-    CATEGORY_TABS.find((category) => category === initialCategory) ?? "가이드북",
+    categoryTabs.find((category) => category === initialCategory) ?? categoryTabs[0],
   );
   // 주차별 텍스트 서브필터 — 탭 전환 시 초기화하지 않고 유지
   const [activeTextType, setActiveTextType] = useState<WeeklyTextType | "전체">("전체");
@@ -185,6 +204,15 @@ export function ResourcesTabs({
     ...cohorts.map((c) => ({ value: c.id, label: c.name })),
   ];
 
+  // 기수 미배정 학생은 주차별 텍스트가 비는 이유를 알 수 있어야 합니다.
+  const emptyMessage = searchQuery
+    ? "검색 결과가 없습니다."
+    : viewRole === "MEMBER" && !assignedCohortId && activeCategory === "주차별 텍스트"
+      ? "기수가 배정되지 않았습니다. 공통 자료를 이용할 수 있습니다."
+      : activeCohort !== ALL_COHORT
+        ? "해당 기수의 자료가 없습니다."
+        : "등록된 자료가 없습니다.";
+
   const handleCohortChange = (value: string | null) => {
     setActiveCohort(value ?? ALL_COHORT);
     setCurrentPage(1);
@@ -214,7 +242,7 @@ export function ResourcesTabs({
           aria-label="자료 종류"
           className="flex w-full flex-wrap gap-2 md:w-auto md:flex-nowrap md:gap-6 md:border-b md:border-[#D9D9D9] xl:shrink-0"
         >
-          {CATEGORY_TABS.map((tab) => (
+          {categoryTabs.map((tab) => (
             <button
               key={tab}
               type="button"
@@ -402,11 +430,7 @@ export function ResourcesTabs({
             role="status"
             className="rounded-xl border border-[#D9D9D9] bg-white px-4 py-10 text-center text-sm text-[#666666]"
           >
-            {searchQuery
-              ? "검색 결과가 없습니다."
-              : activeCohort !== ALL_COHORT
-                ? "해당 기수의 자료가 없습니다."
-                : "등록된 자료가 없습니다."}
+            {emptyMessage}
           </div>
         )}
       </div>
@@ -491,11 +515,7 @@ export function ResourcesTabs({
             ) : (
               <tr>
                 <td colSpan={4} className="px-4 py-12 text-center text-[#666666]">
-                  {searchQuery
-                    ? "검색 결과가 없습니다."
-                    : activeCohort !== ALL_COHORT
-                      ? "해당 기수의 자료가 없습니다."
-                      : "등록된 자료가 없습니다."}
+                  {emptyMessage}
                 </td>
               </tr>
             )}
