@@ -191,4 +191,25 @@ describe("자료실 탭", () => {
     );
     expect(screen.getAllByText(/기수가 배정되지 않았습니다/)).toHaveLength(2);
   });
+
+  it("관리자 미리보기는 분류 순서만 따르고 관리자 본인 기수는 적용하지 않는다", () => {
+    render(
+      createElement(ResourcesTabs, {
+        items,
+        cohorts: [{ id: cohortId, name: "1기" }],
+        userCohortId: cohortId,
+        userRole: "ADMIN",
+        previewRole: "MEMBER",
+      }),
+    );
+    const buttons = within(screen.getByRole("group", { name: "자료 종류" })).getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      "강의 자료",
+      "가이드북",
+      "보고서 양식",
+      "주차별 수업일지",
+      "주차별 텍스트",
+    ]);
+    expect(screen.getByRole("combobox").textContent).toContain("전체");
+  });
 });
