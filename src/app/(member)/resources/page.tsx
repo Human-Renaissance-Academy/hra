@@ -216,6 +216,16 @@ export default async function ResourcesPage({ searchParams }: Props) {
         )}
       </section>
 
+      {/* 운영자 검수 후 켜는 20기 주차별 수업 안내 진입점입니다(#621). */}
+      {process.env.WEEKLY_GUIDE_ENABLED === "true" && (
+        <Link
+          href="/resources/weekly-guide"
+          className="mb-6 inline-flex rounded-md border border-[#D9D9D9] px-3 py-2 text-sm font-medium text-[#2563EB] hover:bg-gray-50"
+        >
+          20기 주차별 수업 안내
+        </Link>
+      )}
+
       {portalRole && (
         <div className="mb-6">
           <ResourcePortal
