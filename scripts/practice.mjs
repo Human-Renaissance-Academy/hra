@@ -7,8 +7,8 @@
  * - 운영 자격 증명·OAuth·Blob 값은 자식 프로세스에 전달하지 않으며, 환경 파일이 있으면 실행을 거부합니다.
  * - 종료(Ctrl+C)하면 DB와 데이터를 삭제합니다.
  *
- * 사용법: HRA_TEST_PG_BIN=<PostgreSQL bin> npm run practice [-- --port 3100]
- *         HRA_TEST_PG_BIN=<PostgreSQL bin> npm run practice -- --check  (접근 경로 자동 확인 후 종료)
+ * 사용법: HRA_TEST_PG_BIN=<PostgreSQL bin> node scripts/practice.mjs [--port 3100]
+ *         HRA_TEST_PG_BIN=<PostgreSQL bin> node scripts/practice.mjs --check  (접근 경로 자동 확인 후 종료)
  * 안내: docs/getting-started/practice-environment.md
  */
 import { spawn } from "node:child_process";

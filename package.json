@@ -35,7 +35,6 @@
     "spell-fix": "node scripts/spell-check.mjs --fix",
     "seed-admin": "node --env-file=.env scripts/seed-admin.mjs",
     "seed-cohorts": "node scripts/seed-cohorts.mjs",
-    "practice": "node scripts/practice.mjs",
     "db:push": "node scripts/db-push.mjs",
     "academic:backfill": "node --env-file=.env scripts/backfill-academic-enrollments.mjs",
     "db:migrate-alumni-featured": "node --env-file-if-exists=.env scripts/migrate-add-alumni-featured.mjs",

@@ -47,7 +47,7 @@ export HRA_TEST_PG_BIN="$(brew --prefix postgresql@16)/bin"
 저장소 폴더에서 실행합니다. 첫 실행은 화면을 컴파일하므로 몇 분 걸릴 수 있습니다.
 
 ```bash
-npm run practice -- --check
+node scripts/practice.mjs --check
 ```
 
 각 줄이 `통과`이고 마지막에 `접근 경로 확인을 모두 통과했습니다.`가 나오면 준비가 끝났습니다. 확인 뒤 서버와 DB는 자동으로 정리됩니다.
@@ -55,10 +55,10 @@ npm run practice -- --check
 ## 3. 브라우저에서 직접 확인하기
 
 ```bash
-npm run practice
+node scripts/practice.mjs
 ```
 
-`실습 서버:` 안내가 나오면 출력된 주소를 엽니다. 반드시 `127.0.0.1`이 아닌 **`localhost` 주소**를 사용합니다. 주소가 섞이면 로그인이 유지되지 않습니다. 3000번 포트를 사용 중이면 `npm run practice -- --port 3100`처럼 지정합니다.
+`실습 서버:` 안내가 나오면 출력된 주소를 엽니다. 반드시 `127.0.0.1`이 아닌 **`localhost` 주소**를 사용합니다. 주소가 섞이면 로그인이 유지되지 않습니다. 3000번 포트를 사용 중이면 `node scripts/practice.mjs --port 3100`처럼 지정합니다.
 
 1. **공개 화면**: `/`, `/notices`, `/faculty`, `/recruitment`에서 합성 항목을 확인합니다.
 2. **거부**: 로그인하지 않고 `/resources`를 열면 `/login`으로 이동합니다. 소셜 로그인이 없다는 안내는 정상입니다.
