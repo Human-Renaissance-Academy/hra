@@ -50,6 +50,9 @@ export async function waitFor(match, name, { timeout = 60_000, scroll = false } 
   let attempt = 0;
   while (Date.now() < deadline) {
     const nodes = screen();
+    // 앱 오류 화면은 기다려도 사라지지 않으므로 바로 실패시킵니다.
+    if (nodes.some(testId(`${applicationId}:id/rn_redbox_stack`)))
+      throw new Error(`앱 오류 화면이 표시되었습니다: ${name}`);
     const found = nodes.find(match);
     if (found) return found;
     // 에뮬레이터의 시스템 ANR 대화상자는 앱과 무관하게 화면을 가리므로 대기를 선택합니다.
