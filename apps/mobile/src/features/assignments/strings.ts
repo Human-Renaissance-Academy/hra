@@ -90,7 +90,7 @@ export const assignmentsStrings = {
     backToDetailAction: '과제 상세로 돌아가기',
     resumeReadyTitle: '이전 제출 이어하기',
     resumeReadyDescription:
-      '이전에 승인된 업로드 요청이 남아 있습니다. 이어서 제출하거나 취소 후 새 파일을 선택해 주세요.',
+      '이전에 승인된 업로드 요청이 남아 있습니다. 이어서 제출해 주세요. 파일 전송이 끝나지 않았다면 같은 PDF를 다시 선택한 뒤 이어서 제출하고, 다른 파일을 내려면 처음부터 다시 시작해 주세요.',
     steps: {
       validating: '선택한 PDF 파일을 확인하고 있습니다...',
       creatingIntent: '업로드 승인을 요청하고 있습니다...',
