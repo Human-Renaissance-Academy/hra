@@ -155,11 +155,13 @@ async function startMetro() {
   throw new Error("Metro 번들을 준비하지 못했습니다.");
 }
 
+function saveScreenshot(name) {
+  const shot = spawnSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 32 * 1024 * 1024 });
+  if (shot.status === 0) writeFileSync(join(output, name), shot.stdout);
+}
+
 function saveDiagnostics(backend, metro) {
-  const screenshot = spawnSync("adb", ["exec-out", "screencap", "-p"], {
-    maxBuffer: 32 * 1024 * 1024,
-  });
-  if (screenshot.stdout) writeFileSync(join(output, "failure.png"), screenshot.stdout);
+  saveScreenshot("failure.png");
   writeFileSync(
     join(output, "failure-ui.json"),
     JSON.stringify(
@@ -233,6 +235,9 @@ try {
   await flow("ANDROID_MEMBER_HOME", async () => {
     await login(cluster, members.member);
     await waitFor(containing("자료 접근 시험 계정님"), "홈 인사말");
+    await waitFor(containing("G1 시험 수업"), "홈 다가오는 일정", { scroll: true });
+    // 합성 데이터만 보이는 화면입니다. 하단 탭 배치 등을 사람이 확인하도록 남깁니다.
+    saveScreenshot("home.png");
     await waitFor(containing("격리 공지"), "홈 최근 공지", { scroll: true });
   });
   await flow("ANDROID_SCHEDULE_TAB", async () => {

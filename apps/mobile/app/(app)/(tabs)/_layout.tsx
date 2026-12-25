@@ -94,8 +94,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
     minHeight: 60,
+    // paddingBottom을 지정하면 하단 안전 영역 여백을 덮어써 라벨이 시스템 탐색 막대에 가려집니다.
     paddingTop: theme.spacing.xs,
-    paddingBottom: theme.spacing.xs,
   },
   tabBarLabel: {
     fontSize: theme.typography.caption.fontSize,

@@ -71,6 +71,10 @@ export async function startBackend(root) {
   try {
     cluster = createQaPostgres(process.env.HRA_TEST_PG_BIN);
     installMobileFixture(cluster);
+    // 앱은 일정을 한국 시각 달력으로 읽으므로, runner 시간대와 무관하게 오늘 남은 일정이 되도록 맞춥니다.
+    cluster.sql(
+      `UPDATE schedule_events SET event_date=(clock_timestamp() AT TIME ZONE 'Asia/Seoul')::date + time '23:59'`,
+    );
     store = await createAcademicPrivateStore({ host: blobHost, token: blobToken });
     relay = await startUploadRelay(store.origin);
     const origin = `http://127.0.0.1:${appPort}`;
