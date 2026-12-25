@@ -20,16 +20,22 @@ export type DownloadOptions = {
   readonly now?: () => number;
   readonly timeoutMs?: number;
   readonly ready?: () => Promise<void>;
+  /** 저장할 확장자입니다. 생략하면 PDF입니다. */
+  readonly extension?: ProtectedExtension;
 };
+export type ProtectedExtension = 'pdf' | 'hwp' | 'hwpx';
 export function sanitizePdfName(hint: string): string {
-  // 디렉터리 구분자·제어문자·방향 제어·중첩 확장자를 제거하며 항상 PDF 확장자를 붙입니다.
+  return sanitizeFileName(hint, 'pdf');
+}
+export function sanitizeFileName(hint: string, extension: ProtectedExtension): string {
+  // 디렉터리 구분자·제어문자·방향 제어·중첩 확장자를 제거하며 항상 지정한 확장자를 붙입니다.
   const cleaned = Array.from(hint.normalize('NFKC')).filter((char) => {
     const code = char.codePointAt(0) ?? 0;
     return code >= 32 && code !== 127 && !(code >= 0x80 && code <= 0x9f)
       && !(code >= 0x202a && code <= 0x202e) && !(code >= 0x2066 && code <= 0x2069);
-  }).join('').replace(/[/\\:*?"<>|%]/g, '_').replace(/^\.+/, '').replace(/\.pdf$/i, '').replace(/\./g, '_').trim();
+  }).join('').replace(/[/\\:*?"<>|%]/g, '_').replace(/^\.+/, '').replace(/\.(pdf|hwpx?)$/i, '').replace(/\./g, '_').trim();
   // UTF-8 바이트 길이를 보수적으로 제한하여 한글 이름도 Android 255바이트 제한 안에 둡니다.
-  return `${Array.from(cleaned || ko.files.fallbackName).slice(0, 40).join('')}.pdf`;
+  return `${Array.from(cleaned || ko.files.fallbackName).slice(0, 40).join('')}.${extension}`;
 }
 
 export async function downloadProtectedFile(options: DownloadOptions): Promise<{ readonly uri: string; readonly fileName: string; readonly sizeBytes: number }> {
@@ -64,7 +70,7 @@ export async function downloadProtectedFile(options: DownloadOptions): Promise<{
     const totalBytes = length === null ? null : Number(length);
     if (totalBytes !== null && (!Number.isSafeInteger(totalBytes) || totalBytes <= 0)) throw new ApiError({ status: 503, code: 'UNAVAILABLE' });
     if (totalBytes !== null && totalBytes > MAX_DOWNLOAD_BYTES) throw new ApiError({ status: 413, code: 'TOO_LARGE' });
-    const fileName = sanitizePdfName(options.fileNameHint);
+    const fileName = sanitizeFileName(options.fileNameHint, options.extension ?? 'pdf');
     await reserveProtectedCache(options.fs);
     writer = await options.fs.create(`${(options.now ?? Date.now)()}-${fileName}`);
     reader = response.body.getReader();

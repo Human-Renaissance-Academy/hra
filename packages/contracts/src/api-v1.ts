@@ -1157,3 +1157,72 @@ export function toApiV1WeeklyTextDetailResponse(
     },
   });
 }
+
+/** 수업일지 문서 목록(#637)은 page·pageSize와 선택 기수만 허용합니다. */
+export const apiV1ClassLogListQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    pageSize: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(API_V1_MAX_PAGE_SIZE)
+      .default(API_V1_DEFAULT_PAGE_SIZE),
+    cohortId: apiV1UuidSchema.optional(),
+  })
+  .strict();
+export type ApiV1ClassLogListQuery = z.infer<typeof apiV1ClassLogListQuerySchema>;
+
+/** 수업일지 한 건의 목록 정보입니다. 작성자와 저장 좌표는 반환하지 않습니다. */
+export const apiV1ClassLogSummarySchema = z
+  .object({
+    id: apiV1UuidSchema,
+    title: z.string(),
+    cohortId: apiV1UuidSchema,
+    cohortName: z.string(),
+    classDay: apiV1CalendarDateSchema,
+    weekNumber: z.number().int().min(1),
+    hasPdf: z.boolean(),
+    hangulFormat: z.enum(["HWP", "HWPX"]).nullable(),
+  })
+  .strict();
+export type ApiV1ClassLogSummary = z.infer<typeof apiV1ClassLogSummarySchema>;
+
+export const apiV1ClassLogListResponseSchema = z
+  .object({
+    classLogs: z.array(apiV1ClassLogSummarySchema).max(API_V1_MAX_PAGE_SIZE),
+    cohorts: z.array(z.object({ id: apiV1UuidSchema, name: z.string() }).strict()),
+    page: apiV1PageMetaSchema,
+  })
+  .strict();
+export type ApiV1ClassLogListResponse = z.infer<typeof apiV1ClassLogListResponseSchema>;
+
+/** 확정본의 원본 파일 하나입니다. 다운로드는 id를 보호 파일 경로에 넣어 요청합니다. */
+export const apiV1ClassLogFileSchema = z
+  .object({
+    id: apiV1UuidSchema,
+    format: z.enum(["PDF", "HWP", "HWPX"]),
+    byteSize: z.number().int().min(1),
+    fileName: z.string().min(1),
+    uploadedAt: apiV1TimestampSchema,
+  })
+  .strict();
+export type ApiV1ClassLogFile = z.infer<typeof apiV1ClassLogFileSchema>;
+
+export const apiV1ClassLogDetailResponseSchema = z
+  .object({
+    classLog: apiV1ClassLogSummarySchema,
+    revisions: z.array(
+      z
+        .object({
+          version: z.number().int().min(1),
+          changeNote: z.string().nullable(),
+          createdAt: apiV1TimestampSchema,
+          pdf: apiV1ClassLogFileSchema.nullable(),
+          hangul: apiV1ClassLogFileSchema.nullable(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+export type ApiV1ClassLogDetailResponse = z.infer<typeof apiV1ClassLogDetailResponseSchema>;

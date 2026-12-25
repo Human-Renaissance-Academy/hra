@@ -11,6 +11,8 @@ import {
   findClassLogDocumentDownload,
   findClassLogDocumentSummaries,
   findClassLogDocumentHistory,
+  findClassLogDocumentListItem,
+  findClassLogDocumentPage,
 } from "@/features/class-logs/documents/read-repository";
 import {
   createPsqlTransport,
@@ -44,9 +46,12 @@ describe.skipIf(!bin)("수업일지 문서 읽기 계약", () => {
     cluster = createQaPostgres(bin);
     cluster.sql(`
       CREATE TABLE public.class_logs (
-        id uuid PRIMARY KEY, cohort_id uuid NOT NULL, class_date timestamp NOT NULL
+        id uuid PRIMARY KEY, cohort_id uuid NOT NULL, class_date timestamp NOT NULL,
+        title text NOT NULL DEFAULT '합성 일지'
       );
-      INSERT INTO public.class_logs VALUES
+      CREATE TABLE public.cohorts (id uuid PRIMARY KEY, name text NOT NULL);
+      INSERT INTO public.cohorts VALUES ('${cohort}', '20기');
+      INSERT INTO public.class_logs (id, cohort_id, class_date) VALUES
         ('${classLogId}', '${cohort}', '2026-11-19 15:00:00'),
         ('${legacyId}', '${cohort}', '2026-11-26 15:00:00');
     `);
@@ -105,6 +110,31 @@ describe.skipIf(!bin)("수업일지 문서 읽기 계약", () => {
     ]);
     expect(await findClassLogDocumentSummaries([legacyId])).toEqual([]);
     expect(await findClassLogDocumentSummaries([])).toEqual([]);
+  });
+
+  it("API 목록은 문서형 일지만 기수 필터·페이지와 함께 반환합니다", async () => {
+    const item = {
+      id: classLogId,
+      title: "합성 일지",
+      cohortId: cohort,
+      cohortName: "20기",
+      classDay: "2026-11-20",
+      weekNumber: 9,
+      hasPdf: true,
+      hangulFormat: "HWPX",
+    };
+    const expected = { items: [item], totalCount: 1, cohorts: [{ id: cohort, name: "20기" }] };
+    expect(await findClassLogDocumentPage({ limit: 10, offset: 0 })).toEqual(expected);
+    expect(await findClassLogDocumentPage({ limit: 10, offset: 0, cohortId: cohort })).toEqual(
+      expected,
+    );
+    expect(await findClassLogDocumentPage({ limit: 10, offset: 0, cohortId: legacyId })).toEqual({
+      ...expected,
+      items: [],
+      totalCount: 0,
+    });
+    expect(await findClassLogDocumentListItem(classLogId)).toEqual(item);
+    expect(await findClassLogDocumentListItem(legacyId)).toBeNull();
   });
 
   it("시간과 버전별 파일 표시 정보만 최신 순서로 반환합니다", async () => {

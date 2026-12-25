@@ -10,6 +10,7 @@
 export const resourcesStrings = {
   screenTitle: '자료실',
   subtitle: '승인 회원 전용 가이드북 및 학습 자료',
+  segments: { guidebooks: '가이드북', classLogs: '수업일지' },
   list: {
     loading: '자료를 불러오는 중입니다.',
     emptyTitle: '등록된 자료가 없습니다.',
