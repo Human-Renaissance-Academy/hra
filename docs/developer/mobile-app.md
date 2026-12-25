@@ -278,7 +278,7 @@ React Native와 Expo의 기본 fetch 런타임 및 `File.upload`는 네이티브
 3. **운영 HTTPS API 기본 주소 준비**:
    - 프로덕션 배포 시 `EXPO_PUBLIC_API_BASE_URL`에 주입할 유효한 보안 도메인을 설정해야 합니다.
 4. **버전 코드 (versionCode) 및 릴리스 서명 정책**:
-   - 현재 `android.versionCode = 1`입니다. Google Play 업로드 시마다 버전 코드를 단조 증가시켜야 하므로 수동 관리할지 또는 EAS 원격 버전 자동 증가를 사용할지 결정해야 합니다.
+   - Play 업로드 번호는 EAS 원격 버전 자동 증가(`appVersionSource=remote`, `autoIncrement=true`)로 관리합니다. `app.config.ts`의 `android.versionCode = 1`은 로컬·CI APK용 값입니다([EAS 빌드 절차](mobile-eas-release.md)).
    - 프로덕션 릴리스 서명 키(Keystore)의 생성, 안전한 보관 장소, 배포 파이프라인 비밀 관리가 필요합니다.
 5. **개인정보 처리방침 (Privacy Policy) URL 등록**:
    - Google Play 스토어 등록 및 앱 내 표시를 위한 개인정보 처리방침 웹 페이지 주소가 필요합니다 (`src/features/profile/config.ts`의 `privacyPolicyUrl` 기본값은 현재 빈 문자열입니다).
@@ -329,7 +329,7 @@ React Native와 Expo의 기본 fetch 런타임 및 `File.upload`는 네이티브
 
 ### 버전 업데이트 정책
 
-- `version`(0.1.0)과 `android.versionCode`(1)는 수동 값입니다(§10 4번).
+- `version`(0.1.0)은 수동 값이며 Play 업로드 번호는 EAS 원격 자동 증가를 씁니다(§10 4번).
 - 앱은 로그인 때 `appVersion`을 서버로 보내고 서버는 세션에 저장하지만 **최소 지원 버전 검사나 강제 업데이트 응답은 없습니다**.
 - OpenAPI 계약은 append-only 게이트로 기존 계약을 깨지 않게 지킵니다. 그래도 호환되지 않는 변경이 필요해질 때 구버전 앱에 어떻게 알릴지(앱 내 안내, 서버의 최소 버전 응답, Play 앱 내 업데이트 중 무엇을 쓸지)는 정해지지 않았습니다.
 

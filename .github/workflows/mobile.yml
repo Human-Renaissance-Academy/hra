@@ -63,7 +63,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run api:check
       - name: EAS 설정과 릴리스 거부 경로 회귀
-        run: node --test scripts/tests/check-eas-config.test.mjs
+        run: node --test scripts/tests/check-eas-config.test.mjs scripts/tests/verify-aab.test.mjs
       - name: EAS 정적 프로필 검사 (계정 연결 없이)
         run: node scripts/check-eas-config.mjs --config
       - run: npm run typecheck

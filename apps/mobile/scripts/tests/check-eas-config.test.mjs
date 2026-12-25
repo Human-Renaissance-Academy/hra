@@ -12,8 +12,8 @@ const config = JSON.parse(readFileSync(new URL("../../eas.json", import.meta.url
 const inputs = Object.freeze({
   EXPO_PROJECT_ID: "123e4567-e89b-42d3-a456-426614174000",
   EXPO_PUBLIC_API_BASE_URL: "https://api.testing.invalid",
-  HRA_ANDROID_APPLICATION_ID: "org.hra.testapp",
-  HRA_IOS_BUNDLE_IDENTIFIER: "org.hra.testapp",
+  HRA_ANDROID_APPLICATION_ID: "com.hra.mobile",
+  HRA_IOS_BUNDLE_IDENTIFIER: "com.hra.mobile",
   HRA_MOBILE_PRODUCTION_RELEASE_ENABLED: "true",
 });
 const evaluate = (overrides = {}, platform = "android", profile = "preview") =>
@@ -67,8 +67,8 @@ test("API 기준 URL이 누락·평문·인증정보·쿼리·로컬호스트인
     assert.ok(evaluate({ EXPO_PUBLIC_API_BASE_URL: value }).includes("EAS_HTTPS_API_REQUIRED"));
   }
 });
-test("Android 식별자 누락과 잘못된 형식은 차단", () => {
-  for (const value of ["", "ORG.HRA.App", "com.invalid"]) {
+test("Android 식별자 누락·placeholder·승인하지 않은 값은 차단", () => {
+  for (const value of ["", "COM.HRA.Mobile", "com.example.app", "org.hra.testapp"]) {
     assert.ok(
       evaluate({ HRA_ANDROID_APPLICATION_ID: value }).includes("EAS_ANDROID_PACKAGE_NOT_APPROVED"),
     );
@@ -95,7 +95,7 @@ test("iOS 식별자를 Android와 독립 확인", () => {
     evaluate({ HRA_IOS_BUNDLE_IDENTIFIER: "" }, "ios").includes("EAS_IOS_BUNDLE_NOT_APPROVED"),
   );
   assert.ok(
-    evaluate({ HRA_IOS_BUNDLE_IDENTIFIER: "com.invalid" }, "ios").includes(
+    evaluate({ HRA_IOS_BUNDLE_IDENTIFIER: "com.example.app" }, "ios").includes(
       "EAS_IOS_BUNDLE_NOT_APPROVED",
     ),
   );
