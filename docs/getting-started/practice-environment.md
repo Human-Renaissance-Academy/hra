@@ -113,6 +113,26 @@ node scripts/practice.mjs
    rm -rf <위에서 확인한 폴더>
    ```
 
+## QA 자동화용 격리 환경 (실습과 별개)
+
+위 실습 서버는 **읽기 중심**입니다. 로그인 권한·과제 제출·업로드를 자동 시험할 때는 `tests/support/qa/`의 실행기를 씁니다. 실습 계정·자료와는 섞지 않습니다.
+
+```bash
+export HRA_TEST_PG_BIN=<PostgreSQL bin>
+npm run build                                   # .env 없는 폴더에서. --dev를 쓰면 생략
+node tests/support/qa/run.mjs --check           # 계정·권한 확인
+node tests/support/qa/run.mjs -- <시험 명령>      # 환경 시작 → 명령 → 정리, 명령의 종료 코드 반환
+node tests/support/qa/run.mjs                   # Ctrl+C까지 서버 유지
+```
+
+- 실행마다 새 PostgreSQL(실제 전체 스키마), 새 비밀 값, 빈 포트의 `http://127.0.0.1` 서버를 만들고 끝나면 정리를 확인합니다. 접속 대상을 바꾸는 인자는 없습니다. `.env` 파일이 있거나 배포 환경이면 거부합니다.
+- 서버의 외부 연결은 차단하며 차단된 시도가 있으면 실패로 끝납니다. **시험 명령 쪽 프로세스(브라우저 등)의 외부 연결은 차단하지 않습니다.**
+- 계정과 식별자는 `tests/support/qa/personas.mjs`(학생 가·동료·다른 기수·기수 미배정, 교수, 학사 승인자, 관리자, 승인 대기), 공통 비밀번호는 `resource-qa-only-password`입니다. 로그인 요청 제한은 시험 사이에 `rate_limit_events`를 비워 초기화합니다.
+- 시험 명령은 `PLAYWRIGHT_BASE_URL`, `HRA_E2E_BASE_URL`, `HRA_G1_APP_ORIGIN`, `HRA_G1_STORE_ORIGIN`, `ACADEMIC_SUBMISSION_BLOB_HOST`·`_READ_WRITE_TOKEN`(합성), 격리 DB 변수를 받습니다. 그 밖의 환경변수는 넘기지 않으므로 필요한 도구 경로는 `-- env JAVA_HOME="$JAVA_HOME" <명령>`처럼 지정합니다.
+- 브라우저에서 학사 파일을 올리는 시험은 `$HRA_RESOURCE_QA_ROOT/qa-context.json`의 `browserStoreOrigin`(자체 서명 TLS)을 `tests/support/academic-g1-network.mjs`의 `routeAcademicBrowserNetwork`에 넘깁니다. 자료실 파일은 고정 합성 PDF 내려받기만 되고 업로드는 되지 않습니다.
+- 기능 설정은 `--flag 이름=true|false`로 이 서버에서만 바꿉니다. 바꿀 수 있는 이름은 `environment.mjs`의 `defaultFlags`뿐이며 보류 중인 G2·G3 기능은 없습니다.
+- 기본은 같은 폴더의 `.next` 빌드를 `next start`로 띄웁니다. `--dev`는 `AGENTS.md`를 고쳐 쓸 수 있으니 직접 수정한 적이 없다면 `git restore AGENTS.md`로 되돌립니다.
+
 ## 막힐 때
 
 | 증상 | 확인할 것 |
