@@ -24,14 +24,21 @@ export async function openClassLogDocumentObject(
   const expectedUrl = `https://${host}/${key}`;
   const token = resourceBlobToken(expectedUrl);
   if (!host || !token) throw new Error("비공개 자료 저장소가 연결되지 않았습니다.");
-  const timeout = AbortSignal.timeout(45_000);
-  const blob = await get(key, {
-    access: "private",
-    token,
-    storeId: host.split(".")[0],
-    useCache: false,
-    abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  });
+  // 시간 상한은 저장소 응답 헤더까지만 적용합니다. 느린 회선의 본문 전송은 요청 취소만 전파합니다.
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), 45_000);
+  let blob: Awaited<ReturnType<typeof get>>;
+  try {
+    blob = await get(key, {
+      access: "private",
+      token,
+      storeId: host.split(".")[0],
+      useCache: false,
+      abortSignal: signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
   if (!blob || blob.statusCode !== 200) return null;
 
   if (
