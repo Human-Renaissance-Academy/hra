@@ -39,6 +39,7 @@ nav:
       - 사전 준비: getting-started/prerequisites.md
       - 코드 받아오기와 설정: getting-started/clone-and-setup.md
       - 첫 실행: getting-started/first-run.md
+      - 합성 데이터 실습 환경: getting-started/practice-environment.md
       - 화면부터 DB까지 따라가기: getting-started/project-tour.md
   - 실무 소프트웨어공학:
       - 사용자 문제부터 회고까지: contributing/software-engineering.md

@@ -179,6 +179,9 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `scripts/verify-markdown-boundary.mjs` | Markdown 경계 검증 실행기의 기존 여섯 시스템 값만 새 자식 환경으로 복사; 작업 디렉터리의 .env 파일 로딩까지 차단한다는 뜻은 아님 | `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `SYSTEMROOT` |
 | `tests/support/qa-schema-export.mjs` | 기존 여섯 시스템 값만 새 격리 자식 환경으로 복사 | `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `SYSTEMROOT` |
 | `tests/support/resource-qa-preload.mjs` | 검증된 격리 PG 설정을 받는 기존 QA 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
+| `scripts/practice.mjs` | 다섯 시스템 값만 합성 실습 서버의 자식 환경으로 복사 | `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP` |
+| `tests/support/practice-preload.mjs` | 직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
+| `tests/support/practice-preload.mjs` | 직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
 | `tests/e2e/academic-g1.spec.mts` | 검증된 격리 PG 설정을 받는 기존 QA 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
 
 ## 검사 범위와 한계

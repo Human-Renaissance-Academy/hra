@@ -949,6 +949,25 @@ export const environmentInventory = {
       names: [],
     },
     {
+      path: "scripts/practice.mjs",
+      expression:
+        'Object.fromEntries(["PATH", "HOME", "TMPDIR", "TMP", "TEMP"].filter((key) => process.env[key]).map((key) => [key, process.env[key]]),)',
+      reason: "다섯 시스템 값만 합성 실습 서버의 자식 환경으로 복사",
+      names: ["PATH", "HOME", "TMPDIR", "TMP", "TEMP"],
+    },
+    {
+      path: "tests/support/practice-preload.mjs",
+      expression: "createPsqlTransport(process.env)",
+      reason: "직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님",
+      names: [],
+    },
+    {
+      path: "tests/support/practice-preload.mjs",
+      expression: "createPsqlBatchTransport(process.env)",
+      reason: "직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님",
+      names: [],
+    },
+    {
       path: "tests/e2e/academic-g1.spec.mts",
       expression: "academicG1Sql(process.env)",
       reason: "검증된 격리 PG 설정을 받는 기존 QA 어댑터 진입점; 일반 별칭 허용이 아님",
