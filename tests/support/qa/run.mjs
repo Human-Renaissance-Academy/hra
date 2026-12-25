@@ -8,6 +8,7 @@
 import { spawn } from "node:child_process";
 import { runCheck } from "./check.mjs";
 import { QaError, repository, startQaEnvironment } from "./environment.mjs";
+import { stopProcessGroup } from "./process-group.mjs";
 
 function parseArguments(args) {
   const separator = args.indexOf("--");
@@ -32,7 +33,13 @@ function parseArguments(args) {
   return { options, command };
 }
 
-let environment, child;
+let environment, child, childStopped;
+/** 명령의 그룹은 한 번만 정리합니다. 남은 프로세스가 있으면 실패로 끝냅니다. */
+const stopCommand = () =>
+  (childStopped ??= stopProcessGroup(child?.pid).catch(() => {
+    console.error("QA_COMMAND_CLEANUP_FAILED");
+    process.exitCode = 1;
+  }));
 let interrupted = false;
 let release = () => undefined;
 const interruption = new Promise((resolve) => {
@@ -44,13 +51,7 @@ try {
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     process.on(signal, () => {
       interrupted = true;
-      if (child?.pid) {
-        try {
-          process.kill(-child.pid, "SIGTERM");
-        } catch (error) {
-          if (error.code !== "ESRCH") process.exitCode = 1;
-        }
-      }
+      if (child?.pid) void stopCommand();
       release();
     });
   }
@@ -68,6 +69,7 @@ try {
       child.once("error", () => resolve(127));
       child.once("exit", (status) => resolve(status ?? 1));
     });
+    await stopCommand();
     console.log(`QA_COMMAND_EXIT ${code}`);
     if (code !== 0) process.exitCode = code;
   } else if (!options.check && !interrupted) {

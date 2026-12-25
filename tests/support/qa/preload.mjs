@@ -41,6 +41,7 @@ installAcademicGateNetwork({
 
 async function database(headers, options) {
   if (headers.get("Neon-Connection-String") !== qaDatabaseUrl || options.method !== "POST") {
+    blocked("DATABASE");
     throw new Error("QA DB 요청의 실행 범위가 일치하지 않습니다.");
   }
   try {
@@ -71,7 +72,10 @@ globalThis.fetch = async (input, options = {}) => {
   if (process.env.NODE_ENV === "development" && url.hostname === "registry.npmjs.org") {
     return new Response(null, { status: 404 });
   }
-  if (headers.has("Neon-Connection-String")) throw new Error("QA에서 외부 DB 연결을 차단했습니다.");
+  if (headers.has("Neon-Connection-String")) {
+    blocked("DATABASE");
+    throw new Error("QA에서 외부 DB 연결을 차단했습니다.");
+  }
   if (url.hostname === process.env.RESOURCE_PRIVATE_BLOB_HOST) {
     const method = options.method ?? (input instanceof Request ? input.method : "GET");
     const authorized =
