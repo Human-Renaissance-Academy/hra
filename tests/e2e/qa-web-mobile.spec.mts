@@ -44,8 +44,13 @@ function tinyTargets(page: Page) {
       );
     return all
       .filter(({ element, box }) => {
-        if (element.tagName === "A" || (element as HTMLInputElement).type === "checkbox")
-          return false;
+        const inSentence =
+          element.tagName === "A" &&
+          getComputedStyle(element).display === "inline" &&
+          [...element.parentElement!.childNodes].some(
+            (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+          );
+        if (inSentence || (element as HTMLInputElement).type === "checkbox") return false;
         if (box.width >= 24 && box.height >= 24) return false;
         const x = box.x + box.width / 2;
         const y = box.y + box.height / 2;
@@ -76,21 +81,29 @@ for (const width of widths) {
     });
 
     test("공개 화면은 넘침·이름 없는 조작·작은 터치 대상 없이 보인다", async ({ page }) => {
-      for (const path of [
-        "/",
-        "/notices",
-        `/notices/${qaIds.content.notice}`,
-        "/faq",
-        "/recruitment",
-        "/faculty",
-        "/login",
-        "/admin/login",
+      for (const [path, text] of [
+        ["/", "수료생 이야기"],
+        ["/notices", "경로 시험 공지"],
+        [`/notices/${qaIds.content.notice}`, "시험 공지 본문"],
+        ["/faq", "시험 질문"],
+        ["/recruitment", "합성 모집 안내"],
+        ["/faculty", "경로 시험 교수"],
+        ["/login", "소셜 로그인"],
+        ["/admin/login", "관리자 로그인"],
       ]) {
-        await page.goto(path);
+        const response = await page.goto(path);
+        expect(response?.status(), path).toBe(200);
+        await expect(page.locator("body"), path).toContainText(text);
         await expectNoOverflow(page, path);
         expect(await unnamedElements(page), path).toEqual([]);
         expect(await tinyTargets(page), path).toEqual([]);
       }
+    });
+
+    test("홈 수료생 이야기 링크는 슬라이드 점에 가려지지 않고 터치로 열린다", async ({ page }) => {
+      await page.goto("/");
+      await page.locator("main").getByRole("link", { name: "자세히 읽어보기" }).first().tap();
+      await expect(page).toHaveURL(new RegExp(`/alumni/${qaIds.content.alumni}$`));
     });
 
     test("터치로 메뉴를 열어 공지 화면으로 이동하고 스크롤 잠금을 푼다", async ({ page }) => {
@@ -175,7 +188,7 @@ for (const width of widths) {
       await expectNoOverflow(page, "강의자료 등록");
       expect(await tinyTargets(page), "강의자료 등록").toEqual([]);
 
-      // 진행 중인 요청이 새 로그인 쿠키를 덮지 않도록 화면을 비운 뒤 계정을 바꿉니다.
+      // 계정을 바꾸기 전에 화면을 비웁니다.
       await page.goto("about:blank");
       await page.context().clearCookies();
       await apiLogin(page, personas.admin.email);

@@ -16,6 +16,9 @@ if (!process.env.PLAYWRIGHT_BASE_URL) {
 // 브라우저는 처음부터 같은 서버를 localhost 주소로 엽니다.
 const baseURL = process.env.PLAYWRIGHT_BASE_URL.replace("//127.0.0.1:", "//localhost:");
 
+// 함께 실행하는 공개 spec의 공통 fixture(expanded-public-test)는 이 값이 있어야 외부 요청을 차단합니다.
+process.env.HRA_PUBLIC_E2E_ORIGIN = baseURL;
+
 // 합성 DB를 함께 쓰므로 기존 공개 spec은 데이터에 의존하지 않는 것만 다시 실행합니다.
 const desktopSpecs = [
   "**/qa-web-pc.spec.mts",

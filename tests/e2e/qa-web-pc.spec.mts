@@ -132,7 +132,6 @@ test.describe("로그인·세션", () => {
     await expect(page).toHaveURL(/\/admin$/);
 
     await page.goto("/mypage");
-    // 화면의 선행 요청이 끝난 상태에서의 로그아웃을 확인합니다.
     await page.waitForLoadState("networkidle");
     await page.getByRole("main").getByRole("button", { name: "로그아웃" }).click();
     await page.waitForURL((url) => url.pathname === "/");
@@ -194,7 +193,8 @@ test.describe("학생", () => {
     expect(download.suggestedFilename()).toBe("시험.pdf");
     expect((await readFile(await download.path())).subarray(0, 5).toString()).toBe("%PDF-");
 
-    await page.goto(`/resources/class-materials/${qaIds.materialFaculty}`);
+    const hidden = await page.goto(`/resources/class-materials/${qaIds.materialFaculty}`);
+    expect(hidden?.status()).toBe(404);
     await expect(page.getByText("교수용 시험 강의자료")).toHaveCount(0);
     await page.goto("/resources/class-materials");
     await expect(page).toHaveURL(/\/resources$/);
@@ -260,7 +260,11 @@ test.describe("교수", () => {
 });
 
 test.describe("관리자", () => {
-  test("승인 대기 회원을 기수에 승인하면 그 회원이 자료실을 연다", async ({ page, browser }) => {
+  test("승인 대기 회원을 기수에 승인하면 그 회원이 자료실을 연다", async ({
+    page,
+    browser,
+    guard,
+  }) => {
     const user = await createUser("PENDING");
     await uiLogin(page, personas.admin.email);
     await page.goto("/admin/users");
@@ -288,6 +292,7 @@ test.describe("관리자", () => {
 
     const member = await browser.newContext({ baseURL: test.info().project.use.baseURL });
     try {
+      await guard(member);
       const memberPage = await member.newPage();
       await apiLogin(memberPage, user.email);
       await memberPage.goto("/resources");

@@ -5,34 +5,42 @@
  * - 합성 계정 로그인과 격리 DB SQL만 제공합니다(tests/support/qa 환경 전용).
  */
 import { randomUUID } from "node:crypto";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
 import { academicG1Sql } from "./academic-g1-fixture.mjs";
 import { personaPassword, personas, qaIds } from "./qa/personas.mjs";
 
 export { expect, personaPassword, personas, qaIds };
 
-export const test = base.extend<{ guard: void }>({
+/** 시험이 직접 만든 context에도 같은 차단 규칙을 적용할 수 있게 guard(context)를 제공합니다. */
+export const test = base.extend<{ guard: (context: BrowserContext) => Promise<void> }>({
   guard: [
     async ({ context, baseURL }, use) => {
       const origin = new URL(baseURL!).origin;
       const blocked: string[] = [];
       const errors: string[] = [];
-      await context.route("**/*", (route) => {
-        const url = new URL(route.request().url());
-        if (url.origin === origin || url.protocol === "data:" || url.protocol === "blob:") {
-          return route.continue();
-        }
-        blocked.push(url.origin);
-        return route.abort("blockedbyclient");
-      });
       // WebKit은 화면 이동으로 취소된 선행 요청(RSC prefetch)을 아래 문구의 오류로 알립니다.
       const cancelledPrefetch = /[?&]_rsc=\S* due to access control checks\.$/;
-      context.on("page", (page) =>
-        page.on("pageerror", (error) => {
-          if (!cancelledPrefetch.test(error.message)) errors.push(error.message);
-        }),
-      );
-      await use();
+      const guard = async (target: BrowserContext) => {
+        await target.route("**/*", (route) => {
+          const url = new URL(route.request().url());
+          if (url.origin === origin || url.protocol === "data:" || url.protocol === "blob:") {
+            return route.continue();
+          }
+          blocked.push(url.origin);
+          return route.abort("blockedbyclient");
+        });
+        await target.routeWebSocket(/.*/, async (socket) => {
+          blocked.push(new URL(socket.url()).origin);
+          await socket.close();
+        });
+        target.on("page", (page) =>
+          page.on("pageerror", (error) => {
+            if (!cancelledPrefetch.test(error.message)) errors.push(error.message);
+          }),
+        );
+      };
+      await guard(context);
+      await use(guard);
       expect([...new Set(blocked)], "앱 밖 origin 요청").toEqual([]);
       expect(errors, "처리되지 않은 화면 오류").toEqual([]);
     },

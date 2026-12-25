@@ -58,7 +58,7 @@ export function AlumniCarouselClient({ slides }: AlumniCarouselClientProps) {
                 )}
               </div>
 
-              <div className="w-full md:w-[40%] p-6 md:p-16 flex flex-col justify-center bg-white relative">
+              <div className="w-full md:w-[40%] p-6 pb-14 md:p-16 flex flex-col justify-center bg-white relative">
                 <div className="inline-block px-4 py-1.5 bg-gray-100 text-gray-800 font-semibold text-lg rounded-full mb-6 w-max">
                   {alumni.title ?? alumni.name}
                 </div>
@@ -96,14 +96,15 @@ export function AlumniCarouselClient({ slides }: AlumniCarouselClientProps) {
           <ChevronRight className="w-6 h-6" />
         </button>
 
-        <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-1">
+        {/* 점 묶음의 빈 영역이 아래 링크의 터치를 가로채지 않게 버튼만 입력을 받습니다. */}
+        <div className="pointer-events-none absolute bottom-4 left-0 right-0 flex justify-center gap-1">
           {slides.map((alumni, index) => (
             <button
               type="button"
               key={`nav-${alumni.id}`}
               onClick={() => setCurrentSlide(index)}
               // 보이는 점은 작게 두고 누르는 영역은 최소 24px로 확보합니다.
-              className="group flex h-6 min-w-6 items-center justify-center"
+              className="group pointer-events-auto flex h-6 min-w-6 items-center justify-center"
               aria-label={`슬라이드 ${index + 1}로 이동`}
             >
               <span
