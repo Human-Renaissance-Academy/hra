@@ -58,6 +58,8 @@ node scripts/practice.mjs --check
 node scripts/practice.mjs
 ```
 
+실행 중에는 저장소 폴더에 `.env` 계열 파일을 만들지 않습니다. 실행을 시작할 때만 검사하므로, 도중에 만든 파일은 `next dev`가 읽어 그 안의 실제 값이 실습 서버에 섞일 수 있습니다.
+
 `실습 서버:` 안내가 나오면 출력된 주소를 엽니다. 반드시 `127.0.0.1`이 아닌 **`localhost` 주소**를 사용합니다. 주소가 섞이면 로그인이 유지되지 않습니다. 3000번 포트를 사용 중이면 `node scripts/practice.mjs --port 3100`처럼 지정합니다.
 
 1. **공개 화면**: `/`, `/notices`, `/faculty`, `/recruitment`에서 합성 항목을 확인합니다.
@@ -90,13 +92,26 @@ node scripts/practice.mjs
 `Ctrl + C`를 누르면 서버와 임시 DB가 종료되고 데이터가 삭제됩니다. 다음 실행은 처음 상태에서 시작합니다.
 
 - `next dev`가 `AGENTS.md`에 안내 문단을 자동으로 고쳐 쓸 수 있습니다. `git status`에 보이고 직접 수정한 적이 없다면 `git restore AGENTS.md`로 되돌리고 커밋에 넣지 않습니다.
-- 프로세스를 강제 종료해 임시 DB가 남았다면, 남은 폴더를 확인한 뒤 해당 폴더만 정리합니다.
 
-```bash
-ls -d "${TMPDIR:-/tmp}"/hra-resource-http-*
-"$HRA_TEST_PG_BIN/pg_ctl" -D <위에서 확인한 폴더>/data -m immediate stop
-rm -rf <위에서 확인한 폴더>
-```
+### 강제 종료한 경우
+
+터미널을 강제로 닫았거나 실행기를 `kill -9`로 끝냈다면 정리가 실행되지 않습니다. 따로 분리해 띄운 `next dev`가 남아 포트를 계속 잡거나, 임시 PostgreSQL과 폴더가 남을 수 있습니다.
+
+1. 포트를 잡은 프로세스를 확인합니다. `--port`를 지정했다면 그 번호를 씁니다. 이 저장소 폴더에서 띄운 실습 서버가 맞는지 확인한 뒤에만 종료합니다.
+
+   ```bash
+   lsof -nP -iTCP:3000 -sTCP:LISTEN   # PID 확인 (lsof가 없는 Linux는 ss -ltnp)
+   ps -o pid,ppid,pgid,command -p <PID>
+   kill <PID>
+   ```
+
+2. 남은 임시 폴더를 확인합니다. 이 이름은 자료 접근 QA와 함께 쓰므로, **다른 터미널에서 실습 서버나 QA가 실행 중이면 그 폴더를 지우지 않습니다.** 먼저 모두 정상 종료한 뒤 남은 폴더만 정리합니다.
+
+   ```bash
+   ls -ld "${TMPDIR:-/tmp}"/hra-resource-http-*   # 만든 시각으로 내 실행을 구분합니다
+   "$HRA_TEST_PG_BIN/pg_ctl" -D <위에서 확인한 폴더>/data -m immediate stop
+   rm -rf <위에서 확인한 폴더>
+   ```
 
 ## 막힐 때
 

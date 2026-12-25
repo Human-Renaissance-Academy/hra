@@ -77,16 +77,24 @@ function assertLocalPractice() {
   return bin;
 }
 
-/** 이미 사용 중인 포트의 다른 서버에 요청을 보내지 않도록 먼저 확인합니다. */
+/**
+ * 이미 사용 중인 포트의 다른 서버에 요청을 보내지 않도록 먼저 확인합니다.
+ * 안내 주소 `localhost`는 IPv6(`::1`)로 먼저 연결될 수 있어 두 루프백 주소를 모두 확인합니다.
+ */
 async function assertPortFree(port) {
-  const listener = createServer();
-  await new Promise((resolve, reject) => {
-    listener.once("error", () =>
-      reject(new PracticeError(`${port} 포트를 사용 중입니다. --port로 다른 번호를 지정하세요.`)),
-    );
-    listener.listen(port, "127.0.0.1", resolve);
-  });
-  await new Promise((resolve) => listener.close(resolve));
+  for (const host of ["127.0.0.1", "::1"]) {
+    const listener = createServer();
+    const free = await new Promise((resolve) => {
+      // IPv6 루프백이 없는 환경에서는 그 주소로 연결될 수 없으므로 통과시킵니다.
+      listener.once("error", (error) =>
+        resolve(host === "::1" && ["EADDRNOTAVAIL", "EAFNOSUPPORT"].includes(error.code)),
+      );
+      listener.listen(port, host, () => listener.close(() => resolve(true)));
+    });
+    if (!free) {
+      throw new PracticeError(`${port} 포트를 사용 중입니다. --port로 다른 번호를 지정하세요.`);
+    }
+  }
 }
 
 /** 외부 자격 증명·NODE_OPTIONS를 상속하지 않고 시스템 값과 합성 값만 전달합니다. */
