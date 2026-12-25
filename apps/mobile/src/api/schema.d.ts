@@ -600,10 +600,115 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resources/class-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 승인 회원 수업일지 문서 목록 조회
+         * @description 모바일 Bearer access token 또는 Auth.js Web 세션 쿠키와 승인된 회원 권한이 필요합니다. Authorization 헤더가 있으면 쿠키보다 우선합니다. PENDING은 403, 인증 주체가 없으면 401입니다. 수업일지 문서 기능이 비활성이면 404입니다. 확정본이 있는 일지를 최신 수업일 순으로 반환합니다. 알 수 없거나 중복된 query key는 400입니다. 저장 URL·토큰은 반환하지 않습니다.
+         */
+        get: operations["listMemberClassLogDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/class-logs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 승인 회원 수업일지 문서 상세 조회
+         * @description 모바일 Bearer access token 또는 Auth.js Web 세션 쿠키와 승인된 회원 권한이 필요합니다. Authorization 헤더가 있으면 쿠키보다 우선합니다. PENDING은 403, 인증 주체가 없으면 401입니다. 수업일지 문서 기능이 비활성이면 404입니다. 최신 수정본부터 이전 수정본까지 반환합니다. query key는 허용하지 않습니다.
+         */
+        get: operations["getMemberClassLogDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/class-logs/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 승인 회원 수업일지 원본 다운로드
+         * @description 모바일 Bearer access token 또는 Auth.js Web 세션 쿠키와 승인된 회원 권한이 필요합니다. Authorization 헤더가 있으면 쿠키보다 우선합니다. PENDING은 403, 인증 주체가 없으면 401입니다. 수업일지 문서 기능이 비활성이면 404입니다. 확정 수정본에 속한 PDF·HWP·HWPX 원본을 첨부 스트림으로 전달하며 저장 URL로 리다이렉트하지 않습니다. query key는 허용하지 않습니다.
+         */
+        get: operations["downloadMemberClassLogFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ClassLogSummary: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: uuid */
+            cohortId: string;
+            cohortName: string;
+            /** Format: date */
+            classDay: string;
+            weekNumber: number;
+            hasPdf: boolean;
+            /** @enum {string|null} */
+            hangulFormat: "HWP" | "HWPX" | null;
+        };
+        ClassLogListResponse: {
+            classLogs: components["schemas"]["ClassLogSummary"][];
+            cohorts: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+            page: components["schemas"]["PageMeta"];
+        };
+        ClassLogFile: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            format: "PDF" | "HWP" | "HWPX";
+            byteSize: number;
+            fileName: string;
+            /** Format: date-time */
+            uploadedAt: string;
+        };
+        ClassLogRevision: {
+            version: number;
+            changeNote: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            pdf: components["schemas"]["ClassLogFile"] | null;
+            hangul: components["schemas"]["ClassLogFile"] | null;
+        };
+        ClassLogDetailResponse: {
+            classLog: components["schemas"]["ClassLogSummary"];
+            revisions: components["schemas"]["ClassLogRevision"][];
+        };
         MeUser: {
             /** Format: uuid */
             id: string;
@@ -3932,6 +4037,314 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AcademicUnavailableError"];
+                };
+            };
+        };
+    };
+    listMemberClassLogDocuments: {
+        parameters: {
+            query?: {
+                /** @description 1부터 시작하는 요청 페이지 번호입니다. */
+                page?: number;
+                /** @description 한 번에 조회할 수업일지 수입니다. */
+                pageSize?: number;
+                /** @description 이 기수의 일지만 조회합니다. */
+                cohortId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 수업일지 문서 목록, 문서가 있는 기수와 페이지 정보 */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassLogListResponse"];
+                };
+            };
+            /** @description page/pageSize 입력 오류 또는 중복·미등록 query key */
+            400: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidInputError"];
+                };
+            };
+            /** @description Web 세션이 없거나 삭제·역할 변경으로 계정이 유효하지 않음 */
+            401: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthenticatedError"];
+                };
+            };
+            /** @description 승인 대기 PENDING 사용자에게 가이드북 조회 권한이 없음 */
+            403: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenError"];
+                };
+            };
+            /** @description 수업일지 문서 기능이 비활성이거나 대상이 없음 */
+            404: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundError"];
+                };
+            };
+            /** @description 자료실 조회 빈도 제한 초과 */
+            429: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    "X-Request-Id"?: string;
+                    /** @description 본문 retryAfterSeconds와 같은 대기 초 수입니다. */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceRateLimitedError"];
+                };
+            };
+            /** @description 명시적인 인증 오류 또는 저장소 장애로 목록을 제공할 수 없음 */
+            503: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnavailableError"];
+                };
+            };
+        };
+    };
+    getMemberClassLogDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 수업일지 UUID입니다. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 수업일지와 수정본 이력 */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassLogDetailResponse"];
+                };
+            };
+            /** @description 잘못된 경로 UUID 또는 query key */
+            400: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidInputError"];
+                };
+            };
+            /** @description Web 세션이 없거나 삭제·역할 변경으로 계정이 유효하지 않음 */
+            401: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthenticatedError"];
+                };
+            };
+            /** @description 승인 대기 PENDING 사용자에게 가이드북 조회 권한이 없음 */
+            403: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenError"];
+                };
+            };
+            /** @description 수업일지 문서 기능이 비활성이거나 대상이 없음 */
+            404: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundError"];
+                };
+            };
+            /** @description 자료실 조회 빈도 제한 초과 */
+            429: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    "X-Request-Id"?: string;
+                    /** @description 본문 retryAfterSeconds와 같은 대기 초 수입니다. */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceRateLimitedError"];
+                };
+            };
+            /** @description 명시적인 인증 오류 또는 저장소 장애로 목록을 제공할 수 없음 */
+            503: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnavailableError"];
+                };
+            };
+        };
+    };
+    downloadMemberClassLogFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 수업일지 파일의 UUID입니다. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 수업일지 원본의 보호 첨부 스트림 */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    "X-Request-Id"?: string;
+                    /** @description 원본 파일명을 안전하게 인코딩한 attachment입니다. */
+                    "Content-Disposition"?: string;
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Content-Security-Policy"?: "sandbox; default-src 'none'";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description 잘못된 경로 UUID 또는 query key */
+            400: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    "X-Request-Id"?: string;
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Content-Security-Policy"?: "sandbox; default-src 'none'";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidInputError"];
+                };
+            };
+            /** @description 인증 주체가 없거나 Bearer가 유효하지 않거나 삭제·역할 변경으로 계정이 유효하지 않음 */
+            401: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    "X-Request-Id"?: string;
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Content-Security-Policy"?: "sandbox; default-src 'none'";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthenticatedError"];
+                };
+            };
+            /** @description 승인 대기 PENDING 사용자에게 자료 조회 권한이 없음 */
+            403: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    "X-Request-Id"?: string;
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Content-Security-Policy"?: "sandbox; default-src 'none'";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenError"];
+                };
+            };
+            /** @description 기능 비활성, 없는 파일 또는 허용되지 않은 저장 위치 */
+            404: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    "X-Request-Id"?: string;
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Content-Security-Policy"?: "sandbox; default-src 'none'";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundError"];
+                };
+            };
+            /** @description 자료실 조회 빈도 제한 초과 */
+            429: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    "X-Request-Id"?: string;
+                    /** @description 본문 retryAfterSeconds와 같은 대기 초 수입니다. */
+                    "Retry-After"?: string;
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Content-Security-Policy"?: "sandbox; default-src 'none'";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceRateLimitedError"];
+                };
+            };
+            /** @description 모바일 세션·인증 저장소 장애 또는 파일 저장소 설정·공급자 장애로 파일을 제공할 수 없음 */
+            503: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    Vary?: "Cookie, Authorization";
+                    "X-Request-Id"?: string;
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Content-Security-Policy"?: "sandbox; default-src 'none'";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnavailableError"];
                 };
             };
         };
