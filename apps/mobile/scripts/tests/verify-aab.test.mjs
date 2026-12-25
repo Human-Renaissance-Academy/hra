@@ -140,6 +140,22 @@ test("패키지·버전·SDK·권한·평문·API 주소·서명 위반을 각�
   for (const [overrides, code] of cases) assert.deepEqual(errorsFor(overrides), [code], code);
 });
 
+test("불리언 속성은 정확히 false가 아니면 거부한다", () => {
+  for (const value of ["TRUE", "@bool/x"]) {
+    assert.deepEqual(errorsFor({ application: { "android:debuggable": value } }), [
+      "AAB_DEBUGGABLE",
+    ]);
+    assert.deepEqual(errorsFor({ application: { "android:testOnly": value } }), ["AAB_TEST_ONLY"]);
+  }
+  const domain = node("network-security-config", {}, [
+    node("base-config", { cleartextTrafficPermitted: "false" }),
+    node("domain-config", { cleartextTrafficPermitted: "TRUE" }),
+  ]);
+  assert.deepEqual(errorsFor({ extra: { "base/res/xml/network_security_config.xml": domain } }), [
+    "AAB_CLEARTEXT_ALLOWED",
+  ]);
+});
+
 test("직전 Play 버전코드보다 크지 않으면 거부한다", () => {
   assert.deepEqual(errorsFor({}, { previousVersionCode: 7 }), ["AAB_VERSION_CODE_NOT_INCREASED"]);
 });
@@ -155,6 +171,10 @@ test("API 주소 인자 누락·오타·알 수 없는 인자는 검사 생략 �
   assert.equal(parseArguments(["app.aab", "--api-origin", ORIGIN, "--previous-version", "1"]), null);
   assert.equal(
     parseArguments(["app.aab", "--api-origin", ORIGIN, "--previous-version-code", "x"]),
+    null,
+  );
+  assert.equal(
+    parseArguments(["app.aab", "--api-origin", ORIGIN, "--min-target-sdk", "1"]),
     null,
   );
   assert.deepEqual(errorsFor({}, { apiOrigin: "http://api.testing.invalid" }), [

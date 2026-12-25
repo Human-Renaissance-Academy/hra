@@ -61,7 +61,7 @@ node scripts/verify-aab.mjs <파일.aab> --api-origin <승인한 운영 HTTPS or
 ```
 
 - `--api-origin`은 경로·끝 `/` 없는 origin입니다. 첫 업로드라면 `--previous-version-code`를 생략합니다. `--min-target-sdk` 기본값은 36입니다.
-- 확인: bundle 구조, 패키지 ID `com.hra.mobile`, versionCode 증가, targetSdk, debuggable/testOnly, 평문 차단, 권한(`INTERNET`·`VIBRATE`와 앱 자체 서명 권한만), JS 번들의 API origin, 서명 파일 존재와 공개 debug 인증서 아님.
+- 확인: bundle 구조, 패키지 ID `com.hra.mobile`, versionCode 증가, targetSdk, debuggable/testOnly, 평문 차단, 권한(`INTERNET`·`VIBRATE`와 앱 자체 서명 권한만), JS 번들의 API origin(문자열 존재만 확인하며 유사한 더 긴 주소는 구별하지 못함), 서명 파일 존재와 공개 debug 인증서 아님.
 - 확인하지 **않음**: 서명 무결성(`jarsigner -verify <파일.aab>`로 별도 확인), 업로드 키와 Play App Signing 일치, 실기기 설치·업데이트. 통과는 출시 승인이 아닙니다.
 
 ## 4. 반드시 남아야 할 완료 증거

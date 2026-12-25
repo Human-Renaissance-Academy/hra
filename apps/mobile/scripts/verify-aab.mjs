@@ -8,7 +8,7 @@
  *   `jarsigner -verify`와 Play Console에서 따로 확인해야 합니다.
  * - 실패는 고정 코드만 출력합니다.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
@@ -136,7 +136,8 @@ export function verifyAab(buffer, options) {
 
   const manifest = parseProtoXml(manifestEntry());
   const nodes = manifest ? descendants(manifest) : [];
-  const application = nodes.find((node) => node.name === "application");
+  // 설치에 적용되는 것은 manifest 직계 자식뿐이므로 하위 깊은 노드는 보지 않습니다.
+  const application = manifest?.children.find((node) => node.name === "application");
   if (manifest?.name !== "manifest" || !application) return { errors: ["AAB_MANIFEST_INVALID"] };
 
   const packageName = manifest.attributes.package;
@@ -150,13 +151,15 @@ export function verifyAab(buffer, options) {
   );
 
   const targetSdk = Number(
-    nodes.find((node) => node.name === "uses-sdk")?.attributes["android:targetSdkVersion"],
+    manifest.children.find((node) => node.name === "uses-sdk")?.attributes["android:targetSdkVersion"],
   );
   fail(!(targetSdk >= minTargetSdk), "AAB_TARGET_SDK_TOO_LOW");
 
   const app = application.attributes;
-  fail(app["android:debuggable"] === "true", "AAB_DEBUGGABLE");
-  fail(app["android:testOnly"] === "true", "AAB_TEST_ONLY");
+  // 속성이 있으면 정확히 "false"만 허용합니다("TRUE", 리소스 참조 등은 거부).
+  const enabled = (value) => value !== undefined && value !== "false";
+  fail(enabled(app["android:debuggable"]), "AAB_DEBUGGABLE");
+  fail(enabled(app["android:testOnly"]), "AAB_TEST_ONLY");
   fail(app["android:usesCleartextTraffic"] !== "false", "AAB_CLEARTEXT_ALLOWED");
   fail(
     !String(app["android:networkSecurityConfig"]).endsWith("xml/network_security_config"),
@@ -173,7 +176,7 @@ export function verifyAab(buffer, options) {
       !rules.some(
         (node) =>
           node.name === "base-config" && node.attributes.cleartextTrafficPermitted === "false",
-      ) || rules.some((node) => node.attributes.cleartextTrafficPermitted === "true"),
+      ) || rules.some((node) => enabled(node.attributes.cleartextTrafficPermitted)),
       "AAB_CLEARTEXT_ALLOWED",
     );
   }
@@ -231,12 +234,14 @@ export function parseArguments(args) {
     const value = rest[index + 1];
     if (!key || key in options) return null;
     if (key !== "apiOrigin" && !/^[1-9]\d*$/.test(value)) return null;
+    // 최소 targetSdk는 올릴 수만 있습니다.
+    if (key === "minTargetSdk" && Number(value) < DEFAULT_MIN_TARGET_SDK) return null;
     options[key] = key === "apiOrigin" ? value : Number(value);
   }
   return options.apiOrigin ? { file, options } : null;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === fileURLToPath(import.meta.url)) {
   try {
     const parsed = parseArguments(process.argv.slice(2));
     const result = parsed
