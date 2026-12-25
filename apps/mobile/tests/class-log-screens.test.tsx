@@ -40,8 +40,8 @@ const summary = {
 };
 const file = { id: 'f-1', format: 'HWPX', byteSize: 3, fileName: '일지.hwpx', uploadedAt: '2026-11-22T00:00:00.000Z' };
 
-function renderWithAuth(node: ReactElement) {
-  client = createQueryClient();
+function renderWithAuth(node: ReactElement, existing?: ReturnType<typeof createQueryClient>) {
+  client = existing ?? createQueryClient();
   const auth = authValue({ status: 'signedIn', user: { id: 'u1', name: '회원', role: 'MEMBER' }, role: 'MEMBER', isPending: false });
   return render(
     <QueryClientProvider client={client}><AuthContext.Provider value={auth}>{node}</AuthContext.Provider></QueryClientProvider>,
@@ -67,6 +67,21 @@ test('자료 탭에서 수업일지로 전환하면 주차 목록을 보여준�
   await fireEvent.press(view.getByTestId('resources-segment-classLogs'));
   await waitFor(() => expect(view.getByText('20기 · 11주차 수업일지')).toBeTruthy());
   await view.unmount();
+});
+
+test('상세에 다녀와 탭이 다시 만들어져도 분류를 유지한다', async () => {
+  mockGet.mockImplementation(async (path: string) => ({
+    data: path.endsWith('class-logs')
+      ? { classLogs: [summary], cohorts: [], page: { page: 1, hasNextPage: false } }
+      : { guidebooks: [], page: { page: 1, hasNextPage: false } },
+  }));
+  const first = await renderWithAuth(<ResourcesScreen />);
+  const shared = client;
+  await fireEvent.press(first.getByTestId('resources-segment-classLogs'));
+  await first.unmount();
+  const second = await renderWithAuth(<ResourcesScreen />, shared);
+  await waitFor(() => expect(second.getByText('20기 · 11주차 수업일지')).toBeTruthy());
+  await second.unmount();
 });
 
 test('기능이 꺼진 서버에서는 제공 전 안내만 보여준다', async () => {

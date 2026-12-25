@@ -4,21 +4,24 @@
  */
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useAuth } from '../../auth/use-auth';
 import { theme } from '../../theme';
 import {
-  AppText, Button, Card, EmptyState, ErrorState, ListRow, Screen, SkeletonList, useRefresh,
+  AppText, Button, Card, EmptyState, ErrorState, InlineBanner, ListRow, Screen, SkeletonList, useRefresh,
 } from '../../ui';
 import { classLogErrorMessage, fetchClassLogsPage } from './class-logs-api';
 import { classLogStrings } from './strings';
+import { useRemembered } from './use-remembered';
 
 export function ClassLogListView({ segments }: { readonly segments: ReactNode }) {
   const router = useRouter();
   const { status, user, isPending } = useAuth();
-  const [cohortId, setCohortId] = useState<string | null>(null);
+  const owner = user?.id ?? 'anonymous';
+  const [cohortId, setCohortId] = useRemembered<string | null>(`cohort:${owner}`, null);
+  // 다른 기수를 불러오는 중이거나 실패해도 선택지를 남겨 되돌아갈 수 있게 합니다.
+  const [knownCohorts, setKnownCohorts] = useRemembered<readonly { id: string; name: string }[]>(`cohorts:${owner}`, []);
   const query = useInfiniteQuery({
     queryKey: ['resources', 'class-logs', user?.id ?? 'anonymous', cohortId] as const,
     initialPageParam: 1,
@@ -30,7 +33,12 @@ export function ClassLogListView({ segments }: { readonly segments: ReactNode })
 
   // 페이지 사이에 새 일지가 등록돼도 같은 항목이 두 번 보이지 않게 합니다.
   const items = [...new Map((query.data?.pages ?? []).flatMap((page) => page.classLogs).map((item) => [item.id, item])).values()];
-  const cohorts = query.data?.pages[0]?.cohorts ?? [];
+  const loadedCohorts = query.data?.pages[0]?.cohorts;
+  const cohorts = loadedCohorts ?? knownCohorts;
+  const selectCohort = (id: string | null) => {
+    if (loadedCohorts) setKnownCohorts(loadedCohorts);
+    setCohortId(id);
+  };
 
   const header = (
     <View style={styles.header}>
@@ -45,7 +53,7 @@ export function ClassLogListView({ segments }: { readonly segments: ReactNode })
               variant={cohortId === cohort.id ? 'primary' : 'secondary'}
               accessibilityState={{ selected: cohortId === cohort.id }}
               label={cohort.name}
-              onPress={() => setCohortId(cohort.id)}
+              onPress={() => selectCohort(cohort.id)}
             />
           ))}
         </View>
@@ -104,7 +112,14 @@ export function ClassLogListView({ segments }: { readonly segments: ReactNode })
           );
         }}
         ListFooterComponent={
-          query.hasNextPage ? (
+          query.isError ? (
+            <InlineBanner
+              tone="danger"
+              message={classLogErrorMessage(query.error, classLogStrings.notProvided)}
+              actionLabel={classLogStrings.retry}
+              onActionPress={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())}
+            />
+          ) : query.hasNextPage ? (
             <Button
               variant="secondary"
               label={classLogStrings.loadMore}

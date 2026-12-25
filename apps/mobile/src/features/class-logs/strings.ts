@@ -9,6 +9,7 @@ export const classLogStrings = {
   forbidden: '승인된 회원만 수업일지를 열람할 수 있습니다.',
   notFound: '수업일지를 찾을 수 없습니다.',
   loadMore: '더 보기',
+  retry: '다시 시도',
   rowTitle: (cohort: string, week: number) => `${cohort} · ${week}주차 수업일지`,
   classDay: (day: string) => `수업일 ${day}`,
   latest: '최신본',

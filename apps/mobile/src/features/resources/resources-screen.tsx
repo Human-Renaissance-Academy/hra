@@ -20,6 +20,7 @@ import {
 } from '../../ui';
 import { ready, trackTransfer } from '../account/account-runtime';
 import { ClassLogListView } from '../class-logs/class-log-list-view';
+import { useRemembered } from '../class-logs/use-remembered';
 import { downloadProtectedFile } from '../files/download-protected-file';
 import { createExpoFileSystemPort } from '../files/expo-file-system-port';
 import { openProtectedFile } from '../files/open-file';
@@ -48,7 +49,8 @@ type Segment = 'guidebooks' | 'classLogs';
 
 /** 자료실 탭 본문입니다. 가이드북과 수업일지 두 분류를 전환합니다. */
 export function ResourcesScreenView() {
-  const [segment, setSegment] = useState<Segment>('guidebooks');
+  const { user } = useAuth();
+  const [segment, setSegment] = useRemembered<Segment>(`segment:${user?.id ?? 'anonymous'}`, 'guidebooks');
   const segments = (
     <View style={styles.segments} accessibilityRole="tablist">
       {(['guidebooks', 'classLogs'] as const).map((value) => (
