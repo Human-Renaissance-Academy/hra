@@ -1,0 +1,68 @@
+/**
+ * QA 웹 브라우저 매트릭스 설정입니다. 기본 `playwright.config.ts`·필수 CI와는 분리되며,
+ * 격리 환경(tests/support/qa) 안에서 `node tests/support/qa-web-run.mjs`로만 실행합니다.
+ *
+ * - qa-pc-{chromium,firefox,webkit}: 데스크톱 핵심 여정 + 기존 공개 회귀 spec
+ * - qa-mobile-{chromium,webkit}: 터치 기기 에뮬레이션(320~768px, 가로 방향). 실기기 검증이 아닙니다.
+ * - HRA_QA_EDGE=1: Microsoft Edge가 설치된 곳에서만 qa-pc-edge를 추가합니다.
+ */
+import { defineConfig, devices } from "@playwright/test";
+
+if (!process.env.PLAYWRIGHT_BASE_URL) {
+  throw new Error("격리 환경에서 실행하세요: node tests/support/qa-web-run.mjs");
+}
+
+// next start는 127.0.0.1 요청의 인증 redirect를 localhost로 만듭니다. 쿠키·origin이 갈라지지 않게
+// 브라우저는 처음부터 같은 서버를 localhost 주소로 엽니다.
+const baseURL = process.env.PLAYWRIGHT_BASE_URL.replace("//127.0.0.1:", "//localhost:");
+
+// 합성 DB를 함께 쓰므로 기존 공개 spec은 데이터에 의존하지 않는 것만 다시 실행합니다.
+const desktopSpecs = [
+  "**/qa-web-pc.spec.mts",
+  "**/{home,keyboard-navigation,notice-search-history,home-calendar-responsive}.spec.ts",
+  "**/faq-accordion.spec.ts",
+];
+
+// 이 사례는 Chromium 전용 접근성 트리 API(CDP)를 사용해 다른 엔진에서는 실행할 수 없습니다.
+const chromiumOnly = /\[PUBLIC:FAQ_COLLAPSED\]/;
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  forbidOnly: true,
+  // 한 격리 DB를 공유하므로 직렬로 실행합니다. 재시도로 실패를 숨기지 않습니다.
+  workers: 1,
+  retries: 0,
+  timeout: 60_000,
+  outputDir: "test-results/qa-web",
+  use: {
+    baseURL,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    { name: "qa-pc-chromium", testMatch: desktopSpecs, use: devices["Desktop Chrome"] },
+    {
+      name: "qa-pc-firefox",
+      testMatch: desktopSpecs,
+      grepInvert: chromiumOnly,
+      use: devices["Desktop Firefox"],
+    },
+    {
+      name: "qa-pc-webkit",
+      testMatch: desktopSpecs,
+      grepInvert: chromiumOnly,
+      use: devices["Desktop Safari"],
+    },
+    ...(process.env.HRA_QA_EDGE === "1"
+      ? [
+          {
+            name: "qa-pc-edge",
+            testMatch: desktopSpecs,
+            use: { ...devices["Desktop Edge"], channel: "msedge" },
+          },
+        ]
+      : []),
+    { name: "qa-mobile-chromium", testMatch: "**/qa-web-mobile.spec.mts", use: devices["Pixel 7"] },
+    { name: "qa-mobile-webkit", testMatch: "**/qa-web-mobile.spec.mts", use: devices["iPhone 13"] },
+  ],
+});
