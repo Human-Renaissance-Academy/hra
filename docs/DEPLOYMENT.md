@@ -107,10 +107,15 @@ npm run build
 
 DB 변경이 필요하면 **앱 배포보다 먼저 적용해야 할 항목**을 [DB 변경 절차](developer/database-change-procedure.md)에서 확인합니다. `npm run db:push`는 현재 모든 대상에서 접속 없이 실패 종료합니다. 기본 Drizzle 설정에도 DB 자격정보가 없으며, SQL 생성과 실제 적용 승인은 위 절차에서 구분합니다. 자동 적용 이력·배포 차단 장치의 구축은 [#280](https://github.com/Human-Renaissance-Academy/hra-website/issues/280)에서 진행할 작업입니다.
 
-## 5. 1인 운영 기준으로 배포하기
+## 5. 1인 운영 기준으로 배포하기 {#deploy-flow}
 
 1. PR 마지막 커밋에서 필수 CI, 위험에 따른 리뷰, 관련 테스트/build가 성공했는지 확인합니다. [변경 위험별 검증 규칙](https://github.com/Human-Renaissance-Academy/hra/blob/main/AGENTS.md#11-변경-위험에-따른-검증독립-리뷰)은 유지합니다.
 2. **Preview는 선택 사항**입니다. 필요한 화면·로그인·업로드 통합 확인이 있을 때만 사용하고, [#279](https://github.com/Human-Renaissance-Academy/hra-website/issues/279)에 따라 격리 테스트 DB/Blob과 합성 계정을 준비합니다. 자원이 없으면 해당 기능을 비활성화합니다. 기존 Vercel Preview가 필수 체크라면 #408/#492 검증 없이 체크나 브랜치 보호를 끄지 않습니다.
+    - **빌드를 생략하는 변경:** `vercel.json`의 `ignoreCommand`(`scripts/vercel-ignore-build.mjs`)가 모바일(`apps/mobile/`)·문서·기여 안내만 바뀐 배포의 웹 빌드를 생략합니다([#665](https://github.com/Human-Renaissance-Academy/hra/issues/665)). 허용 목록은 필수 CI의 `scripts/detect-ci-scope.mjs`와 같습니다.
+    - **비교 기준:** 직전 성공 배포부터 비교합니다. 새 브랜치의 첫 Preview처럼 기준이 없으면 `main`과 갈라진 지점부터 브랜치 전체를 비교합니다. 강제 푸시한 브랜치는 직전 Preview와 직접 비교합니다. Production은 기준이 없으면 항상 빌드합니다.
+    - **항상 빌드하는 변경:** 관리자 문서 화면이 읽는 문서 네 개(`GUIDE.md`, `CUSTOMIZATION.md`, `DATABASE.md`, 이 문서), 공유 계약(`packages/`), 루트 lockfile, 서버·설정, 보안 원장, 분류되지 않은 새 파일, 그리고 비교에 실패한 경우입니다.
+    - 생략된 배포는 새 웹 버전을 만들지 않습니다. Production은 직전 성공 배포가 계속 서비스하므로 `main` 최신 커밋과 서비스 중인 커밋이 다를 수 있습니다. 판별 이유는 Vercel 배포 로그의 `웹 빌드 생략:`·`웹 빌드 진행:` 줄에서 확인합니다.
+    - **생략된 배포를 꼭 빌드해야 할 때:** Vercel 대시보드의 해당 배포에서 Redeploy하며 Ignored Build Step을 건너뜁니다. Vercel 환경변수만 바꾼 경우에도 문서 커밋으로는 반영되지 않으므로 직접 재배포합니다.
 3. DB 변경이 없다면 승인된 PR을 main에 병합하고 Production 배포 완료를 확인합니다. 최근 성공 배포 SHA와 이번 배포 SHA를 구분합니다.
 4. DB 구조·데이터 변경이 있을 때만 [DB 변경 배포 게이트](developer/database-change-procedure.md#db-change-gate)(#280, 2026-11-20 채택)를 따릅니다. Vercel build에서 자동 migration을 하지 않습니다.
     - **기능 플래그가 있는 변경:** 추가형 SQL과 기본값이 꺼진 플래그를 함께 병합 → [백업 확인(운영 확인 절차 §1)](operations/production-verification-runbook.md#db-catalog-backup) → SQL 적용 → [읽기 전용 DB 보고서](operations/production-verification-runbook.md#db-report)에서 해당 기능 객체의 catalog `missing` 0 확인 → 그다음에만 플래그를 켭니다. 실패하면 플래그를 끈 채 forward-fix하고 자동 `DROP`하지 않습니다.

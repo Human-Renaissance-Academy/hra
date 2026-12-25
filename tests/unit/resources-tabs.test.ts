@@ -91,6 +91,7 @@ describe("자료실 탭", () => {
     };
     render(
       createElement(ResourcesTabs, {
+        initialCategory: "가이드북",
         items: [guidebook],
         cohorts: [],
         userCohortId: null,
@@ -150,5 +151,65 @@ describe("자료실 탭", () => {
     expect(link.getAttribute("href")).toBe("/api/resources/weekly-texts/file/download");
     expect(link.hasAttribute("download")).toBe(true);
     expect(mobileList.getByText("경영서")).toBeTruthy();
+  });
+
+  it.each([
+    ["배정 학생", "MEMBER", cohortId, "주차별 텍스트", "1기"],
+    ["미배정 학생", "MEMBER", null, "강의 자료", "전체"],
+    ["교수", "FACULTY", null, "강의 자료", "전체"],
+    ["관리자", "ADMIN", cohortId, "가이드북", "전체"],
+  ] as const)(
+    "%s의 첫 분류와 기수를 역할에 맞게 고른다",
+    (_, userRole, userCohortId, category, cohortLabel) => {
+      render(
+        createElement(ResourcesTabs, {
+          initialCategory: "없는 분류",
+          items,
+          cohorts: [{ id: cohortId, name: "1기" }],
+          userCohortId,
+          userRole,
+        }),
+      );
+      const [first] = within(screen.getByRole("group", { name: "자료 종류" })).getAllByRole(
+        "button",
+      );
+      expect(first.textContent).toBe(category);
+      expect(first.getAttribute("aria-pressed")).toBe("true");
+      expect(screen.getByRole("combobox").textContent).toContain(cohortLabel);
+    },
+  );
+
+  it("미배정 학생이 주차별 텍스트를 고르면 배정 안내를 보여준다", () => {
+    render(
+      createElement(ResourcesTabs, {
+        initialCategory: "주차별 텍스트",
+        items,
+        cohorts: [],
+        userCohortId: null,
+        userRole: "MEMBER",
+      }),
+    );
+    expect(screen.getAllByText(/기수가 배정되지 않았습니다/)).toHaveLength(2);
+  });
+
+  it("관리자 미리보기는 분류 순서만 따르고 관리자 본인 기수는 적용하지 않는다", () => {
+    render(
+      createElement(ResourcesTabs, {
+        items,
+        cohorts: [{ id: cohortId, name: "1기" }],
+        userCohortId: cohortId,
+        userRole: "ADMIN",
+        previewRole: "MEMBER",
+      }),
+    );
+    const buttons = within(screen.getByRole("group", { name: "자료 종류" })).getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      "강의 자료",
+      "가이드북",
+      "보고서 양식",
+      "주차별 수업일지",
+      "주차별 텍스트",
+    ]);
+    expect(screen.getByRole("combobox").textContent).toContain("전체");
   });
 });
