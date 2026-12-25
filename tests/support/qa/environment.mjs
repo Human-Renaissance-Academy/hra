@@ -18,6 +18,7 @@ import {
 import { createQaPostgres } from "../resource-qa-postgres.mjs";
 import { installQaEnvironmentFixture } from "./fixture.mjs";
 import { academicBlobHost, personas, resourceBlobHost } from "./personas.mjs";
+import { stopProcessGroup } from "./process-group.mjs";
 
 export const repository = dirname(dirname(dirname(dirname(fileURLToPath(import.meta.url)))));
 
@@ -75,12 +76,13 @@ export async function portIsFree(port) {
  * 정리 실패·비밀 값 로그 노출·외부 연결 시도가 있으면 예외를 던집니다.
  */
 export async function startQaEnvironment({ dev = false, port, flags = {} } = {}) {
-  assertIsolatedCheckout({ dev });
+  // 설정 거부는 체크아웃·PostgreSQL 조건보다 먼저 확인합니다.
   for (const [name, value] of Object.entries(flags)) {
     if (!Object.hasOwn(defaultFlags, name) || !["true", "false"].includes(value)) {
       throw new QaError(`바꿀 수 없는 설정입니다: ${name}`);
     }
   }
+  assertIsolatedCheckout({ dev });
   const appPort = port ?? (await freePort());
   if (!(await portIsFree(appPort))) throw new QaError(`${appPort} 포트를 사용 중입니다.`);
   const origin = `http://127.0.0.1:${appPort}`;
@@ -99,9 +101,21 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
 
   async function release() {
     const output = app?.output() ?? "";
-    await stopChild(app);
-    await store?.close();
-    cluster?.close();
+    // 한 단계가 실패해도 나머지 자원, 특히 임시 PostgreSQL은 반드시 닫습니다.
+    const failures = [];
+    for (const [name, step] of [
+      ["서버", () => stopChild(app)],
+      ["서버 프로세스 그룹", () => stopProcessGroup(app?.child.pid)],
+      ["파일 저장소", () => store?.close()],
+      ["PostgreSQL", () => cluster?.close()],
+    ]) {
+      try {
+        await step();
+      } catch {
+        failures.push(name);
+      }
+    }
+    if (failures.length) throw new QaError(`정리에 실패했습니다: ${failures.join(", ")}`);
     if (cluster && existsSync(cluster.root))
       throw new QaError("임시 PostgreSQL 정리에 실패했습니다.");
     if (app && !(await portIsFree(appPort))) throw new QaError("서버 포트가 해제되지 않았습니다.");
@@ -197,7 +211,12 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
       },
     };
   } catch (error) {
-    await stop();
+    // 정리 실패는 알리되 처음의 시작 오류를 덮지 않습니다.
+    try {
+      await stop();
+    } catch (cleanupError) {
+      console.error(cleanupError instanceof QaError ? cleanupError.message : "QA_CLEANUP_FAILED");
+    }
     throw error;
   }
 }
