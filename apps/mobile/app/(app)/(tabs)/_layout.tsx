@@ -8,6 +8,7 @@
 import { StyleSheet } from 'react-native';
 import type { ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ko } from '../../../src/i18n/ko';
 import { theme } from '../../../src/theme';
 import { Icon } from '../../../src/ui';
@@ -24,12 +25,14 @@ function renderTabIcon(
 }
 
 export default function TabLayout() {
+  // 기본 높이(49)는 아이콘과 한글 라벨을 담지 못해 라벨이 잘리므로, 시스템 탐색 영역을 뺀 높이를 넓힙니다.
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: theme.colors.brand,
         tabBarInactiveTintColor: theme.colors.secondary,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: [styles.tabBar, { height: TAB_BAR_CONTENT_HEIGHT + bottom }],
         tabBarLabelStyle: styles.tabBarLabel,
         headerStyle: styles.header,
         headerTitleStyle: styles.headerTitle,
@@ -88,12 +91,13 @@ export default function TabLayout() {
   );
 }
 
+const TAB_BAR_CONTENT_HEIGHT = 64;
+
 const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: theme.colors.background,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
-    minHeight: 60,
     paddingTop: theme.spacing.xs,
     paddingBottom: theme.spacing.xs,
   },

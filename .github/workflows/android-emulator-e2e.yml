@@ -1,0 +1,115 @@
+# Android 에뮬레이터 UI 검증(PoC). 필수 체크가 아니며 운영 주소·비밀값·내부 테스트 APK를 쓰지 않습니다.
+# 백엔드는 같은 job의 임시 PostgreSQL·합성 계정·loopback 저장소이고, 에뮬레이터의 외부 통신은 차단합니다.
+name: Android 에뮬레이터 E2E
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/android-emulator-e2e.yml"
+      - "tests/android/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-emulator-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  EXPO_NO_DOTENV: "1"
+  EXPO_NO_TELEMETRY: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+  SYSTEM_IMAGE: system-images;android-34;default;x86_64
+
+jobs:
+  android-emulator:
+    name: 격리 백엔드 에뮬레이터 UI 여정
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/mobile/package-lock.json
+      - name: KVM 사용 권한
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 격리 PostgreSQL 바이너리 준비
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql
+          pg_bin="$(pg_config --bindir)"
+          test -x "$pg_bin/initdb"
+          printf 'HRA_TEST_PG_BIN=%s\n' "$pg_bin" >> "$GITHUB_ENV"
+      - name: JDK 17 선택
+        run: |
+          test -d "$JAVA_HOME_17_X64"
+          printf 'JAVA_HOME=%s\n' "$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          printf '%s/bin\n' "$JAVA_HOME_17_X64" >> "$GITHUB_PATH"
+      - name: SDK·에뮬레이터 패키지 설치
+        # 라이선스는 runner의 사전 승인분만 사용하며 새 약관을 승인하지 않습니다.
+        run: |
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1' 'platform-tools' 'emulator' "$SYSTEM_IMAGE" < /dev/null
+          printf '%s/platform-tools\n' "$ANDROID_SDK_ROOT" >> "$GITHUB_PATH"
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/mobile
+      - name: 환경 제거 최신 웹 빌드
+        run: env -i PATH="$PATH" HOME="$HOME" NEXT_TELEMETRY_DISABLED=1 npm run build
+      - name: 격리 대상 치환
+        run: CI=true node tests/android/prepare-checkout.mjs
+      - name: x86_64 debug APK 빌드
+        working-directory: apps/mobile
+        env:
+          CI: "1"
+        run: |
+          npm run prebuild:android
+          cd android
+          ./gradlew assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2 --console=plain
+      - name: 에뮬레이터 부팅
+        timeout-minutes: 10
+        # runner에서 avdmanager와 emulator의 기본 AVD 위치가 다를 수 있어 같은 경로를 명시합니다.
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/avd
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager" create avd -n hra-qa -k "$SYSTEM_IMAGE" -d pixel_6
+          nohup "$ANDROID_SDK_ROOT/emulator/emulator" -avd hra-qa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          # 에뮬레이터가 종료되면 끝까지 기다리지 않고 로그를 보여 줍니다.
+          until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              tail -n 80 "$RUNNER_TEMP/emulator.log"
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+      - name: UI 여정 검증
+        timeout-minutes: 20
+        env:
+          HRA_ANDROID_OUTPUT: ${{ runner.temp }}/hra-android-e2e
+        run: node tests/android/run.mjs
+      - name: 에뮬레이터 종료
+        if: always()
+        run: adb emu kill || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        # 합성 계정·합성 데이터의 화면과 비밀값을 지운 진단 자료만 올립니다.
+        if: ${{ !cancelled() }}
+        with:
+          name: android-emulator-evidence
+          path: |
+            ${{ runner.temp }}/hra-android-e2e/*.png
+            ${{ runner.temp }}/hra-android-e2e/failure*
+          if-no-files-found: warn
+          retention-days: 7
