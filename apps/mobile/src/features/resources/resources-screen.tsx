@@ -9,15 +9,18 @@
  */
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { ApiError } from '../../api/errors';
 import { getApiClient } from '../../auth/runtime';
 import { useAuth } from '../../auth/use-auth';
 import { theme } from '../../theme';
 import {
-  AppText, EmptyState, ErrorState, InlineBanner, Screen, SkeletonList, useRefresh,
+  AppText, Button, EmptyState, ErrorState, InlineBanner, Screen, SkeletonList, useRefresh,
 } from '../../ui';
 import { ready, trackTransfer } from '../account/account-runtime';
+import { ClassLogListView } from '../class-logs/class-log-list-view';
+import { useRemembered } from '../class-logs/use-remembered';
 import { downloadProtectedFile } from '../files/download-protected-file';
 import { createExpoFileSystemPort } from '../files/expo-file-system-port';
 import { openProtectedFile } from '../files/open-file';
@@ -42,8 +45,33 @@ async function fetchGuidebooksPage(page: number, signal: AbortSignal): Promise<G
   return data;
 }
 
-/** 자료실 탭 본문 화면입니다. */
+type Segment = 'guidebooks' | 'classLogs';
+
+/** 자료실 탭 본문입니다. 가이드북과 수업일지 두 분류를 전환합니다. */
 export function ResourcesScreenView() {
+  const { user } = useAuth();
+  const [segment, setSegment] = useRemembered<Segment>(`segment:${user?.id ?? 'anonymous'}`, 'guidebooks');
+  const segments = (
+    <View style={styles.segments} accessibilityRole="tablist">
+      {(['guidebooks', 'classLogs'] as const).map((value) => (
+        <Button
+          key={value}
+          testID={`resources-segment-${value}`}
+          size="sm"
+          variant={segment === value ? 'primary' : 'secondary'}
+          accessibilityState={{ selected: segment === value }}
+          label={resourcesStrings.segments[value]}
+          onPress={() => setSegment(value)}
+        />
+      ))}
+    </View>
+  );
+  return segment === 'classLogs'
+    ? <ClassLogListView segments={segments} />
+    : <GuidebookListView segments={segments} />;
+}
+
+function GuidebookListView({ segments }: { readonly segments: ReactNode }) {
   const { status, user, role, isPending } = useAuth();
   const [downloadStates, setDownloadStates] = useState<Readonly<Record<string, DownloadState>>>({});
   const [runner] = useState<GuidebookDownloadRunner>(() => {
@@ -96,6 +124,7 @@ export function ResourcesScreenView() {
       <AppText variant="bodySmall" tone="secondary">
         {resourcesStrings.subtitle}
       </AppText>
+      {segments}
     </View>
   );
 
@@ -209,6 +238,7 @@ export function ResourcesScreenView() {
 
 const styles = StyleSheet.create({
   headerContainer: { marginBottom: theme.spacing.sm },
+  segments: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.sm },
   listContent: { padding: theme.spacing.md, flexGrow: 1 },
   emptyListContent: { justifyContent: 'space-between' },
   centerFill: { flex: 1, justifyContent: 'center' },

@@ -355,6 +355,15 @@ export const environmentInventory = {
       active("false"),
     ),
     variable(
+      "WEEKLY_GUIDE_ENABLED",
+      "application",
+      "20기 주차별 수업 안내 공개(#621)",
+      false,
+      "가이드북 원본 대조와 운영자 검수·승인 후 true",
+      "정확한 true가 아니면 안내 화면 404, 자료실 진입 링크 숨김",
+      active("false"),
+    ),
+    variable(
       "ADMIN_EMAIL",
       "operator",
       "초기 관리자 생성/승격 대상; 값 공개 금지",
@@ -429,7 +438,7 @@ export const environmentInventory = {
       "Vercel 배포 대상 커밋 SHA(40자리 hex)",
       false,
       "Vercel에서 제공하는 경우만",
-      "ignoreCommand에서 모바일 전용 변경 여부 비교용(누락·비정상 시 빌드 진행)",
+      "ignoreCommand에서 모바일·문서 전용 변경 여부 비교용(누락·비정상 시 빌드 진행)",
     ),
     variable(
       "VERCEL_GIT_PREVIOUS_SHA",
@@ -437,7 +446,7 @@ export const environmentInventory = {
       "직전 Vercel 배포 커밋 SHA(40자리 hex)",
       false,
       "Vercel에서 제공하는 경우만",
-      "ignoreCommand에서 모바일 전용 변경 여부 비교용(누락·비정상 시 빌드 진행)",
+      "ignoreCommand에서 모바일·문서 전용 변경 여부 비교용. 새 브랜치 첫 배포에는 비어 있어 Preview는 main과의 공통 조상으로 비교하고, Production은 빌드 진행. 조회 실패·비정상 값도 빌드 진행",
     ),
     variable(
       "VERCEL_PROJECT_PRODUCTION_URL",

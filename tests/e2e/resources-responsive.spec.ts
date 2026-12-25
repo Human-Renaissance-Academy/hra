@@ -126,7 +126,15 @@ test.describe("회원 자료실 반응형 (#601)", () => {
       await expect(page.getByRole("heading", { name: "자료실 전체 보기", level: 2 })).toBeVisible();
       await expectNoHorizontalOverflow(page);
 
-      // 1) 다섯 카테고리: 모두 화면 안에 있고 기본 선택은 가이드북, 클릭하면 aria-pressed가 하나만 바뀝니다.
+      // 0) 배정 학생의 첫 화면은 본인 기수의 주차별 텍스트입니다(#603).
+      const defaults = page.getByRole("group", { name: "자료 종류" });
+      await expect(
+        defaults.getByRole("button", { name: "주차별 텍스트", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("combobox")).toContainText(titles.cohortA);
+      await page.goto("/resources?category=가이드북");
+
+      // 1) 다섯 카테고리: 모두 화면 안에 있고, 클릭하면 aria-pressed가 하나만 바뀝니다.
       const group = page.getByRole("group", { name: "자료 종류" });
       const groupWidth = await group.evaluate((element) => ({
         scroll: element.scrollWidth,
