@@ -27,6 +27,7 @@ PR #301의 [문서별 검토 기록](developer/document-review-ledger.md)은 원
 | [사전 준비](getting-started/prerequisites.md) | 어떤 프로그램과 접근 권한이 필요한가? |
 | [코드 받아오기와 설정](getting-started/clone-and-setup.md) | 내 PC에 프로젝트를 준비하려면? |
 | [첫 실행](getting-started/first-run.md) | 실행 성공을 어떻게 확인하고 오류는 어디서 볼까? |
+| [합성 데이터 실습 환경](getting-started/practice-environment.md) | 운영 자료 없이 로그인과 접근 제한을 재현하려면? |
 | [화면부터 DB까지 따라가기](getting-started/project-tour.md) | 클릭한 뒤 코드의 어느 부분이 일을 처리할까? |
 | [용어집](getting-started/glossary.md) | PR, API, FK, 세션 같은 용어는 무슨 뜻인가? |
 | [현재 폴더와 기능 안내](GUIDE.md) | 고치려는 기능의 파일은 어디에 있을까? |
@@ -105,6 +106,8 @@ G1은 첫 학사 기능 묶음으로, 학생·수강 이력, 과제 대상, 개�
 | [플랫폼 전환 로드맵](PLATFORM-ROADMAP.md) | (재개 시의 참고 기록이며 현재 계획이 아님) 구조를 바꾸는 순서의 과거 계획 |
 | [공용 API v1 계약과 범위](developer/api-v1.md) | OpenAPI 계약 기반 공용 HTTP 엔드포인트와 제공 범위 |
 | [모바일 앱 개발 안내](developer/mobile-app.md) | React Native, Expo 모바일 앱 구조, 인증, 파일 전송, 빌드 및 검증 |
+| [Android 데이터 흐름·Data safety 준비](developer/android-data-flow-draft.md) | #580. 코드 근거 데이터 흐름, Play 설문 준비표, 출시 차단 항목 |
+| [Android 실기기 검증 기록표](developer/android-device-test-matrix.md) | #579. 기기별 통과·실패 기록과 선행 조건 |
 | [모바일 인증 HTTP 경계](developer/mobile-auth-routes.md) | 모바일 로그인, 갱신, 로그아웃 엔드포인트 및 요청 제한 정책 |
 | [모바일 요청 주체 어댑터](developer/mobile-principal-adapter.md) | API v1 Bearer 토큰 검증, 주체 변환 및 비공개 파일 스트림 |
 | [모바일 세션 DB 검토](developer/mobile-session-migration.md) | 모바일 세션 및 리프레시 토큰 이력 스키마, 잠금 및 카탈로그 검토 |

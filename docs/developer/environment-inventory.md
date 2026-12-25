@@ -51,6 +51,7 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `RESOURCE_PRIVATE_BLOB_ENABLED` | 새 보호 자료의 private 쓰기 전환 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 저장소 준비와 기존 파일 이전 검토 후 true | 정확한 true가 아니면 기존 public 쓰기 저장소 선택; 기존 공개 파일 보호 완료를 뜻하지 않음 | 앱 예시 |
 | `RESOURCE_PRIVATE_BLOB_HOST` | 보호 자료 전용 Private Blob 호스트 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 보호 자료 private 모드·private 파일 읽기/이전 | private 모드에서 누락·잘못된 private 호스트면 오류; 공개 fallback 없음 | 앱 예시 |
 | `RESOURCE_PRIVATE_READ_WRITE_TOKEN` | 보호 자료 전용 서버 token | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | 보호 자료 private 업로드·읽기·정리 | private token 누락 시 해당 작업을 거부 | 앱 예시 |
+| `WEEKLY_GUIDE_ENABLED` | 20기 주차별 수업 안내 공개(#621) | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 가이드북 원본 대조와 운영자 검수·승인 후 true | 정확한 true가 아니면 안내 화면 404, 자료실 진입 링크 숨김 | 앱 예시 |
 
 ## 명시적으로 지원하는 SDK 설정
 
@@ -85,8 +86,8 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `NODE_ENV` | Node/Next 실행 모드 | Development / Preview / Production; 플랫폼이 해당 실행에 제공; 직접 복제하지 않음 | 아니요 | 실행 도구가 제공 | production일 때 메타데이터 URL의 production fallback 선택; 임의 설정으로 보안 기능을 우회하지 않음 | 앱 예시에 넣지 않음 |
 | `VERCEL` | Vercel 신뢰 프록시·선택적 Preview 경계 표시 | Development / Preview / Production; 플랫폼이 해당 실행에 제공; 직접 복제하지 않음 | 아니요 | Vercel 플랫폼에서 제공 | 1이면 x-vercel-forwarded-for만 신뢰; 아니면 검증된 일반 프록시 헤더도 순서대로 확인. 정확한 VERCEL=1 + VERCEL_ENV=preview만 업무 요청 503; 미설정·다른 값은 Preview 차단 조건 아님 | 앱 예시에 넣지 않음 |
 | `VERCEL_ENV` | Vercel 배포 환경 구분(production·preview·development) | Development / Preview / Production; 플랫폼이 해당 실행에 제공; 직접 복제하지 않음 | 아니요 | Vercel에서 제공하는 경우만 | 정확한 production만 운영 canonical·색인 허용; 다른 값이나 미설정은 noindex·robots 전체 차단. 정확한 VERCEL=1과 preview 조합은 업무 503. API/image rewrite는 빌드 시 생성하므로 실행 tuple 동일 필수; promotion/prebuilt 재사용 금지 | 앱 예시에 넣지 않음 |
-| `VERCEL_GIT_COMMIT_SHA` | Vercel 배포 대상 커밋 SHA(40자리 hex) | Development / Preview / Production; 플랫폼이 해당 실행에 제공; 직접 복제하지 않음 | 아니요 | Vercel에서 제공하는 경우만 | ignoreCommand에서 모바일 전용 변경 여부 비교용(누락·비정상 시 빌드 진행) | 앱 예시에 넣지 않음 |
-| `VERCEL_GIT_PREVIOUS_SHA` | 직전 Vercel 배포 커밋 SHA(40자리 hex) | Development / Preview / Production; 플랫폼이 해당 실행에 제공; 직접 복제하지 않음 | 아니요 | Vercel에서 제공하는 경우만 | ignoreCommand에서 모바일 전용 변경 여부 비교용(누락·비정상 시 빌드 진행) | 앱 예시에 넣지 않음 |
+| `VERCEL_GIT_COMMIT_SHA` | Vercel 배포 대상 커밋 SHA(40자리 hex) | Development / Preview / Production; 플랫폼이 해당 실행에 제공; 직접 복제하지 않음 | 아니요 | Vercel에서 제공하는 경우만 | ignoreCommand에서 모바일·문서 전용 변경 여부 비교용(누락·비정상 시 빌드 진행) | 앱 예시에 넣지 않음 |
+| `VERCEL_GIT_PREVIOUS_SHA` | 직전 Vercel 배포 커밋 SHA(40자리 hex) | Development / Preview / Production; 플랫폼이 해당 실행에 제공; 직접 복제하지 않음 | 아니요 | Vercel에서 제공하는 경우만 | ignoreCommand에서 모바일·문서 전용 변경 여부 비교용. 새 브랜치 첫 배포에는 비어 있어 Preview는 main과의 공통 조상으로 비교하고, Production은 빌드 진행. 조회 실패·비정상 값도 빌드 진행 | 앱 예시에 넣지 않음 |
 | `VERCEL_PROJECT_PRODUCTION_URL` | Vercel production 도메인 메타데이터 우선값 | Development / Preview / Production; 플랫폼이 해당 실행에 제공; 직접 복제하지 않음 | 아니요 | Vercel에서 제공하는 경우만 | VERCEL_ENV=production에서만 사용; 없으면 고정 운영 주소. Preview에서는 사용하지 않음 | 앱 예시에 넣지 않음 |
 | `VERCEL_URL` | 현재 Vercel 배포 도메인 | Development / Preview / Production; 플랫폼이 해당 실행에 제공; 직접 복제하지 않음 | 아니요 | Vercel에서 제공하는 경우만 | VERCEL_ENV가 production이 아닐 때의 기준 주소; 없으면 NEXT_PUBLIC_APP_URL/localhost | 앱 예시에 넣지 않음 |
 
@@ -179,6 +180,9 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `scripts/verify-markdown-boundary.mjs` | Markdown 경계 검증 실행기의 기존 여섯 시스템 값만 새 자식 환경으로 복사; 작업 디렉터리의 .env 파일 로딩까지 차단한다는 뜻은 아님 | `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `SYSTEMROOT` |
 | `tests/support/qa-schema-export.mjs` | 기존 여섯 시스템 값만 새 격리 자식 환경으로 복사 | `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `SYSTEMROOT` |
 | `tests/support/resource-qa-preload.mjs` | 검증된 격리 PG 설정을 받는 기존 QA 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
+| `scripts/practice.mjs` | 다섯 시스템 값만 합성 실습 서버의 자식 환경으로 복사 | `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP` |
+| `tests/support/practice-preload.mjs` | 직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
+| `tests/support/practice-preload.mjs` | 직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
 | `tests/e2e/academic-g1.spec.mts` | 검증된 격리 PG 설정을 받는 기존 QA 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
 
 ## 검사 범위와 한계

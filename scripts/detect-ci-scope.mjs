@@ -10,9 +10,19 @@ import { fileURLToPath } from "node:url";
 
 const SHA = /^[a-f0-9]{40}$/;
 
+// 관리자 문서 화면(/admin/docs)이 실행 중에 읽는 문서입니다. 문서지만 웹 결과가 바뀌므로 생략하지 않습니다.
+// 화면의 목록과 어긋나면 tests/unit/vercel-ignore-build.test.ts가 실패합니다.
+export const WEB_RUNTIME_DOCS = Object.freeze([
+  "docs/GUIDE.md",
+  "docs/CUSTOMIZATION.md",
+  "docs/DATABASE.md",
+  "docs/DEPLOYMENT.md",
+]);
+
 function isIndependentPath(path) {
   // 자동 생성된 환경 계약은 문서 변경만으로도 기존 검사와 어긋날 수 있습니다.
   if (path === "docs/developer/environment-inventory.md") return false;
+  if (WEB_RUNTIME_DOCS.includes(path)) return false;
   if (path.startsWith("docs/")) return /\.(?:md|mdx|png|jpe?g|webp|svg)$/.test(path);
   // 네이티브 앱 소스만 독립적으로 검증합니다. 모바일 워크플로 자체는 보안 경계이므로 Web CI도 유지합니다.
   if (path.startsWith("apps/mobile/")) return true;
