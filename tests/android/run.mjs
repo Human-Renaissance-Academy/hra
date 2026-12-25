@@ -51,6 +51,8 @@ const check = (condition, name) => {
 };
 const emailField = (node) =>
   node.class === "android.widget.EditText" && node["content-desc"] === "이메일";
+const passwordField = (node) =>
+  node.class === "android.widget.EditText" && node["content-desc"] === "비밀번호";
 const alertButton = (text) => (node) =>
   node.class === "android.widget.Button" && node.text?.toLowerCase() === text.toLowerCase();
 
@@ -74,6 +76,8 @@ async function login(cluster, email, password = qaPassword) {
   type(email);
   key(66);
   await delay(500);
+  const next = await waitFor(passwordField, "비밀번호 입력란");
+  if (next.focused !== "true") await tap(passwordField, "비밀번호 입력란");
   type(password);
   key(66);
 }
@@ -183,6 +187,8 @@ try {
   backend = await startBackend(root);
   const { cluster } = backend;
   lockNetwork();
+  // debug 앱은 에뮬레이터 이미지에 따라 localhost의 Metro를 찾으므로 runner로 되돌려 연결합니다.
+  adb(["reverse", `tcp:${metroPort}`, `tcp:${metroPort}`]);
   metro = await startMetro();
   adb(["install", "-r", apk]);
   for (const scale of [
@@ -257,7 +263,9 @@ try {
     check(submissions() === "1", "서버 제출 1건");
   });
 
-  const cachedPdfs = () => appFiles('find cache -type f -name "*.pdf" -exec sha256sum {} +');
+  // 문서 선택기의 임시 사본과 섞이지 않도록 다운로드 확인은 보호 캐시 디렉터리만 봅니다.
+  const cachedPdfs = (directory = "cache/hra-protected") =>
+    appFiles(`find ${directory} -type f -name "*.pdf" -exec sha256sum {} +`);
   await flow("ANDROID_PROTECTED_DOWNLOAD", async () => {
     await tap(testId("submit-back-to-detail-button"), "과제 상세로", { scroll: true });
     await tap(containing("내 제출 파일 열기"), "내 제출 파일 열기", { scroll: true });
@@ -290,6 +298,7 @@ try {
   await flow("ANDROID_ACCOUNT_SWITCH_ISOLATION", async () => {
     await logoutFromProfile();
     check(!cachedPdfs().includes(".pdf"), "로그아웃 뒤 보호 파일 삭제");
+    check(!cachedPdfs("cache").includes(".pdf"), "로그아웃 뒤 캐시의 PDF 삭제");
     await login(cluster, members.other);
     await waitFor(containing("학사 합성 시험 계정님"), "다른 계정 홈");
     await tap(containing("내 과제 목록 열기"), "홈 과제 카드", { scroll: true });
