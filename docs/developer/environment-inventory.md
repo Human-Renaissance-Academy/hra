@@ -51,6 +51,7 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `RESOURCE_PRIVATE_BLOB_ENABLED` | 새 보호 자료의 private 쓰기 전환 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 저장소 준비와 기존 파일 이전 검토 후 true | 정확한 true가 아니면 기존 public 쓰기 저장소 선택; 기존 공개 파일 보호 완료를 뜻하지 않음 | 앱 예시 |
 | `RESOURCE_PRIVATE_BLOB_HOST` | 보호 자료 전용 Private Blob 호스트 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 보호 자료 private 모드·private 파일 읽기/이전 | private 모드에서 누락·잘못된 private 호스트면 오류; 공개 fallback 없음 | 앱 예시 |
 | `RESOURCE_PRIVATE_READ_WRITE_TOKEN` | 보호 자료 전용 서버 token | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | 보호 자료 private 업로드·읽기·정리 | private token 누락 시 해당 작업을 거부 | 앱 예시 |
+| `WEEKLY_GUIDE_ENABLED` | 20기 주차별 수업 안내 공개(#621) | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 가이드북 원본 대조와 운영자 검수·승인 후 true | 정확한 true가 아니면 안내 화면 404, 자료실 진입 링크 숨김 | 앱 예시 |
 
 ## 명시적으로 지원하는 SDK 설정
 

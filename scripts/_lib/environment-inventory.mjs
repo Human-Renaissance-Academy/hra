@@ -355,6 +355,15 @@ export const environmentInventory = {
       active("false"),
     ),
     variable(
+      "WEEKLY_GUIDE_ENABLED",
+      "application",
+      "20기 주차별 수업 안내 공개(#621)",
+      false,
+      "가이드북 원본 대조와 운영자 검수·승인 후 true",
+      "정확한 true가 아니면 안내 화면 404, 자료실 진입 링크 숨김",
+      active("false"),
+    ),
+    variable(
       "ADMIN_EMAIL",
       "operator",
       "초기 관리자 생성/승격 대상; 값 공개 금지",
