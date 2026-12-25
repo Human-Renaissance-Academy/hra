@@ -4,6 +4,22 @@
 
 ---
 
+## [0.5.0](https://github.com/Human-Renaissance-Academy/hra/compare/v0.4.0...v0.5.0) (2026-12-25)
+
+
+### 새 기능
+
+* **api:** 승인 회원이 앱에서 수업일지 문서를 읽을 수 있는 API v1을 추가한다 ([#683](https://github.com/Human-Renaissance-Academy/hra/issues/683)) ([49d4537](https://github.com/Human-Renaissance-Academy/hra/commit/49d4537ed9d192a33069eb8a4e8eb2df8a54a3b1))
+* **mobile:** 자료 탭에서 주차별 수업일지를 찾아 PDF·한글 원본을 연다 ([#684](https://github.com/Human-Renaissance-Academy/hra/issues/684)) ([0378d51](https://github.com/Human-Renaissance-Academy/hra/commit/0378d514ef5affe5aec011a5ca6d1b0811860261))
+* **practice:** 합성 데이터 기반 로컬 실습 환경을 추가한다 ([#687](https://github.com/Human-Renaissance-Academy/hra/issues/687)) ([e23df81](https://github.com/Human-Renaissance-Academy/hra/commit/e23df81b47cabdbc58f30a65ed0e3249a692879e))
+* **resources:** 20기 주차별 수업 안내를 기본 비활성으로 추가한다 ([#685](https://github.com/Human-Renaissance-Academy/hra/issues/685)) ([829fa41](https://github.com/Human-Renaissance-Academy/hra/commit/829fa413848a1b6061cdc1ab58892381011323ee))
+* **resources:** 역할에 맞는 자료 분류 순서와 학생 기본 기수를 적용한다 ([#682](https://github.com/Human-Renaissance-Academy/hra/issues/682)) ([f196b8f](https://github.com/Human-Renaissance-Academy/hra/commit/f196b8ff4b5b744aaa475dd5004f51fcf9d73d35))
+
+
+### 버그 수정
+
+* **deploy:** 새 브랜치의 모바일·문서 전용 Preview 빌드도 생략한다 ([#681](https://github.com/Human-Renaissance-Academy/hra/issues/681)) ([2658d35](https://github.com/Human-Renaissance-Academy/hra/commit/2658d354fea022278eb9966ed1bad41c5dc8e989))
+
 ## [0.4.0](https://github.com/Human-Renaissance-Academy/hra/compare/v0.3.0...v0.4.0) (2026-12-21)
 
 
