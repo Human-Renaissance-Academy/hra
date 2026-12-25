@@ -328,15 +328,16 @@ test("J3 승인자 공개 과제를 모바일·웹에서 제출하고 반대편�
     await context.close();
   }
   console.log("J3_FILE_ACCESS", JSON.stringify(observed));
-  expect(observed.studentA![0]).toBe(200);
-  expect(observed.studentA![2]).toBe(200);
-  expect(observed.manager![0]).toBe(200);
-  for (const persona of ["peerA", "studentB", "faculty", "admin", "anon"]) {
-    expect(
-      observed[persona]!.filter((code) => code === 200),
-      persona,
-    ).toEqual([]);
-  }
+  // 열 순서: 학생 제출 경로, 교수 검토 경로, 모바일 v1(익명은 앞의 두 개만).
+  expect(observed).toEqual({
+    studentA: [200, 404, 200],
+    manager: [200, 404, 200],
+    peerA: [404, 404, 404],
+    studentB: [404, 404, 404],
+    faculty: [403, 404, 403],
+    admin: [403, 404, 403],
+    anon: [401, 401],
+  });
   await student.close();
   await manager.close();
 });
@@ -502,6 +503,10 @@ test("J6 모바일 전체 로그아웃은 두 모바일 세션을 회수하며 �
   const second = await mobile("studentA");
   const oldAccess = await second.session.getAccessToken();
   const oldRefresh = (await second.store.read())!.refreshToken;
+  const before = await fetch(`${origin}/api/v1/me`, {
+    headers: { Authorization: `Bearer ${oldAccess}` },
+  });
+  expect(before.status).toBe(200);
   await first.session.logoutAll();
   expect(await first.store.read()).toBeNull();
   const me = await fetch(`${origin}/api/v1/me`, {
@@ -542,7 +547,7 @@ test("J7 같은 브라우저에서 계정을 바꾸면 이전 사용자의 데�
   const aKeys = await page.evaluate(() => Object.keys(sessionStorage));
   expect(aKeys.length).toBeGreaterThan(0);
 
-  // 같은 탭을 유지한 채 쿠키 세션만 끝냅니다. 로그아웃 버튼의 동작은 이 여정의 판정 범위가 아닙니다.
+  // 쿠키를 비워 세션을 끝냅니다
   await context.clearCookies();
   expect(await webUserId(context)).toBeUndefined();
   await signIn(context, "peerA");
@@ -654,8 +659,8 @@ test("J8 웹: 확정 응답이 끊겨도 같은 요청 재확인 후 최종 제�
   await chooseAndSubmit(page, assignmentId);
   const retry = page.getByRole("button", { name: "같은 요청으로 제출 다시 확인" });
   const done = page.getByRole("heading", { name: "제출 완료", exact: true });
-  await expect(retry.or(done)).toBeVisible();
-  if (await retry.isVisible()) await retry.click();
+  await expect(retry).toBeVisible();
+  await retry.click();
   await expect(done).toBeVisible();
   expect(dropped).toBe(1);
   expect(await submissionCount(assignmentId)).toBe(1);

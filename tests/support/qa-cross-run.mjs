@@ -127,10 +127,20 @@ try {
   process.exitCode = code;
 } finally {
   const output = app?.output() ?? "";
-  await stopChild(app);
-  await academicStore?.close();
-  await resourceStore?.close();
-  cluster?.close();
+  // 앞 단계가 실패해도 나머지 저장소와 임시 PostgreSQL은 반드시 정리합니다.
+  for (const close of [
+    () => stopChild(app),
+    () => academicStore?.close(),
+    () => resourceStore?.close(),
+    () => cluster?.close(),
+  ]) {
+    try {
+      await close();
+    } catch {
+      console.error("QA_CROSS_CLOSE_FAILED");
+      process.exitCode = 1;
+    }
+  }
   const blocked = [...new Set(output.match(/QA_G1_NETWORK_BLOCKED:[A-Z_0-9]+/g) ?? [])];
   const leaked = output.includes(academicToken) || output.includes(resourceToken);
   if (blocked.length || leaked || (cluster && existsSync(cluster.root))) {
