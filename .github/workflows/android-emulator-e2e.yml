@@ -78,11 +78,22 @@ jobs:
           ./gradlew assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2 --console=plain
       - name: 에뮬레이터 부팅
         timeout-minutes: 10
+        # runner에서 avdmanager와 emulator의 기본 AVD 위치가 다를 수 있어 같은 경로를 명시합니다.
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/avd
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager" create avd -n hra-qa -k "$SYSTEM_IMAGE" -d pixel_6
           nohup "$ANDROID_SDK_ROOT/emulator/emulator" -avd hra-qa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          adb wait-for-device
-          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+          emulator_pid=$!
+          # 에뮬레이터가 종료되면 끝까지 기다리지 않고 로그를 보여 줍니다.
+          until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              tail -n 80 "$RUNNER_TEMP/emulator.log"
+              exit 1
+            fi
+            sleep 2
+          done
           adb shell input keyevent 82
       - name: UI 여정 검증
         timeout-minutes: 20
