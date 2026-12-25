@@ -4090,7 +4090,7 @@ export interface operations {
                     "application/json": components["schemas"]["UnauthenticatedError"];
                 };
             };
-            /** @description 승인 대기 PENDING 사용자에게 가이드북 조회 권한이 없음 */
+            /** @description 승인 대기 PENDING 사용자에게 수업일지 조회 권한이 없음 */
             403: {
                 headers: {
                     "Cache-Control"?: "private, no-store";
@@ -4184,7 +4184,7 @@ export interface operations {
                     "application/json": components["schemas"]["UnauthenticatedError"];
                 };
             };
-            /** @description 승인 대기 PENDING 사용자에게 가이드북 조회 권한이 없음 */
+            /** @description 승인 대기 PENDING 사용자에게 수업일지 조회 권한이 없음 */
             403: {
                 headers: {
                     "Cache-Control"?: "private, no-store";
