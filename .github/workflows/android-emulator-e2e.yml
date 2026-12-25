@@ -104,9 +104,12 @@ jobs:
         if: always()
         run: adb emu kill || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: failure()
+        # 합성 계정·합성 데이터의 화면과 비밀값을 지운 진단 자료만 올립니다.
+        if: ${{ !cancelled() }}
         with:
-          name: android-emulator-failure
-          path: ${{ runner.temp }}/hra-android-e2e/failure*
+          name: android-emulator-evidence
+          path: |
+            ${{ runner.temp }}/hra-android-e2e/*.png
+            ${{ runner.temp }}/hra-android-e2e/failure*
           if-no-files-found: warn
           retention-days: 7
