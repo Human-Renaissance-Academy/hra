@@ -1,4 +1,4 @@
-# 기본 PR CI와 별도로 공개 브라우저·학사 사용자 여정을 합성 환경에서 검사합니다.
+# 기본 PR CI와 별도로 공개 브라우저·학사 사용자 여정과 QA 매트릭스를 합성 환경에서 검사합니다.
 name: 확장 E2E 회귀
 
 on:
@@ -20,6 +20,14 @@ on:
       - tests/e2e/notice-search-history.spec.ts
       - tests/e2e/home-hero-reduced-motion.spec.ts
       - tests/e2e/faq-accordion.spec.ts
+      # QA 웹 매트릭스·교차 여정의 실행기와 시험 (일반 제품 코드 PR에서는 예약·수동 실행만 적용)
+      - playwright.qa.config.ts
+      - tests/support/qa/**
+      - tests/support/qa-*
+      - tests/e2e/qa-web-*.spec.mts
+      - tests/e2e-cross/**
+      - tests/integration/qa-resource-transport-parity.test.mjs
+      - apps/mobile/e2e/qa-cross*
 
 permissions:
   contents: read
@@ -77,3 +85,93 @@ jobs:
           path: test-results/expanded-public.json
           if-no-files-found: warn
           retention-days: 7
+
+  # 아래 QA job은 공개 산출물 검사가 지원하는 보고서가 없어 artifact를 올리지 않습니다.
+  # trace·스크린샷에는 합성 세션 쿠키가 섞일 수 있으므로 판정 근거는 실행 로그만 사용합니다.
+  qa-web:
+    name: QA 웹 브라우저 매트릭스 (PC · 모바일 에뮬레이션)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: 의존성 설치
+        run: npm ci
+      - name: 격리 PostgreSQL · 한글 글꼴 준비
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql fonts-nanum
+          pg_bin="$(pg_config --bindir)"
+          test -x "$pg_bin/initdb"
+          test -x "$pg_bin/pg_ctl"
+          printf 'HRA_TEST_PG_BIN=%s\n' "$pg_bin" >> "$GITHUB_ENV"
+      - name: 브라우저 설치와 Edge 확인
+        run: |
+          npx playwright install --with-deps chromium firefox webkit
+          microsoft-edge --version
+      - name: production 빌드
+        run: npm run build
+      - name: PC 4종 · 모바일 에뮬레이션 2종 (skip·0건 실패)
+        timeout-minutes: 20
+        run: HRA_QA_EDGE=1 node tests/support/qa-web-run.mjs --reporter=list,./tests/support/qa-strict-reporter.mjs
+
+  qa-cross:
+    name: QA 교차 여정 · Web/Bearer 권한 일치
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/mobile/package-lock.json
+      - name: 웹·모바일 의존성 설치
+        run: |
+          npm ci
+          npm ci --prefix apps/mobile
+      - name: 격리 PostgreSQL 준비
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql
+          pg_bin="$(pg_config --bindir)"
+          test -x "$pg_bin/initdb"
+          test -x "$pg_bin/pg_ctl"
+          printf 'HRA_TEST_PG_BIN=%s\n' "$pg_bin" >> "$GITHUB_ENV"
+      - name: Chromium 설치
+        run: npx playwright install --with-deps chromium
+      - name: 교차 여정 타입 검사
+        run: npx tsc --noEmit -p tests/e2e-cross
+      - name: production 빌드
+        run: npm run build
+      - name: 합성 계정·권한 격리 환경 점검
+        timeout-minutes: 5
+        run: node tests/support/qa/run.mjs --check
+      - name: Web 쿠키·모바일 Bearer 공동 자료 권한 일치 (skip 실패)
+        timeout-minutes: 5
+        run: |
+          node --test --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$RUNNER_TEMP/parity.tap" \
+            tests/integration/qa-resource-transport-parity.test.mjs
+          grep -qx '# skipped 0' "$RUNNER_TEMP/parity.tap"
+          grep -qx '# todo 0' "$RUNNER_TEMP/parity.tap"
+      - name: 교차 플랫폼 브라우저 여정 (skip·0건 실패)
+        timeout-minutes: 8
+        run: >-
+          node tests/support/qa-cross-run.mjs -- npx --no-install playwright test
+          -c tests/e2e-cross/playwright.config.ts --forbid-only
+          --reporter=list,./tests/support/qa-strict-reporter.mjs
+      - name: 모바일 클라이언트 계정 전환 (skip·0건 실패)
+        timeout-minutes: 5
+        run: |
+          node tests/support/qa-cross-run.mjs -- sh -c "cd apps/mobile && npx --no-install jest -c e2e/qa-cross.jest.config.cjs --runInBand --ci --json --outputFile=$RUNNER_TEMP/cross-jest.json"
+          node -e 'const r = require(process.argv[1]); process.exit(r.success && r.numTotalTests > 0 && !r.numPendingTests && !r.numTodoTests ? 0 : 1)' "$RUNNER_TEMP/cross-jest.json"
