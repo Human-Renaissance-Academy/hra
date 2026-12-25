@@ -10,6 +10,7 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { createAcademicPrivateStore } from "./academic-private-store.mjs";
 import {
   childProcess,
@@ -58,6 +59,8 @@ try {
     ACADEMIC_SUBMISSION_BLOB_HOST: academicBlobHost,
     ACADEMIC_SUBMISSION_READ_WRITE_TOKEN: academicToken,
   };
+  const crossPreload = pathToFileURL(join(repository, "tests/support/qa-cross-preload.mjs"));
+  crossPreload.searchParams.set("store", resourceStore.origin);
   const preload = (path) => `--import=${JSON.stringify(join(repository, path))}`;
   app = childProcess(
     process.execPath,
@@ -97,8 +100,7 @@ try {
         ACADEMIC_UPLOAD_CLEANUP_DELETE_ENABLED: "false",
         VERCEL_BLOB_CALLBACK_URL: origin,
         VERCEL_BLOB_RETRIES: "0",
-        HRA_CROSS_STORE_ORIGIN: resourceStore.origin,
-        NODE_OPTIONS: `${preload("tests/support/qa/preload.mjs")} ${preload("tests/support/qa-cross-preload.mjs")}`,
+        NODE_OPTIONS: `${preload("tests/support/qa/preload.mjs")} --import=${JSON.stringify(crossPreload.href)}`,
       },
     },
   );

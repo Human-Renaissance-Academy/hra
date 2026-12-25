@@ -5,7 +5,8 @@
  */
 import { Agent, Dispatcher, getGlobalDispatcher, setGlobalDispatcher } from "undici";
 
-const store = process.env.HRA_CROSS_STORE_ORIGIN;
+// 저장소 주소는 실행기가 이 모듈의 import URL에 붙여 넘깁니다(환경변수 계약을 늘리지 않습니다).
+const store = new URL(import.meta.url).searchParams.get("store");
 const host = process.env.RESOURCE_PRIVATE_BLOB_HOST;
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(store ?? "") || !host?.startsWith("qaresource.")) {
   throw new Error("QA_CROSS_SCOPE");
