@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { classifyWebCiPaths, resolveCiScope } from "../detect-ci-scope.mjs";
+import { classifyWebCiPaths, resolveCiScope, WEB_RUNTIME_DOCS } from "../detect-ci-scope.mjs";
 
 const shaA = "a".repeat(40);
 const shaB = "b".repeat(40);
@@ -39,6 +39,12 @@ test("생성 환경변수 계약과 비문서 데이터 파일은 전체 CI를 �
   assert.equal(pr(["docs/developer/site-route-audit-results.json"]).web, true);
   assert.equal(pr(["docs/scripts/unsafe.mjs"]).web, true);
   assert.equal(pr(["docs/developer/site-route-audit.md"]).web, false);
+});
+
+test("관리자 문서 화면이 읽는 문서는 웹 변경으로 본다", () => {
+  assert.equal(WEB_RUNTIME_DOCS.length, 4);
+  for (const path of WEB_RUNTIME_DOCS) assert.equal(pr([path]).web, true, path);
+  assert.equal(pr(["docs/DEPLOYMENT.png", "docs/developer/seo-indexing-policy.md"]).web, false);
 });
 
 test("Web/공용 API 계약/설정/보안/웹 워크플로 변경은 전체 CI를 계속 실행한다", () => {
