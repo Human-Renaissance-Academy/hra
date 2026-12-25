@@ -429,7 +429,7 @@ export const environmentInventory = {
       "Vercel 배포 대상 커밋 SHA(40자리 hex)",
       false,
       "Vercel에서 제공하는 경우만",
-      "ignoreCommand에서 모바일 전용 변경 여부 비교용(누락·비정상 시 빌드 진행)",
+      "ignoreCommand에서 모바일·문서 전용 변경 여부 비교용(누락·비정상 시 빌드 진행)",
     ),
     variable(
       "VERCEL_GIT_PREVIOUS_SHA",
@@ -437,7 +437,7 @@ export const environmentInventory = {
       "직전 Vercel 배포 커밋 SHA(40자리 hex)",
       false,
       "Vercel에서 제공하는 경우만",
-      "ignoreCommand에서 모바일 전용 변경 여부 비교용(누락·비정상 시 빌드 진행)",
+      "ignoreCommand에서 모바일·문서 전용 변경 여부 비교용. 새 브랜치 첫 배포에는 비어 있어 Preview는 main과의 공통 조상으로 비교하고, Production은 빌드 진행. 조회 실패·비정상 값도 빌드 진행",
     ),
     variable(
       "VERCEL_PROJECT_PRODUCTION_URL",
