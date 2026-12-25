@@ -126,6 +126,8 @@ nav:
       - 전환 로드맵: PLATFORM-ROADMAP.md
       - 공용 API v1 계약: developer/api-v1.md
       - 모바일 앱 개발: developer/mobile-app.md
+      - Android 데이터 흐름·Data safety 준비: developer/android-data-flow-draft.md
+      - Android 실기기 검증 기록표: developer/android-device-test-matrix.md
       - 모바일 인증 HTTP 경계: developer/mobile-auth-routes.md
       - 모바일 요청 주체 어댑터: developer/mobile-principal-adapter.md
       - 모바일 세션 DB 검토: developer/mobile-session-migration.md
