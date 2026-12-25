@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-const appId = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,}$/;
+// 2026-11-21 소유자가 승인한 영구 식별자입니다(app.config.ts 기본값과 동일).
+// 형식만 맞는 다른 값(com.example.* 등)이 GitHub·Expo 양쪽에 똑같이 설정돼도 빌드를 막습니다.
+export const APPROVED_APPLICATION_ID = "com.hra.mobile";
 
 export function validateEasConfig(config) {
   const errors = [];
@@ -82,10 +84,10 @@ export function validateEasBuild({ config, profile, platform, variables }) {
 
   if (platform === "android") {
     const identifier = variables.HRA_ANDROID_APPLICATION_ID || "";
-    if (!appId.test(identifier)) errors.push("EAS_ANDROID_PACKAGE_NOT_APPROVED");
+    if (identifier !== APPROVED_APPLICATION_ID) errors.push("EAS_ANDROID_PACKAGE_NOT_APPROVED");
   } else {
     const identifier = variables.HRA_IOS_BUNDLE_IDENTIFIER || "";
-    if (!appId.test(identifier)) errors.push("EAS_IOS_BUNDLE_NOT_APPROVED");
+    if (identifier !== APPROVED_APPLICATION_ID) errors.push("EAS_IOS_BUNDLE_NOT_APPROVED");
   }
 
   if (profile === "production" && variables.HRA_MOBILE_PRODUCTION_RELEASE_ENABLED !== "true")

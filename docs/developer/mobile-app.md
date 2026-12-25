@@ -278,7 +278,7 @@ React Native와 Expo의 기본 fetch 런타임 및 `File.upload`는 네이티브
 3. **운영 HTTPS API 기본 주소 준비**:
    - 프로덕션 배포 시 `EXPO_PUBLIC_API_BASE_URL`에 주입할 유효한 보안 도메인을 설정해야 합니다.
 4. **버전 코드 (versionCode) 및 릴리스 서명 정책**:
-   - 현재 `android.versionCode = 1`입니다. Google Play 업로드 시마다 버전 코드를 단조 증가시켜야 하므로 수동 관리할지 또는 EAS 원격 버전 자동 증가를 사용할지 결정해야 합니다.
+   - Play 업로드 번호는 EAS 원격 버전 자동 증가(`appVersionSource=remote`, `autoIncrement=true`)로 관리합니다. `app.config.ts`의 `android.versionCode = 1`은 로컬·CI APK용 값입니다([EAS 빌드 절차](mobile-eas-release.md)).
    - 프로덕션 릴리스 서명 키(Keystore)의 생성, 안전한 보관 장소, 배포 파이프라인 비밀 관리가 필요합니다.
 5. **개인정보 처리방침 (Privacy Policy) URL 등록**:
    - Google Play 스토어 등록 및 앱 내 표시를 위한 개인정보 처리방침 웹 페이지 주소가 필요합니다 (`src/features/profile/config.ts`의 `privacyPolicyUrl` 기본값은 현재 빈 문자열입니다).

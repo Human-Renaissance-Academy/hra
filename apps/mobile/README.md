@@ -139,7 +139,7 @@ Android·iOS EAS 빌드 프로필, 수동 실행 보호 조건과 아직 완료�
 
 1. **공통 앱 식별자 `com.hra.mobile` 확정(2026-11-21)**: Play Console에서 사용 가능함을 확인했습니다. 최초 등록 전 사용 가능 여부를 다시 확인하고, 향후 iOS 등록 시에는 Apple 측 사용 가능 여부를 확인합니다.
 2. 정식 아이콘/브랜딩과 운영 HTTPS API URL, 서명키 보관/릴리스 배포 정책이 필요합니다.
-3. 현재 수동 `android.versionCode = 1`; 매 Play 업로드마다 반드시 단조 증가시킵니다. 첫 배포 전 수동 관리 또는 EAS remote version 자동 증가 중 하나를 정해야 하며 이 작업은 EAS 계정/키를 만들지 않습니다.
+3. Play 업로드 번호는 EAS remote version 자동 증가로 관리합니다. 로컬 `android.versionCode = 1`은 업로드 번호가 아닙니다. 내려받은 AAB는 [업로드 전 검사](../../docs/developer/mobile-eas-release.md#내려받은-aab-사전-검사)를 거칩니다.
 4. Linux에서 iOS 네이티브 컴파일, 실기기/에뮬레이터 실행, Play 제출, 화면 시각 QA는 검증하지 못했습니다. 공통 코드와 iOS 설정을 유지했지만 compile-ready를 실제 iOS 빌드 통과로 주장하지 않습니다.
 5. AGP/Gradle의 레거시 API 폐기 경고는 SDK 전이 플러그인에서 발생합니다. 검사나 테스트를 끄지 않았으며 Gradle 10 업그레이드는 별도 SDK 지원 확인이 필요합니다.
 6. 소셜 로그인은 MVP 제외입니다. 비공개 PDF 흐름과 기능 화면은 구현되어 있으나 실기기 검증과 독립 보안 리뷰는 출시 전 별도 필수 게이트입니다.

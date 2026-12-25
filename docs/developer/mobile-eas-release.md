@@ -13,6 +13,7 @@
 - `.github/workflows/mobile-eas-build.yml`: `main`에서만 수동 호출하며 플랫폼·프로필을 입력받습니다. 기존 모바일 CI 안에서 별도 계약 테스트가 실행됩니다. 자동 PR 빌드나 자동 스토어 제출은 하지 않습니다.
 - 표시 버전은 `apps/mobile/package.json`에서 읽고 루트 release-please가 웹·모바일 package·lockfile·manifest와 함께 갱신합니다. 통합 `CHANGELOG.md`를 검토한 후 해당 Android 바이너리에 포함된 변경을 Play용 한국어 릴리스 노트로 요약합니다.
 - 원격 `appVersionSource=remote`, 운영 빌드 `autoIncrement=true`, `requireCommit=true`. 처음 원격 버전 동기화를 검증해야 하며 기존 출시 버전이 있다면 EAS CLI의 `build:version:set`으로 먼저 맞춥니다. 앱 버전을 임의로 초기화하지 않습니다.
+- `app.config.ts`의 `android.versionCode: 1`은 로컬·CI APK용 값입니다. `appVersionSource=remote`인 EAS 빌드의 업로드 번호는 원격 값이 정본이므로 이 파일의 값을 손으로 올리지 않습니다. Play에 올린 번호는 재사용할 수 없습니다.
 
 ## 2. 실제 계정 작업 전에 확정해야 할 정보
 
@@ -48,6 +49,20 @@ node --test scripts/tests/check-eas-config.test.mjs
 ```
 
 실제 빌드는 위 GitHub 수동 워크플로를 사용합니다. 로컬 `--release` 검사는 로컬 값의 형식만 검사하므로 Expo 원격 환경과의 일치를 증명하지 않습니다. 이 검사만 통과한 뒤 로컬에서 `eas build`를 직접 실행하지 않습니다. 별도 로컬 운영 절차가 필요한 경우에도 위 워크플로와 동일하게 승인된 기대값을 보존하고 API 주소·플랫폼 식별자를 제거한 프로세스에서 `eas env:exec <profile>` 및 `--remote` 일치 검사를 먼저 통과해야 합니다. 실제 계정·서명·출시 승인은 이 검사와 별개입니다.
+
+### 내려받은 AAB 사전 검사
+
+EAS가 만든 `.aab`를 내려받아 Play에 올리기 **전**에 검사합니다. 계정·서명키·Android SDK가 필요 없고 파일을 수정하지 않습니다.
+
+```sh
+cd apps/mobile
+node scripts/verify-aab.mjs <파일.aab> --api-origin <승인한 운영 HTTPS origin> \
+  --previous-version-code <Play에 마지막으로 올린 versionCode> --min-target-sdk <제출 시점 Play 요구값>
+```
+
+- `--api-origin`은 경로·끝 `/` 없는 origin입니다. 첫 업로드라면 `--previous-version-code`를 생략합니다. `--min-target-sdk` 기본값은 36입니다.
+- 확인: bundle 구조, 패키지 ID `com.hra.mobile`, versionCode 증가, targetSdk, debuggable/testOnly, 평문 차단, 권한(`INTERNET`·`VIBRATE`와 앱 자체 서명 권한만), JS 번들의 API origin, 서명 파일 존재와 공개 debug 인증서 아님.
+- 확인하지 **않음**: 서명 무결성(`jarsigner -verify <파일.aab>`로 별도 확인), 업로드 키와 Play App Signing 일치, 실기기 설치·업데이트. 통과는 출시 승인이 아닙니다.
 
 ## 4. 반드시 남아야 할 완료 증거
 
