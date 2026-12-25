@@ -24,6 +24,13 @@ on:
       - playwright.qa.config.ts
       - tests/support/qa/**
       - tests/support/qa-*
+      # QA 실행기가 import하는 공용 지원 파일
+      - tests/support/academic-*
+      - tests/support/mobile-bearer-runtime.mjs
+      - tests/support/neon-psql-*
+      - tests/support/practice-*
+      - tests/support/resource-qa-*
+      - tests/support/site-route-fixture.mjs
       - tests/e2e/qa-web-*.spec.mts
       - tests/e2e-cross/**
       - tests/integration/qa-resource-transport-parity.test.mjs
@@ -162,6 +169,12 @@ jobs:
           node --test --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$RUNNER_TEMP/parity.tap" \
             tests/integration/qa-resource-transport-parity.test.mjs
+          # describe.skip·시험 0건은 "tests 0, skipped 0"이 되므로 실행 수와 지시문을 함께 확인합니다.
+          grep -Eqx '# tests [1-9][0-9]*' "$RUNNER_TEMP/parity.tap"
+          if grep -Eq '# (SKIP|TODO)' "$RUNNER_TEMP/parity.tap"; then
+            echo "skip·todo 사례가 있습니다." >&2
+            exit 1
+          fi
           grep -qx '# skipped 0' "$RUNNER_TEMP/parity.tap"
           grep -qx '# todo 0' "$RUNNER_TEMP/parity.tap"
       - name: 교차 플랫폼 브라우저 여정 (skip·0건 실패)

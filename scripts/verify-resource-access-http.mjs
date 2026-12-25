@@ -313,9 +313,10 @@ async function run() {
       await resource(`${role} ${key}`, key, sessions[role], expected);
     }
   }
-  // 자료 조회 예약(resource-read-*, #444)은 남는 것이 정상이므로 로그인 범위만 확인합니다.
+  // 자료 조회 예약(resource-read-*, #444)은 남는 것이 정상이므로 그 범위만 제외합니다.
   check(
-    cluster.sql("SELECT count(*) FROM rate_limit_events WHERE scope LIKE 'login-%'") === "0",
+    cluster.sql("SELECT count(*) FROM rate_limit_events WHERE scope NOT LIKE 'resource-read-%'") ===
+      "0",
     "성공 로그인 예약 DELETE 미반영",
   );
   checks++;

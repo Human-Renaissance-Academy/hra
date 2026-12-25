@@ -1,9 +1,13 @@
 /** 확장 검증이 운영 권한·자격 증명을 받거나 기존 필수 CI를 대체하지 않는지 확인한다. */
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "js-yaml";
 
+const fixturePath = "/usr/bin:/bin";
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const source = read(".github/workflows/expanded-e2e.yml");
 const workflow = load(source);
@@ -111,4 +115,33 @@ test("strict reporter는 skip·0건을 실패로 바꾼다", async () => {
   assert.equal(run(["expected"]), "passed");
   assert.equal(run(["expected", "skipped"]), "failed");
   assert.equal(run([]), "failed");
+});
+
+test("권한 일치 검사의 TAP 게이트는 describe.skip·0건·skip·todo를 실패 처리한다", () => {
+  const step = workflow.jobs["qa-cross"].steps.find((item) => item.run?.includes("parity.tap"));
+  // node 실행 뒤의 판정 부분만 합성 TAP에 그대로 실행합니다.
+  const gate = step.run.slice(step.run.indexOf("qa-resource-transport-parity.test.mjs"));
+  const script = gate.slice(gate.indexOf("\n") + 1);
+  const directory = mkdtempSync(join(tmpdir(), "parity-gate-"));
+  const status = (lines) => {
+    writeFileSync(join(directory, "parity.tap"), `${lines.join("\n")}\n`);
+    return spawnSync("bash", ["-e", "-c", script], {
+      env: { PATH: fixturePath, RUNNER_TEMP: directory },
+    }).status;
+  };
+  const summary = (tests, skipped = 0, todo = 0) => [
+    `# tests ${tests}`,
+    `# skipped ${skipped}`,
+    `# todo ${todo}`,
+  ];
+  try {
+    assert.equal(status(["ok 1 - 사례", ...summary(11)]), 0);
+    assert.notEqual(status(["ok 1 - 묶음 # SKIP", ...summary(0)]), 0);
+    assert.notEqual(status(summary(0)), 0);
+    assert.notEqual(status(["ok 1 - 묶음 # SKIP", ...summary(3)]), 0);
+    assert.notEqual(status(["ok 1 - 사례 # TODO", ...summary(3, 0, 1)]), 0);
+    assert.notEqual(status(summary(3, 1)), 0);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

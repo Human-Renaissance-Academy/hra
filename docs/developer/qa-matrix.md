@@ -69,14 +69,10 @@ PC는 Chromium·Firefox·WebKit·Edge, 모바일은 Chromium·WebKit 에뮬레�
 
 | 기능 | 역할 | 플랫폼 | 수준 | 상태 | 근거 | 비고 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 로그인 거부·승인 대기 차단 | PENDING 등 | Android | emulator | VERIFIED | CI-PR | #697 필수 CI [51833108629](https://github.com/Human-Renaissance-Academy/hra/actions/runs/51833108629), 모바일 서버 실통합 [51833108696](https://github.com/Human-Renaissance-Academy/hra/actions/runs/51833108696) | `67c0af2` |
-| CI-ANDROID | debug 빌드 |
-| 홈·일정·자료실·내 정보, 세션 복원 | MEMBER | Android | emulator | VERIFIED | CI-PR | #697 필수 CI [51833108629](https://github.com/Human-Renaissance-Academy/hra/actions/runs/51833108629), 모바일 서버 실통합 [51833108696](https://github.com/Human-Renaissance-Academy/hra/actions/runs/51833108696) | `67c0af2` |
-| CI-ANDROID | |
-| PDF 제출·보호 파일 다시 받기 | MEMBER | Android | emulator | PARTIAL | CI-PR | #697 필수 CI [51833108629](https://github.com/Human-Renaissance-Academy/hra/actions/runs/51833108629), 모바일 서버 실통합 [51833108696](https://github.com/Human-Renaissance-Academy/hra/actions/runs/51833108696) | `67c0af2` |
-| CI-ANDROID | 뷰어·공유 시트 내용 미확인, 업로드는 합성 저장소 |
-| 계정 전환 뒤 캐시 삭제 | MEMBER | Android | emulator | VERIFIED | CI-PR | #697 필수 CI [51833108629](https://github.com/Human-Renaissance-Academy/hra/actions/runs/51833108629), 모바일 서버 실통합 [51833108696](https://github.com/Human-Renaissance-Academy/hra/actions/runs/51833108696) | `67c0af2` |
-| CI-ANDROID | |
+| 로그인 거부·승인 대기 차단 | PENDING 등 | Android | emulator | VERIFIED | CI-ANDROID | debug 빌드 |
+| 홈·일정·자료실·내 정보, 세션 복원 | MEMBER | Android | emulator | VERIFIED | CI-ANDROID |  |
+| PDF 제출·보호 파일 다시 받기 | MEMBER | Android | emulator | PARTIAL | CI-ANDROID | 뷰어·공유 시트 내용 미확인, 업로드는 합성 저장소 |
+| 계정 전환 뒤 캐시 삭제 | MEMBER | Android | emulator | VERIFIED | CI-ANDROID |  |
 | 수업일지·HWP 열기, 공지 검색, 429, 업로드 재개, 글자 확대·TalkBack, 업데이트·재설치 | MEMBER | Android | emulator | MISSING | - | 자동화 없음 |
 | release 서명 빌드·실기기 | 전체 | Android | device | BLOCKED | - | 기기·서명키 없음([실기기 절차](android-device-test-matrix.md)) |
 | 시뮬레이터·실기기 | 전체 | iOS | device | BLOCKED | - | Mac·계정 없음. JS 번들 export만 CI 통과([점검표](ios-compatibility-qa.md)) |
