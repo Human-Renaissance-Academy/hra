@@ -10,7 +10,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod/v4";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { MarkdownViewer } from "@/components/markdown/markdown-viewer";
 import {
   getPublishedNoticeById,
@@ -97,9 +97,10 @@ export default async function NoticeDetailPage({ params }: NoticePageProps) {
         <CardHeader className="border-b border-[#D9D9D9] py-6 sm:py-8">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-1 h-8 bg-[#2563EB] rounded-full shrink-0" />
-            <CardTitle className="text-xl sm:text-2xl md:text-3xl font-semibold text-[#1a1a1a]">
+            {/* 상세 화면의 유일한 제목이므로 보조기술이 찾을 수 있게 h1로 표시합니다. */}
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-semibold text-[#1a1a1a]">
               {notice.title}
-            </CardTitle>
+            </h1>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs text-[#666666] md:text-sm">
             <span>작성자 : 관리자</span>
