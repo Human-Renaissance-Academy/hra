@@ -4,10 +4,11 @@
  * DB와 저장소는 mock이며 실제 비공개 저장소에 접속하지 않습니다.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ResourceReadRateLimitError } from "@/features/resources/read-limit";
 
 const state = vi.hoisted(() => ({
   session: null as null | { user: { id: string; role: string } },
-  verified: "ok" as "ok" | "unauthenticated" | "forbidden",
+  reserve: vi.fn(),
   page: vi.fn(),
   item: vi.fn(),
   history: vi.fn(),
@@ -20,12 +21,17 @@ vi.mock("@/lib/api-v1-principal", () => ({
   freshMobilePrincipalIdentity: async () => undefined,
   withApiV1Principal: (_: Request, handler: () => Promise<Response>) => handler(),
 }));
-vi.mock("@/features/resources/reader", () => ({
-  verifySharedResourceReader: async () => ({ kind: state.verified }),
+// 실제 reader를 거쳐 요청 한 번이 조회 예산을 정확히 한 번 쓰는지 확인합니다.
+vi.mock("@/features/users/me/service", () => ({
+  getCurrentProfile: async (principal: { userId: string; role: string }) => ({
+    id: principal.userId,
+    role: principal.role,
+    cohortId: null,
+  }),
 }));
 vi.mock("@/features/resources/read-limit", async (original) => ({
   ...(await original<typeof import("@/features/resources/read-limit")>()),
-  enforceResourceReadLimit: async () => {},
+  enforceResourceReadLimit: state.reserve,
 }));
 vi.mock("@/features/class-logs/documents/read-repository", () => ({
   findClassLogDocumentPage: state.page,
@@ -54,16 +60,16 @@ const summary = {
 };
 const base = "http://localhost/api/v1/resources/class-logs";
 const params = { params: Promise.resolve({ id }) };
-const calls = () => [
-  listGet(new Request(base)),
-  detailGet(new Request(`${base}/${id}`), params),
-  fileGet(new Request(`${base}/files/${id}`), params),
+const requests = [
+  () => listGet(new Request(base)),
+  () => detailGet(new Request(`${base}/${id}`), params),
+  () => fileGet(new Request(`${base}/files/${id}`), params),
 ];
+const calls = () => requests.map((request) => request());
 
 beforeEach(() => {
   vi.stubEnv("CLASS_LOG_DOCUMENTS_ENABLED", "true");
   state.session = { user: { id, role: "MEMBER" } };
-  state.verified = "ok";
   state.page.mockResolvedValue({
     items: [summary],
     totalCount: 1,
@@ -84,12 +90,29 @@ afterEach(() => {
 });
 
 describe("수업일지 문서 API v1", () => {
+  it("목록·상세·파일 요청은 조회 예산을 한 번씩만 쓴다", async () => {
+    for (const call of [0, 1, 2]) {
+      state.reserve.mockClear();
+      expect((await requests[call]()).status).toBe(200);
+      expect(state.reserve).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("예산 초과는 429와 Retry-After로 응답한다", async () => {
+    state.reserve.mockRejectedValue(new ResourceReadRateLimitError(30));
+    for (const response of await Promise.all(calls())) {
+      expect(response.status).toBe(429);
+      expect(response.headers.get("retry-after")).toBe("30");
+    }
+    expect(state.page).not.toHaveBeenCalled();
+    state.reserve.mockReset();
+  });
+
   it.each([
-    ["무인증", null, "ok", 401],
-    ["승인 대기", { user: { id, role: "PENDING" } }, "forbidden", 403],
-  ] as const)("%s 요청은 문서 조회 없이 거부한다", async (_, session, verified, status) => {
+    ["무인증", null, 401],
+    ["승인 대기", { user: { id, role: "PENDING" } }, 403],
+  ] as const)("%s 요청은 문서 조회 없이 거부한다", async (_, session, status) => {
     state.session = session;
-    state.verified = verified;
     for (const response of await Promise.all(calls())) expect(response.status).toBe(status);
     expect(state.page).not.toHaveBeenCalled();
     expect(state.download).not.toHaveBeenCalled();

@@ -4448,7 +4448,7 @@
             }
           },
           "403": {
-            "description": "승인 대기 PENDING 사용자에게 가이드북 조회 권한이 없음",
+            "description": "승인 대기 PENDING 사용자에게 수업일지 조회 권한이 없음",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -4655,7 +4655,7 @@
             }
           },
           "403": {
-            "description": "승인 대기 PENDING 사용자에게 가이드북 조회 권한이 없음",
+            "description": "승인 대기 PENDING 사용자에게 수업일지 조회 권한이 없음",
             "headers": {
               "Cache-Control": {
                 "schema": {

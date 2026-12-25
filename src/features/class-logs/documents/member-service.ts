@@ -10,7 +10,6 @@ import {
   RESOURCE_FILE_SECURITY_HEADERS,
   ResourceFileError,
 } from "@/features/resources/file-download/service";
-import { enforceResourceReadLimit } from "@/features/resources/read-limit";
 import { verifySharedResourceReader } from "@/features/resources/reader";
 import type { MePrincipal } from "@/features/users/me/service";
 import { openClassLogDocumentObject } from "./read-object";
@@ -22,12 +21,11 @@ import {
 } from "./read-repository";
 import { protectedClassLogDocumentStream } from "./read-stream";
 
-/** 현재 계정·역할 → 조회 예산 → 기능 플래그 순서로 확인합니다. */
+/** 현재 계정·역할 확인(조회 예산 1건 예약 포함) → 기능 플래그 순서로 확인합니다. */
 async function requireReader(principal: MePrincipal): Promise<void> {
   const verified = await verifySharedResourceReader(principal);
   if (verified.kind === "unauthenticated") throw new ResourceFileError("UNAUTHENTICATED");
   if (verified.kind === "forbidden") throw new ResourceFileError("FORBIDDEN");
-  await enforceResourceReadLimit(principal.userId);
   if (process.env.CLASS_LOG_DOCUMENTS_ENABLED !== "true") throw new ResourceFileError("NOT_FOUND");
 }
 

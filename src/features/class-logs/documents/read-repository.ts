@@ -163,9 +163,13 @@ export async function findClassLogDocumentPage(input: {
     db.execute<{ total: number }>(sql`
       SELECT count(*)::int AS total FROM (${documentListSelect} ${filter}) AS documents
     `),
+    // 웹과 같이 기수 번호가 큰 순서입니다("20기"가 "9기"보다 앞).
     db.execute<{ id: string; name: string }>(sql`
-      SELECT DISTINCT "cohortId" AS id, "cohortName" AS name
-      FROM (${documentListSelect}) AS documents ORDER BY name DESC
+      SELECT id, name FROM (
+        SELECT DISTINCT "cohortId" AS id, "cohortName" AS name
+        FROM (${documentListSelect}) AS documents
+      ) AS options
+      ORDER BY NULLIF(regexp_replace(name, '[^0-9]', '', 'g'), '')::numeric DESC NULLS LAST, name
     `),
   ]);
   return { items: items.rows, totalCount: total.rows[0]?.total ?? 0, cohorts: cohortRows.rows };
