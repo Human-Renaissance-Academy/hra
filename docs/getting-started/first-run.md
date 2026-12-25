@@ -18,7 +18,7 @@ DATABASE_URL=postgresql://ci:ci@127.0.0.1:1/isolated \
   NEXT_PUBLIC_APP_URL=http://127.0.0.1:3000 npm run dev -- --hostname 127.0.0.1
 ```
 
-터미널에 표시된 로컬 주소로 접속해 `/about`의 ‘HRA 소개’를 확인합니다. `src/app/(public)/about/page.tsx`에서 문구 한 줄을 바꿔 저장하고 브라우저에서 달라진 부분을 찾습니다. 홈과 자료실 등 DB 의존 동작에는 아래의 격리 개발 설정이 필요합니다. 합성 데이터를 사용한 전체 실습 환경은 [#660](https://github.com/Human-Renaissance-Academy/hra/issues/660)에서 준비합니다.
+터미널에 표시된 로컬 주소로 접속해 `/about`의 ‘HRA 소개’를 확인합니다. `src/app/(public)/about/page.tsx`에서 문구 한 줄을 바꿔 저장하고 브라우저에서 달라진 부분을 찾습니다. 홈·로그인·자료실처럼 DB가 필요한 동작은 [합성 데이터 실습 환경](practice-environment.md)에서 담당자의 키 없이 확인할 수 있습니다.
 
 ## 1. 개발 서버 시작하기
 

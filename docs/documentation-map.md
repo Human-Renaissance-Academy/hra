@@ -27,6 +27,7 @@ PR #301의 [문서별 검토 기록](developer/document-review-ledger.md)은 원
 | [사전 준비](getting-started/prerequisites.md) | 어떤 프로그램과 접근 권한이 필요한가? |
 | [코드 받아오기와 설정](getting-started/clone-and-setup.md) | 내 PC에 프로젝트를 준비하려면? |
 | [첫 실행](getting-started/first-run.md) | 실행 성공을 어떻게 확인하고 오류는 어디서 볼까? |
+| [합성 데이터 실습 환경](getting-started/practice-environment.md) | 운영 자료 없이 로그인과 접근 제한을 재현하려면? |
 | [화면부터 DB까지 따라가기](getting-started/project-tour.md) | 클릭한 뒤 코드의 어느 부분이 일을 처리할까? |
 | [용어집](getting-started/glossary.md) | PR, API, FK, 세션 같은 용어는 무슨 뜻인가? |
 | [현재 폴더와 기능 안내](GUIDE.md) | 고치려는 기능의 파일은 어디에 있을까? |
