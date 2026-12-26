@@ -40,10 +40,13 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
   requestHeaders.delete("Content-Security-Policy-Report-Only");
 
   // 요청별 closure를 사용하므로 동시 요청의 nonce가 서로 섞이지 않는다.
+  // auth 설정이 요청별 함수라서 auth(next) 는 래퍼를 담은 Promise 이며 먼저 await 해야 한다.
   const next: NextMiddleware = () => NextResponse.next({ request: { headers: requestHeaders } });
   try {
     const response = requiresAuthentication(request.nextUrl.pathname)
-      ? await auth(next)(request, event)
+      ? await (
+          await auth(next)
+        )(request, event)
       : await next(request, event);
     if (!response) throw new Error("CSP_PROXY_RESPONSE_MISSING");
     // 기존 Auth.js 응답의 redirect·쿠키를 보존하고 CSP만 보강한다.

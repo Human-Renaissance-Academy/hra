@@ -19,6 +19,8 @@
  */
 
 import NextAuth from "next-auth";
+import { cookies, headers } from "next/headers";
+import type { NextRequest } from "next/server";
 import { canManageAcademics } from "@/lib/academic-access";
 import type { Provider } from "next-auth/providers";
 import { compare } from "bcryptjs";
@@ -34,6 +36,14 @@ import {
   pickJwtLookupCriteria,
   resolveJwtSession,
 } from "@/lib/auth-session";
+import {
+  SIGNED_OUT_COOKIE,
+  SIGNED_OUT_MAX_AGE_SECONDS,
+  appendSignedOut,
+  isSignedOut,
+  signedOutKey,
+  signedOutSetCookie,
+} from "@/lib/auth-signed-out";
 import { createDrizzleSignInIO, handleOAuthSignIn } from "@/lib/auth-signin";
 import { findCredentialUser } from "@/lib/auth-credentials";
 import { releaseSuccessfulLogin, reserveLoginAttempt } from "@/lib/rate-limit";
@@ -176,6 +186,9 @@ export const enabledProviders = {
  */
 const signInIO = createDrizzleSignInIO(db);
 
+/** 로그아웃 요청별로 응답에 덧붙일 표식 Set-Cookie 입니다. */
+const signedOutHeaders = new WeakMap<Request, string>();
+
 /**
  * ========================================
  * NextAuth 인증 시스템 설정
@@ -186,8 +199,12 @@ const signInIO = createDrizzleSignInIO(db);
  * 2. pages.signIn: 로그인 페이지 경로
  * 3. providers: 환경변수에 따라 동적으로 구성된 로그인 방식
  * 4. callbacks: 로그인 과정 중 특정 시점에 실행되는 함수들
+ *
+ * 설정을 요청별 함수로 넘기는 이유: proxy 에서는 next/headers 의 cookies() 를 쓸 수 없어
+ *   jwt 콜백이 로그아웃 표식을 읽으려면 요청 객체가 필요합니다. 서버 컴포넌트·서버 액션의
+ *   auth() 는 요청 객체 없이 호출되므로 cookies() 를 읽습니다.
  */
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const nextAuth = NextAuth((request) => ({
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",
@@ -195,6 +212,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     error: "/login",
   },
   providers,
+  events: {
+    /**
+     * 로그아웃한 세션을 이 브라우저에 표시합니다. 표시된 세션의 토큰은 jwt 콜백이
+     * 거절합니다 (src/lib/auth-signed-out.ts).
+     */
+    async signOut(message) {
+      const key = "token" in message && message.token ? signedOutKey(message.token) : null;
+      if (!key) return;
+      const jar = request ? request.cookies : await cookies();
+      const value = appendSignedOut(jar.get(SIGNED_OUT_COOKIE)?.value, key);
+      if (request) {
+        // 인증 route: handlers.POST 가 응답 헤더에 직접 덧붙입니다.
+        signedOutHeaders.set(
+          request,
+          signedOutSetCookie(value, request.nextUrl.protocol === "https:"),
+        );
+        return;
+      }
+      // 서버 액션의 signOut(): 세션 쿠키 삭제도 cookies() 로 하므로 같은 저장소에 기록합니다.
+      (await cookies()).set(SIGNED_OUT_COOKIE, value, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: (await headers()).get("x-forwarded-proto") === "https",
+        path: "/",
+        maxAge: SIGNED_OUT_MAX_AGE_SECONDS,
+      });
+    },
+  },
   callbacks: {
     /**
      * signIn 콜백: OAuth 로그인 처리 및 신규 계정 생성.
@@ -234,6 +279,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
      *   전송하지 않는다. Neon serverless 커넥션 오버헤드는 남지만 payload·역직렬화 비용을 줄인다.
      */
     async jwt({ token, user, account }) {
+      if (account) {
+        // 로그인 세션마다 식별자를 발급해 로그아웃이 그 세션만 가리키게 합니다.
+        token.sid = crypto.randomUUID();
+      } else {
+        const jar = request ? request.cookies : await cookies();
+        // 로그아웃한 세션은 DB 를 조회하지 않고 끝냅니다. Auth.js 가 세션 쿠키를 지웁니다.
+        if (isSignedOut(jar.get(SIGNED_OUT_COOKIE)?.value, token)) return null;
+      }
+
       const criteria = pickJwtLookupCriteria(
         token,
         account
@@ -373,4 +427,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return true;
     },
   },
-});
+}));
+
+export const { auth, signIn, signOut } = nextAuth;
+
+export const handlers = {
+  GET: (request: NextRequest) => nextAuth.handlers.GET(request),
+  /** 로그아웃 표식을 Auth.js 응답에 덧붙여 세션 삭제의 `Max-Age=0` 을 그대로 보냅니다. */
+  async POST(request: NextRequest) {
+    const response = await nextAuth.handlers.POST(request);
+    const marker = signedOutHeaders.get(request);
+    if (!marker) return response;
+    const marked = new Response(response.body, response);
+    marked.headers.append("set-cookie", marker);
+    return marked;
+  },
+};
