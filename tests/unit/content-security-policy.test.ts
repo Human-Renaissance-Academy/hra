@@ -145,7 +145,8 @@ const authState = vi.hoisted(() => ({
   mode: "next" as "next" | "redirect" | "forbidden" | "error",
 }));
 vi.mock("@/lib/auth", () => ({
-  auth: (next: () => Response) => async (request: Request, event: unknown) => {
+  // 요청별 설정을 쓰는 실제 Auth.js 처럼 auth(next) 는 래퍼를 담은 Promise 를 돌려줍니다.
+  auth: async (next: () => Response) => async (request: Request, event: unknown) => {
     authState.calls.push({ request, event });
     if (authState.mode === "error") throw new Error("SYNTHETIC_AUTH_ERROR");
     const response =

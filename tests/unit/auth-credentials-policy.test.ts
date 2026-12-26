@@ -18,8 +18,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next-auth", () => ({
-  default: (config: NextAuthConfig) => {
-    capture.config = config;
+  // auth.ts 는 요청별 설정 함수를 넘기므로 서버 컴포넌트 경로(요청 없음)의 설정을 검사합니다.
+  default: (factory: () => NextAuthConfig) => {
+    capture.config = factory();
     return { handlers: {}, auth: vi.fn(), signIn: vi.fn(), signOut: vi.fn() };
   },
 }));
