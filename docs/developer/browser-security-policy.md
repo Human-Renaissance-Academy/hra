@@ -74,3 +74,21 @@ HRA_TEST_PG_BIN="$(pg_config --bindir)" npm run test:e2e:expanded
 CSP UI 진단에만 `--reuse-build true`를 사용할 수 있으며 보고서에 재사용을 표시합니다. 최종 검증과 CI는 이 옵션 없이 새 빌드를 사용합니다. 실제 Preview가 Vercel SSO로 보호되면 인증 우회를 새 승인 조건으로 만들지 않고 접근 한계를 기록합니다. 최신 head의 격리 production 브라우저·CI·Vercel Preview 빌드 성공 후 머지하고, 정확한 merge SHA의 Production 배포 성공과 실제 공개 CSP/HSTS 관측을 확인합니다. 플랫폼에서 회귀가 발견되면 다음 이슈의 push/merge를 중단하고 수정 또는 검증한 이전 버전 복구를 우선합니다.
 
 공식 근거: [Next CSP 가이드](https://nextjs.org/docs/app/guides/content-security-policy), [CSP3 요소·출처 판정](https://www.w3.org/TR/CSP3/#match-element-to-source-list), [CSP 위반 이벤트](https://www.w3.org/TR/CSP3/#securitypolicyviolationevent). 설치된 Next 16.4.2 가이드·헤더 문서·응답 전송 소스도 함께 확인했습니다.
+
+## Web 로그아웃의 보장 범위
+
+Web 세션은 서버에 상태를 두지 않는 JWT 쿠키입니다(Auth.js 기본 수명 30일, 세션을 갱신하는 요청마다 다시 30일). 로그아웃은 세션 쿠키를 지우고, 그 로그인 세션의 식별자(`sid`)를 같은 브라우저의 HttpOnly 쿠키 `hra.signed-out`(31일)에 남깁니다([auth-signed-out.ts](https://github.com/Human-Renaissance-Academy/hra/blob/main/src/lib/auth-signed-out.ts)). **서버 측 세션 폐기는 아닙니다.**
+
+보장하는 것:
+
+- 로그아웃과 겹친 요청의 응답이 세션 쿠키를 되살려도, 표식이 있는 그 브라우저에서는 보호 페이지·서버 컴포넌트·Web 쿠키 API가 거절하고 쿠키를 지웁니다.
+- `sid` 도입 전에 발급한 세션도 로그아웃으로 거절합니다. 이때는 사용자 id를 표식으로 써서 그 브라우저에 남은 해당 사용자의 `sid` 없는 세션을 모두 거절합니다. 새 로그인에는 영향이 없습니다.
+
+보장하지 않는 것:
+
+- 다른 곳에 복사된 세션 쿠키는 표식이 없으므로 만료 전까지 유효하고, 사용하면 만료가 계속 연장됩니다.
+- 다른 기기·브라우저의 Web 세션과 모바일 Bearer 세션은 끝나지 않습니다(모바일 로그아웃은 [모바일 인증 HTTP 경계](mobile-auth-routes.md)).
+- 표식은 최근 10건만 보관합니다. 그 뒤 로그아웃이 10번 더 일어난 세션은 표식에서 빠집니다.
+- 브라우저에서 표식 쿠키만 삭제하면 남아 있는 세션 사본을 구분할 수 없습니다. 이 기능 배포 전의 로그아웃은 소급해 표시하지 않습니다.
+
+계정의 모든 Web·모바일 세션을 끊어야 하면 `users.session_version`을 올려야 합니다. 회원 관리에서 역할이나 기수를 바꾸면 자동으로 올라갑니다.

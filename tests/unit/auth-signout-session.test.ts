@@ -213,6 +213,24 @@ describe("로그아웃한 세션의 종료", () => {
     expect(state.outgoing).toEqual([]);
   });
 
+  it("표식은 최근 로그아웃 10건만 보관해 그보다 오래된 세션 사본은 더 거절하지 않는다", async () => {
+    const jar: Jar = new Map();
+    await login(jar);
+    const first = jar.get(SESSION)!;
+    await logout(jar);
+    for (let count = 1; count < 10; count += 1) {
+      await login(jar);
+      await logout(jar);
+    }
+    jar.set(SESSION, first);
+    await expect(sessionUser(jar)).resolves.toBeNull();
+
+    await login(jar);
+    await logout(jar);
+    jar.set(SESSION, first);
+    await expect(sessionUser(jar)).resolves.not.toBeNull();
+  });
+
   it.each([
     ["https", true],
     ["http", false],

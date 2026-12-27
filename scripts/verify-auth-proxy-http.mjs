@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { createQaPostgres, qaPassword } from "../tests/support/resource-qa-postgres.mjs";
+import { encode } from "@auth/core/jwt";
 import { academicG1Actors, installAcademicG1Base } from "../tests/support/academic-g1-fixture.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -241,6 +242,37 @@ async function verifyLogout(origin) {
     rejected.headers.getSetCookie().some((line) => /session-token=;/.test(line)),
     "LOGOUT_REUSE_CLEAR",
   );
+
+  // Web 쿠키를 받는 API v1(요청 객체 없는 auth())도 표식이 있으면 거절합니다.
+  const api = async (cookie) => {
+    const response = await request("/api/v1/me", cookie);
+    await response.body?.cancel();
+    return response.status;
+  };
+  check((await api(`${reused}; ${pairs([marker])[0]}`)) === 401, "LOGOUT_API");
+  // 보장 범위의 경계: 서버 폐기가 없으므로 표식 없이 사본만 보내면 만료 전까지 유효합니다.
+  check((await api(reused)) === 200, "LOGOUT_COPY_SCOPE");
+}
+
+/** 만료 시각이 지난 세션 JWT는 서명이 정상이어도 실제 서버가 거절해야 합니다. */
+async function verifyExpired(origin) {
+  const name = "authjs.session-token";
+  const { id } = academicG1Actors.studentA;
+  const token = (maxAge) =>
+    encode({ token: { id, sub: id, sessionVersion: 0 }, secret, salt: name, maxAge });
+  const status = async (value) => {
+    const response = await fetch(`${origin}/api/v1/me`, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(10_000),
+      headers: { cookie: `${name}=${value}` },
+    });
+    await response.body?.cancel();
+    return response.status;
+  };
+  // 같은 방식으로 만든 유효 토큰이 통과해야 아래 거절이 만료 때문임을 알 수 있습니다.
+  check((await status(await token(60))) === 200, "EXPIRED_CONTROL");
+  // Auth.js의 복호화 허용 오차(15초)를 넘겨 만료시킵니다.
+  check((await status(await token(-60))) === 401, "EXPIRED_SESSION");
 }
 
 /** 종료 시 이 실행의 Next 프로세스와 임시 DB만 제거합니다. */
@@ -338,6 +370,9 @@ try {
   stage = "LOGOUT";
   await verifyLogout(origin);
   console.log("PASS PROXY_HTTP_LOGOUT");
+  stage = "EXPIRED";
+  await verifyExpired(origin);
+  console.log("PASS PROXY_HTTP_EXPIRED_SESSION");
 } catch (error) {
   console.error(
     error instanceof Error && /^PROXY_[A-Z0-9_]+$/.test(error.message)
