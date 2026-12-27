@@ -17,11 +17,13 @@ import {
 
 const mobileWidths = [320, 375, 390, 414, 768];
 
-// 이전 경로는 통합 화면으로 넘어갑니다. 그 밖의 화면은 요청한 경로에 머물러야 합니다.
+// 이전·진입 경로는 정해진 화면으로 넘어갑니다. 그 밖의 화면은 요청한 경로에 머물러야 합니다.
 const redirects: Record<string, string> = {
   "/admin/templates": "/admin/resources/templates",
   "/admin/templates/new": "/admin/resources/templates/new",
   "/member/templates": "/resources",
+  "/register": "/login",
+  "/admin/academics": "/admin/academics/students",
 };
 
 test.beforeEach(async () => {

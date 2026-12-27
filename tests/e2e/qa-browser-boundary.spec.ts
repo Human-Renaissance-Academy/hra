@@ -95,13 +95,17 @@ test("허용 origin 밖의 요청·리디렉션·WebSocket·서비스워커를 �
       () => "refused",
     );
     expect(followed).not.toBe(200);
-    await expect(page.goto(`${allowed}/redirect`)).rejects.toThrow(/net::ERR_|NS_ERROR_/);
+    await expect(page.goto(`${allowed}/redirect`)).rejects.toThrow(
+      /net::ERR_|NS_ERROR_|Connection terminated unexpectedly/, // Chromium·Firefox·WebKit
+    );
 
     expect(reached).toEqual([]);
     // 연결 실패가 아니라 경계가 거부했다는 것을 확인합니다. 브라우저 자체 요청은 판정하지 않습니다.
-    expect(boundary.denied).toEqual(
-      expect.arrayContaining([new URL(forbidden).host, "192.0.2.1", "192.0.2.1:80"]),
-    );
+    expect(boundary.denied).toEqual(expect.arrayContaining([new URL(forbidden).host, "192.0.2.1"]));
+    // 외부 WebSocket은 Chromium·Firefox는 CONNECT, WebKit은 upgrade 요청으로 프록시에 옵니다.
+    expect(
+      boundary.denied.some((entry) => ["192.0.2.1:80", "UPGRADE ws://192.0.2.1/"].includes(entry)),
+    ).toBe(true);
   } finally {
     await context.close();
     await boundary.close();

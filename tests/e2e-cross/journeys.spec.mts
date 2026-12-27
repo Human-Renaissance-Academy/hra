@@ -627,6 +627,7 @@ test("J8 모바일: 전송·확정 중 연결이 끊겨도 재시도 후 최종 
     expect(await submissionCount(lostRequest)).toBe(1);
 
     // 전송 전에 멈춤(토큰 발급 429): 같은 PDF로 재개하면 처음 전송해 성공합니다.
+    await sql("DELETE FROM rate_limit_events");
     const limited = await createAcademicG1Assignment(sql);
     const stopped = await submitter.submit(limited, {
       api: {
@@ -643,6 +644,7 @@ test("J8 모바일: 전송·확정 중 연결이 끊겨도 재시도 후 최종 
     expect(await submissionCount(limited)).toBe(1);
 
     // 확정 응답 유실: 같은 키로 재개하면 replayed이며 중복이 없습니다.
+    await sql("DELETE FROM rate_limit_events"); // 업로드 요청 상한은 과제를 넘어 누적됩니다.
     const lostFinalize = await createAcademicG1Assignment(sql);
     const interrupted = await submitter.submit(lostFinalize, {
       api: {
