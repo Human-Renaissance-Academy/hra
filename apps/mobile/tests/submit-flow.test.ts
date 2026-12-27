@@ -3,7 +3,7 @@ import { ApiError } from '../src/api/errors';
 import { runSubmitFlow, validatePdf, retryAfterRemaining } from '../src/features/submission/submit-flow';
 import { parseResumeRecord } from '../src/features/submission/resume-store';
 import { createSubmitRunner } from '../src/features/submission/submit-runner';
-import { assignmentId, selected, saved, submitted, fixture, token } from './submission-fixtures';
+import { assignmentId, intentId, selected, saved, submitted, fixture, token } from './submission-fixtures';
 
 test('승인 후 저장하고 PUT·검증·최종화를 정확한 순서로 수행한다', async () => {
   // Given
@@ -123,4 +123,85 @@ test('429 대기 중 새 시도는 서버에 보내지 않고 취소는 허용�
   // Then
   expect(result).toMatchObject({ kind: 'error', retryAt: 31000 }); expect(finalize).toHaveBeenCalledTimes(1);
   expect((await run({ kind: 'cancel' })).kind).toBe('cancelled');
+});
+
+/** 객체가 저장되기 전에는 verify가 503(저장소)인 실제 서버 동작을 흉내 냅니다. */
+function missingObjectServer() {
+  const f = fixture();
+  let stored = false;
+  let tokenFailures = 0;
+  const createIntent = jest.fn(f.api.createIntent);
+  const finalize = jest.fn(f.api.finalize);
+  const api = { ...f.api, createIntent, finalize,
+    clientToken: async () => {
+      if (tokenFailures > 0) { tokenFailures -= 1; throw new ApiError({ status: 429, code: 'RATE_LIMITED', retryAfterSeconds: 30 }); }
+      return token;
+    },
+    verify: async () => {
+      f.calls.push('verify');
+      if (!stored) throw new ApiError({ status: 503, code: 'STORAGE_UNAVAILABLE' });
+    } };
+  const upload = jest.fn(async () => { f.calls.push('upload'); stored = true; });
+  return { ...f, createIntent, finalize, upload, deps: { ...f.deps, api, upload },
+    failToken: () => { tokenFailures = 1; } };
+}
+const source = { assignmentId, file: selected };
+test('전송 전에 429로 멈춘 제출은 이어서 제출할 때 같은 의도로 파일을 전송하고 한 번만 최종화한다', async () => {
+  // Given
+  const f = missingObjectServer(); f.failToken();
+  const first = await runSubmitFlow(f.deps, { kind: 'new', assignmentId, file: selected });
+  expect(first).toMatchObject({ kind: 'error', error: { status: 429 }, canResume: true });
+  expect(f.upload).not.toHaveBeenCalled();
+  // When
+  const result = await runSubmitFlow(f.deps, { kind: 'resume', source });
+  // Then
+  expect(result.kind).toBe('success');
+  expect(f.upload).toHaveBeenCalledTimes(1);
+  expect(f.createIntent).toHaveBeenCalledTimes(2);
+  expect(f.createIntent.mock.calls[1]).toEqual(f.createIntent.mock.calls[0]);
+  expect(f.finalize).toHaveBeenCalledTimes(1);
+  expect(await f.store.read()).toBeNull();
+});
+test.each([
+  ['선택한 파일이 없으면', undefined],
+  ['다른 과제 화면의 파일이면', { assignmentId: intentId, file: selected }],
+])('%s 재전송하지 않고 재개 기록을 남긴다', async (_label, other) => {
+  // Given
+  const f = missingObjectServer(); await f.store.write(saved);
+  // When
+  const result = await runSubmitFlow(f.deps, other ? { kind: 'resume', source: other } : { kind: 'resume' });
+  // Then
+  expect(result).toMatchObject({ kind: 'error', error: { code: 'STORAGE_UNAVAILABLE' }, canResume: true });
+  expect(f.createIntent).not.toHaveBeenCalled(); expect(f.upload).not.toHaveBeenCalled();
+  expect(await f.store.read()).toEqual(saved);
+});
+test('처음과 다른 파일이라 서버가 409로 거부하면 전송·취소 없이 재개 기록을 남긴다', async () => {
+  // Given
+  const f = missingObjectServer(); await f.store.write(saved);
+  f.createIntent.mockRejectedValueOnce(new ApiError({ status: 409, code: 'CONFLICT' }));
+  // When
+  const result = await runSubmitFlow(f.deps, { kind: 'resume', source });
+  // Then
+  expect(result).toMatchObject({ kind: 'error', error: { status: 409 }, canResume: true });
+  expect(f.upload).not.toHaveBeenCalled(); expect(f.calls).not.toContain('cancel');
+});
+test('재전송 승인이 다른 의도를 돌려주면 전송하지 않는다', async () => {
+  // Given
+  const f = missingObjectServer(); await f.store.write(saved);
+  f.createIntent.mockResolvedValueOnce({ uploadIntentId: assignmentId, pathname: 'other', expiresAt: '2026-11-01T00:00:00Z' });
+  // When
+  const result = await runSubmitFlow(f.deps, { kind: 'resume', source });
+  // Then
+  expect(result).toMatchObject({ kind: 'error', canResume: true });
+  expect(f.upload).not.toHaveBeenCalled();
+});
+test('재전송 중 취소하면 최종화 없이 서버 의도를 취소한다', async () => {
+  // Given
+  const f = missingObjectServer(); await f.store.write(saved); const controller = new AbortController();
+  // When
+  const result = await runSubmitFlow(f.deps, { kind: 'resume', source }, {
+    signal: controller.signal, onEvent: (event) => { if (event.state === 'authorizing') controller.abort(); },
+  });
+  // Then
+  expect(result.kind).toBe('cancelled'); expect(f.upload).not.toHaveBeenCalled(); expect(f.finalize).not.toHaveBeenCalled();
 });
