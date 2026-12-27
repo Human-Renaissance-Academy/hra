@@ -12,6 +12,7 @@ import type {
   ResumeRecord,
   ResumeStore,
 } from "../../apps/mobile/src/features/submission/resume-store";
+import { startBrowserBoundary } from "../support/qa/browser-boundary.mjs";
 import { academicG1Sql } from "../support/academic-g1-fixture.mjs";
 import { installAcademicGateNetwork } from "../support/academic-g1-network.mjs";
 import { personaPassword, personas } from "../support/qa/personas.mjs";
@@ -34,6 +35,23 @@ export function installMobileNetwork() {
     storeOrigin: process.env.HRA_G1_STORE_ORIGIN ?? "",
     blobHost: process.env.ACADEMIC_SUBMISSION_BLOB_HOST ?? "",
   });
+}
+
+let boundary: ReturnType<typeof startBrowserBoundary> | undefined;
+
+/** 이 실행의 앱·두 저장소 host:port만 통과시킵니다. localhost는 아래 리다이렉트 때문에 같은 앱 포트만 더합니다. */
+export function browserBoundary() {
+  return (boundary ??= startBrowserBoundary([
+    origin,
+    origin.replace("127.0.0.1", "localhost"),
+    process.env.HRA_CROSS_ACADEMIC_BROWSER_ORIGIN ?? "",
+    process.env.HRA_CROSS_RESOURCE_BROWSER_ORIGIN ?? "",
+  ]));
+}
+
+export async function closeBrowserBoundary() {
+  await (await boundary)?.close();
+  boundary = undefined;
 }
 
 async function routeBrowser(route: Route) {
@@ -65,9 +83,9 @@ async function routeBrowser(route: Route) {
 /** 빈 브라우저 컨텍스트(별도 쿠키 저장소)를 만듭니다. */
 export async function anonymousWeb(browser: Browser): Promise<BrowserContext> {
   const context = await browser.newContext({
+    ...(await browserBoundary()).contextOptions,
     baseURL: origin,
     ignoreHTTPSErrors: true,
-    serviceWorkers: "block",
     locale: "ko-KR",
   });
   await context.route("**/*", routeBrowser);
