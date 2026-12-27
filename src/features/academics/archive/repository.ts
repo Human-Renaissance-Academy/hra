@@ -21,7 +21,8 @@ export interface ArchiveLinkRow {
   needs_recheck: boolean;
 }
 
-const COLUMNS = sql.raw(`id, source_key, drive_file_id, head_revision_id, md5, sha256, mime_type,
+const COLUMNS =
+  sql.raw(`id, source_scope, source_key, drive_file_id, head_revision_id, md5, sha256, mime_type,
   size_bytes::float8 AS size_bytes, file_name, cohort, class_date::text AS class_date,
   submitted_date::text AS submitted_date, submitted_time, professor, field, assignment_title,
   group_label, unit, submitters, version_status, availability, has_mail_reference, issues,
@@ -32,7 +33,7 @@ async function rows<T>(query: SQL): Promise<T[]> {
   return result.rows as unknown as T[];
 }
 
-/** 동기화 비교용 전체 항목. 16~20기 과거 자료 규모를 전제로 합니다. */
+/** 동기화 비교용 전체 항목(원본 범위 구분은 planner가 합니다). 16~20기 과거 자료 규모를 전제로 합니다. */
 export function selectArchiveSnapshot() {
   return rows<StoredArchiveItem>(sql`SELECT ${COLUMNS} FROM public.academic_archive_items`);
 }

@@ -43,6 +43,23 @@ export function SyncPanel() {
             미리보기 결과 (저장 전)
           </h2>
           <p>
+            이 원본에서 확인한 기수:{" "}
+            {preview.cohorts.covered.map((cohort) => `${cohort}기`).join(", ") || "없음"}
+          </p>
+          {preview.cohorts.unverified.length > 0 && (
+            <p className="rounded border border-amber-600 p-3 text-amber-800">
+              확인하지 못한 기수:{" "}
+              {preview.cohorts.unverified.map((cohort) => `${cohort}기`).join(", ")}. 폴더에 파일이
+              있어도 이 관리 시트에 없으면 동기화하지 않습니다. 과제가 없다는 뜻이 아닙니다.
+            </p>
+          )}
+          {preview.otherSourceItems > 0 && (
+            <p className="rounded border border-amber-600 p-3 text-amber-800">
+              다른 원본(시트 문서·탭)에서 저장한 항목 {preview.otherSourceItems}건은 이번 동기화에서
+              바꾸지 않습니다. 시트 설정을 바꾼 것이 아닌지 확인해 주세요.
+            </p>
+          )}
+          <p>
             저장 예정: 추가 {preview.writes.inserts}건 · 갱신 {preview.writes.updates}건
           </p>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">

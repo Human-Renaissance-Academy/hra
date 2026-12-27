@@ -22,9 +22,11 @@ END;
 $prerequisites$;
 
 -- 항목: 시트의 한 출처(source_key)와 Drive 파일 하나. 행 번호는 저장하지 않습니다.
+-- source_scope는 관리 시트 문서·탭의 해시이며 동기화는 같은 범위의 항목만 갱신·누락 처리합니다.
 CREATE TABLE IF NOT EXISTS public.academic_archive_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   source_type text NOT NULL DEFAULT 'SHEET_DRIVE',
+  source_scope text NOT NULL,
   source_key text NOT NULL,
   drive_file_id text,
   head_revision_id text,
@@ -58,6 +60,7 @@ CREATE TABLE IF NOT EXISTS public.academic_archive_items (
   registered_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT academic_archive_items_source_type_check CHECK (source_type = 'SHEET_DRIVE'),
+  CONSTRAINT academic_archive_items_source_scope_check CHECK (source_scope ~ '^[0-9a-f]{64}$'),
   CONSTRAINT academic_archive_items_source_key_check CHECK (source_key ~ '^[0-9a-f]{64}$'),
   CONSTRAINT academic_archive_items_drive_file_check CHECK (drive_file_id ~ '^[A-Za-z0-9_-]{10,200}$'),
   CONSTRAINT academic_archive_items_size_check CHECK (size_bytes >= 0),
@@ -114,7 +117,7 @@ DECLARE
   expected record;
 BEGIN
   FOR expected IN SELECT * FROM (VALUES
-    ('academic_archive_items', 'id:uuid:t,source_type:text:t,source_key:text:t,drive_file_id:text:f,head_revision_id:text:f,md5:text:f,sha256:text:f,mime_type:text:f,size_bytes:bigint:f,file_name:text:t,cohort:integer:f,class_date:date:f,submitted_date:date:f,submitted_time:text:f,professor:text:t,field:text:t,assignment_title:text:t,group_label:text:t,unit:text:t,unit_confirmed_by:uuid:f,unit_confirmed_at:timestamp with time zone:f,submitters:jsonb:t,version_status:text:t,availability:text:t,has_mail_reference:boolean:t,issues:jsonb:t,content_hash:text:t,access_status:text:t,source_status:text:t,link_status:text:t,row_version:integer:t,registered_at:timestamp with time zone:t,updated_at:timestamp with time zone:t', 13),
+    ('academic_archive_items', 'id:uuid:t,source_type:text:t,source_scope:text:t,source_key:text:t,drive_file_id:text:f,head_revision_id:text:f,md5:text:f,sha256:text:f,mime_type:text:f,size_bytes:bigint:f,file_name:text:t,cohort:integer:f,class_date:date:f,submitted_date:date:f,submitted_time:text:f,professor:text:t,field:text:t,assignment_title:text:t,group_label:text:t,unit:text:t,unit_confirmed_by:uuid:f,unit_confirmed_at:timestamp with time zone:f,submitters:jsonb:t,version_status:text:t,availability:text:t,has_mail_reference:boolean:t,issues:jsonb:t,content_hash:text:t,access_status:text:t,source_status:text:t,link_status:text:t,row_version:integer:t,registered_at:timestamp with time zone:t,updated_at:timestamp with time zone:t', 14),
     ('academic_archive_links', 'id:uuid:t,item_id:uuid:t,enrollment_id:uuid:t,linked_by:uuid:t,linked_at:timestamp with time zone:t,revoked_by:uuid:f,revoked_at:timestamp with time zone:f,needs_recheck:boolean:t', 6),
     ('academic_archive_access_log', 'id:uuid:t,actor_user_id:uuid:t,item_id:uuid:f,action:text:t,result:text:t,correlation_id:uuid:t,created_at:timestamp with time zone:t', 5)
   ) AS shape(name, columns, constraints) LOOP
@@ -192,7 +195,7 @@ BEGIN
     -- 연결 승인 뒤 내용·메타데이터·파일이 달라지면 모든 활성 연결을 다시 확인받습니다.
     IF EXISTS (SELECT 1 FROM public.academic_archive_items t WHERE t.id = (entry->>'id')::uuid
         AND (t.content_hash IS DISTINCT FROM item.content_hash OR t.md5 IS DISTINCT FROM item.md5
-          OR t.head_revision_id IS DISTINCT FROM item.head_revision_id
+          OR t.sha256 IS DISTINCT FROM item.sha256 OR t.head_revision_id IS DISTINCT FROM item.head_revision_id
           OR t.drive_file_id IS DISTINCT FROM item.drive_file_id)) THEN
       UPDATE public.academic_archive_links l SET needs_recheck = true
         WHERE l.item_id = (entry->>'id')::uuid AND l.revoked_at IS NULL;
@@ -224,11 +227,11 @@ BEGIN
   END LOOP;
   FOR entry IN SELECT * FROM jsonb_array_elements(p_plan->'inserts') LOOP
     item := jsonb_populate_record(NULL::public.academic_archive_items, entry);
-    INSERT INTO public.academic_archive_items(source_key, drive_file_id, head_revision_id, md5, sha256,
+    INSERT INTO public.academic_archive_items(source_scope, source_key, drive_file_id, head_revision_id, md5, sha256,
       mime_type, size_bytes, file_name, cohort, class_date, submitted_date, submitted_time, professor,
       field, assignment_title, group_label, unit, submitters, version_status, availability,
       has_mail_reference, issues, content_hash, access_status, source_status)
-    VALUES (item.source_key, item.drive_file_id, item.head_revision_id, item.md5, item.sha256,
+    VALUES (item.source_scope, item.source_key, item.drive_file_id, item.head_revision_id, item.md5, item.sha256,
       item.mime_type, item.size_bytes, item.file_name, item.cohort, item.class_date, item.submitted_date,
       item.submitted_time, item.professor, item.field, item.assignment_title, item.group_label, item.unit,
       item.submitters, item.version_status, item.availability, item.has_mail_reference, item.issues,

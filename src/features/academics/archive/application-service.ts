@@ -11,12 +11,26 @@ import type { ArchiveIssue, ArchiveSubmitter } from "./contracts";
 import { normalizeArchiveRows } from "./metadata-normalizer";
 import { getConfiguredArchiveSource, type ArchiveSource } from "./provider-config";
 import * as repository from "./repository";
-import { planArchiveSync, type ArchiveSyncPlan, type StoredArchiveItem } from "./sync-planner";
+import {
+  planArchiveSync,
+  type ArchivePlanEntry,
+  type ArchiveSyncPlan,
+  type StoredArchiveItem,
+} from "./sync-planner";
 
 export { ArchiveServiceError, isArchiveEnabled } from "./authorization";
 export type { ArchiveSource } from "./provider-config";
 
-export type ArchiveSyncPreview = Pick<ArchiveSyncPlan, "entries" | "summary" | "planHash"> & {
+/** 운영자가 정리했다고 알린 아카이브의 기수. 원본에서 확인하지 못한 기수를 화면에 알리는 데만 씁니다. */
+const EXPECTED_COHORTS = [16, 17, 18, 19, 20];
+
+/** 화면용 계획. 출처 키·원본 범위·파일 해시는 담지 않습니다(planHash는 반영 대조에 필요한 식별값). */
+export type ArchiveSyncPreview = Pick<ArchiveSyncPlan, "summary" | "planHash"> & {
+  entries: Omit<ArchivePlanEntry, "sourceKey">[];
+  /** covered는 이번 원본에서 읽은 기수뿐입니다. unverified는 자료가 없다는 뜻이 아닙니다. */
+  cohorts: { covered: number[]; unverified: number[] };
+  /** 다른 원본에서 온 저장 항목 수. 이번 동기화는 바꾸지 않습니다. */
+  otherSourceItems: number;
   writes: { inserts: number; updates: number };
   /** 지금 이 계획을 반영할 수 있는지(합성 환경 또는 서버 설정의 검토 해시 일치) */
   applyAllowed: boolean;
@@ -75,7 +89,8 @@ export interface ArchiveDownloadGrant {
   correlationId: string;
   itemId: string;
   driveFileId: string;
-  expected: { md5: string | null; headRevisionId: string | null };
+  /** 동기화 때 저장한 원본 버전. 공급자가 현재 파일·전송 내용과 대조합니다. */
+  expected: { md5: string | null; sha256: string | null; headRevisionId: string | null };
   fileName: string;
   mimeType: string | null;
   sizeBytes: number | null;
@@ -135,26 +150,41 @@ async function database<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function buildPlan(source: ArchiveSource): Promise<ArchiveSyncPlan> {
+async function buildPlan(source: ArchiveSource) {
   // 원본을 전부 읽지 못하면 계획 자체를 만들지 않습니다(부분 결과로 누락 처리하지 않음).
   const rows = await source.provider.readRows();
   const listing = await source.provider.listFiles();
   const existing = await database(() => repository.selectArchiveSnapshot());
-  return planArchiveSync({
-    records: normalizeArchiveRows(rows),
-    files: listing.files,
-    existing,
-  });
+  const records = normalizeArchiveRows(rows);
+  const covered = [
+    ...new Set(records.flatMap((record) => (record.cohort === null ? [] : [record.cohort]))),
+  ].sort((a, b) => a - b);
+  return {
+    plan: planArchiveSync({ records, files: listing.files, existing, scope: source.scope }),
+    cohorts: {
+      covered,
+      unverified: EXPECTED_COHORTS.filter((cohort) => !covered.includes(cohort)),
+    },
+    otherSourceItems: existing.filter((item) => item.source_scope !== source.scope).length,
+  };
 }
 
 /** dry-run: DB 쓰기 0건(감사 기록 포함). */
 export async function previewArchiveSync(source?: ArchiveSource): Promise<ArchiveSyncPreview> {
   await requireArchiveApprover();
   const selected = source ?? getConfiguredArchiveSource();
-  const { inserts, updates, entries, summary, planHash } = await buildPlan(selected);
+  const { plan, cohorts, otherSourceItems } = await buildPlan(selected);
+  const { inserts, updates, entries, summary, planHash } = plan;
   return {
+    cohorts,
+    otherSourceItems,
     applyAllowed: isApplyAllowed(selected, planHash),
-    entries,
+    entries: entries.map(({ itemId, rowNumber, categories, issues }) => ({
+      itemId,
+      rowNumber,
+      categories,
+      issues,
+    })),
     summary,
     planHash,
     writes: { inserts: inserts.length, updates: updates.length },
@@ -182,7 +212,7 @@ export async function applyArchiveSync(input: { planHash: string }, source?: Arc
   const { planHash } = parse(z.object({ planHash: z.string().regex(/^[0-9a-f]{64}$/) }), input);
   const selected = source ?? getConfiguredArchiveSource();
   if (!isApplyAllowed(selected, planHash)) throw new ArchiveServiceError("APPLY_NOT_ALLOWED");
-  const plan = await buildPlan(selected);
+  const { plan } = await buildPlan(selected);
   if (plan.planHash !== planHash) throw new ArchiveServiceError("PLAN_STALE");
   return database(() => repository.applyArchivePlan(actorId, randomUUID(), plan));
 }
@@ -374,7 +404,7 @@ export async function authorizeArchiveDownload(itemId: string): Promise<ArchiveD
     correlationId,
     itemId: item.id,
     driveFileId: item.drive_file_id!,
-    expected: { md5: item.md5, headRevisionId: item.head_revision_id },
+    expected: { md5: item.md5, sha256: item.sha256, headRevisionId: item.head_revision_id },
     fileName: item.file_name,
     mimeType: item.mime_type,
     sizeBytes: item.size_bytes,

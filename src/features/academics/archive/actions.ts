@@ -11,9 +11,9 @@ import {
   linkArchiveItem,
   previewArchiveSync,
   unlinkArchiveItem,
+  type ArchiveSyncPreview,
 } from "./application-service";
 import { ArchiveServiceError, type ArchiveServiceErrorCode } from "./authorization";
-import type { ArchiveIssue } from "./contracts";
 import type { ArchiveCategory } from "./sync-planner";
 
 const PATH = "/admin/academics/archive";
@@ -46,13 +46,10 @@ export interface ArchivePreviewView {
   applyAllowed: boolean;
   summary: Record<ArchiveCategory, number>;
   writes: { inserts: number; updates: number };
+  cohorts: ArchiveSyncPreview["cohorts"];
+  otherSourceItems: number;
   total: number;
-  entries: {
-    itemId: string | null;
-    rowNumber: number | null;
-    categories: ArchiveCategory[];
-    issues: ArchiveIssue[];
-  }[];
+  entries: ArchiveSyncPreview["entries"];
 }
 export interface ArchiveSyncState {
   preview?: ArchivePreviewView;
@@ -71,26 +68,13 @@ export async function syncArchive(
       revalidatePath(PATH, "layout");
       return { applied };
     }
-    const { entries, summary, writes, planHash, applyAllowed } = await previewArchiveSync();
+    const { entries, ...preview } = await previewArchiveSync();
     // 확인이 필요한 항목만 나열합니다.
     const review = entries
       .filter((entry) => entry.categories.some((category) => category !== "UNLINKED"))
       .sort((a, b) => (a.rowNumber ?? Infinity) - (b.rowNumber ?? Infinity));
     return {
-      preview: {
-        planHash,
-        applyAllowed,
-        summary,
-        writes,
-        total: review.length,
-        // sourceKey는 개인정보이므로 화면에 필요한 열만 골라 담습니다.
-        entries: review.slice(0, MAX_ENTRIES).map(({ itemId, rowNumber, categories, issues }) => ({
-          itemId,
-          rowNumber,
-          categories,
-          issues,
-        })),
-      },
+      preview: { ...preview, total: review.length, entries: review.slice(0, MAX_ENTRIES) },
     };
   } catch (error) {
     return { error: message(error) };

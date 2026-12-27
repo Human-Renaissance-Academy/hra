@@ -127,6 +127,8 @@ test("빈 화면, 쓰기 없는 미리보기, 승인된 계획만 반영한다",
   await expect(page.getByText("새 항목으로 나타나고")).toBeVisible();
   await page.getByRole("button", { name: "미리 보기" }).click();
   await expect(page.getByText("저장 예정: 추가 4건 · 갱신 0건")).toBeVisible();
+  await expect(page.getByText("이 원본에서 확인한 기수: 19기, 20기")).toBeVisible();
+  await expect(page.getByText("확인하지 못한 기수: 16기, 17기, 18기")).toBeVisible();
   await expect(page.getByText("이 계획은 아직 반영할 수 없습니다.")).toBeVisible();
   await expect(page.getByRole("button", { name: "확인한 계획 반영" })).toHaveCount(0);
   expect(await count()).toBe("0/0");
@@ -290,9 +292,10 @@ test("원본이 바뀌면 재확인하고 다시 승인한다", async () => {
 });
 
 test("클라이언트가 받은 응답에 원본 식별자·출처 키·토큰이 없다", async () => {
-  const keys = (await sql("SELECT string_agg(source_key, ',') FROM academic_archive_items")).split(
-    ",",
-  );
+  const keys = (
+    await sql(`SELECT string_agg(concat_ws(',', source_key, source_scope, content_hash, md5, sha256),
+      ',') FROM academic_archive_items`)
+  ).split(",");
   expect(received.length).toBeGreaterThan(10);
   const all = received.join("\n");
   for (const secret of [

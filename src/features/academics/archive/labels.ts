@@ -35,6 +35,7 @@ export const CATEGORY_LABELS: Record<ArchiveCategory, string> = {
   SOURCE_MISSING: "원본 누락",
   ACCESS_REVOKED: "접근 권한 철회",
   REVIEW_REQUIRED: "검토 필요",
+  OTHER_SOURCE: "다른 원본에 있음",
 };
 export const ISSUE_LABELS: Record<ArchiveIssue, string> = {
   INVALID_COHORT: "기수를 읽을 수 없음",

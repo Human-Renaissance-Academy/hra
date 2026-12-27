@@ -85,7 +85,7 @@ const world = () => {
       [FILE_B]: { name: "synthetic.pdf", content: "b" },
     },
   });
-  return { provider, synthetic: true };
+  return { provider, synthetic: true, scope: "a".repeat(64) };
 };
 
 describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () => {
@@ -281,7 +281,7 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
   it("검토한 계획과 달라지면 거부하고 합성이 아니면 승인 해시 없이는 반영하지 않는다", async () => {
     const archive = world();
     const preview = await previewArchiveSync(archive);
-    const real = { provider: archive.provider, synthetic: false };
+    const real = { ...archive, synthetic: false };
     const planHash = preview.planHash;
     await expect(applyArchiveSync({ planHash }, real)).rejects.toMatchObject({
       code: "APPLY_NOT_ALLOWED",
@@ -594,5 +594,78 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       classDate: null,
       versions: [{ versionStatus: "PREVIOUS" }],
     });
+  });
+
+  it("원본이 다르면 다른 원본의 항목을 누락·갱신하지 않고 겹치는 출처는 만들지 않는다", async () => {
+    await sync(world());
+    const snapshot = () =>
+      value(`SELECT string_agg(id || ':' || source_status || ':' || row_version, ',' ORDER BY id)
+        FROM academic_archive_items;`);
+    const before = snapshot();
+    // 다른 시트: 겹치는 행 하나와 다른 기수의 새 행 하나
+    const next = { ...world(), scope: "b".repeat(64) };
+    next.provider.rows.splice(1, 1, row({ cohort: "19기", assignmentTitle: "19기 과제" }, 3));
+    const { preview, result } = await sync(next);
+    expect(preview.summary).toMatchObject({ SOURCE_MISSING: 0, OTHER_SOURCE: 1, NEW: 1 });
+    expect(preview).toMatchObject({
+      otherSourceItems: 2,
+      cohorts: { covered: [18, 19], unverified: [16, 17, 20] },
+    });
+    expect(result).toEqual({ inserted: 1, updated: 0 });
+    expect(snapshot()).toContain(before.split(",")[0]);
+    expect(value("SELECT count(*) FROM academic_archive_items;")).toBe("3");
+    // 원래 시트로 돌아오면 두 번째 원본의 항목은 그대로 둡니다.
+    const again = await previewArchiveSync(world());
+    expect(again).toMatchObject({ writes: { inserts: 0, updates: 0 }, otherSourceItems: 1 });
+    expect(again.summary.SOURCE_MISSING).toBe(0);
+    // 빈 원본도 자기 범위의 항목만 누락 처리합니다.
+    next.provider.rows.splice(0);
+    await expect(previewArchiveSync(next)).resolves.toMatchObject({
+      writes: { inserts: 0, updates: 1 },
+      summary: { SOURCE_MISSING: 1 },
+      cohorts: { covered: [] },
+    });
+  });
+
+  it("화면용 계획에는 출처 키·원본 범위·해시·파일 ID·제출자 값이 없다", async () => {
+    const archive = world();
+    for (const stage of ["new", "stored"] as const) {
+      const preview = await previewArchiveSync(archive);
+      for (const entry of preview.entries) {
+        expect(Object.keys(entry).sort()).toEqual(["categories", "issues", "itemId", "rowNumber"]);
+      }
+      if (stage === "new") await applyArchiveSync({ planHash: preview.planHash }, archive);
+      const secrets =
+        value(`SELECT string_agg(concat_ws(',', source_key, source_scope, content_hash,
+        md5, sha256, drive_file_id), ',') FROM academic_archive_items;`).split(",");
+      const body = JSON.stringify(await previewArchiveSync(archive));
+      for (const secret of [...secrets, "가상학생", archive.scope]) {
+        expect(body).not.toContain(secret);
+      }
+      expect(body.match(/[0-9a-f]{32,}/g)).toHaveLength(1); // 계획 식별값 하나
+    }
+  });
+
+  it("같은 계획의 동시 반영은 한 번만 성공하고 중복이 없다", async () => {
+    const archive = world();
+    const { planHash } = await previewArchiveSync(archive);
+    const results = await Promise.allSettled([
+      applyArchiveSync({ planHash }, archive),
+      applyArchiveSync({ planHash }, archive),
+    ]);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((result) => result.status === "rejected")).toMatchObject({
+      reason: { code: "PLAN_STALE" },
+    });
+    expect(counts()).toBe("2/0/3");
+  });
+
+  it("다운로드 승인값은 저장한 MD5·SHA-256·revision이다", async () => {
+    await sync(world());
+    const id = itemId("합성 과제");
+    const stored = value(`SELECT md5 || ',' || coalesce(sha256, '') || ',' ||
+      coalesce(head_revision_id, '') FROM academic_archive_items WHERE id='${id}';`).split(",");
+    const { expected } = await authorizeArchiveDownload(id);
+    expect([expected.md5, expected.sha256 ?? "", expected.headRevisionId ?? ""]).toEqual(stored);
   });
 });

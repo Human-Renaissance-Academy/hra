@@ -2,6 +2,7 @@
  * 시트 레코드·Drive 목록·저장된 항목을 비교해 동기화 계획을 만드는 순수 함수입니다(DB·네트워크 쓰기 0).
  * 저장 유일성은 (sourceKey, driveFileId)이며 행 순서·행 번호에 결과가 좌우되지 않습니다.
  * 원본에서 사라진 항목은 삭제하지 않고 상태만 바꿉니다.
+ * 비교 범위는 이번에 읽은 원본(source_scope)의 저장 항목뿐입니다. 다른 원본의 항목은 갱신·누락 처리하지 않습니다.
  */
 import { createHash } from "node:crypto";
 import type { ArchiveFile, ArchiveIssue, ArchiveRecord, ArchiveSubmitter } from "./contracts";
@@ -15,11 +16,14 @@ export const ARCHIVE_CATEGORIES = [
   "SOURCE_MISSING",
   "ACCESS_REVOKED",
   "REVIEW_REQUIRED",
+  "OTHER_SOURCE",
 ] as const;
 export type ArchiveCategory = (typeof ARCHIVE_CATEGORIES)[number];
 
 /** DB에 쓰는 항목 값. 키는 academic_archive_items의 열 이름입니다. */
 export interface ArchiveItemValues {
+  /** 관리 시트(문서·탭)를 구분하는 해시. 서버 밖으로 내보내지 않습니다. */
+  source_scope: string;
   source_key: string;
   drive_file_id: string | null;
   head_revision_id: string | null;
@@ -87,6 +91,7 @@ function canonical(value: unknown): string {
 }
 
 function toValues(
+  scope: string,
   record: ArchiveRecord,
   file: ArchiveFile | undefined,
   previous: StoredArchiveItem | undefined,
@@ -95,6 +100,7 @@ function toValues(
   // 접근할 수 없으면 마지막으로 확인한 파일 정보를 보존합니다.
   const known = accessible ? undefined : previous;
   return {
+    source_scope: scope,
     source_key: record.sourceKey,
     drive_file_id: record.driveFileId,
     head_revision_id: accessible ? file!.headRevisionId : (known?.head_revision_id ?? null),
@@ -137,10 +143,18 @@ export function planArchiveSync(input: {
   records: ArchiveRecord[];
   files: ArchiveFile[];
   existing: StoredArchiveItem[];
+  scope: string;
 }): ArchiveSyncPlan {
   const files = new Map(input.files.map((file) => [file.fileId, file]));
+  const existing = input.existing.filter((item) => item.source_scope === input.scope);
+  // 다른 원본에 이미 있는 출처는 새로 만들지 않고 검토 대상으로만 알립니다.
+  const elsewhere = new Map(
+    input.existing
+      .filter((item) => item.source_scope !== input.scope)
+      .map((item) => [item.source_key, item.id]),
+  );
   const stored = new Map(
-    input.existing.map((item) => [fileKey(item.source_key, item.drive_file_id), item]),
+    existing.map((item) => [fileKey(item.source_key, item.drive_file_id), item]),
   );
   const groups = [
     ...Map.groupBy(input.records, (record) => fileKey(record.sourceKey, record.driveFileId)),
@@ -190,7 +204,7 @@ export function planArchiveSync(input: {
     }
     // 시트에서 파일 링크만 지워진 경우 새 항목을 만들거나 기존 연결을 끊지 않습니다.
     if (!item && !record.driveFileId) {
-      const detached = input.existing.filter(
+      const detached = existing.filter(
         (other) => other.source_key === record.sourceKey && !exact.has(other.id),
       );
       if (detached.length) {
@@ -201,8 +215,16 @@ export function planArchiveSync(input: {
       }
     }
 
+    const foreign = item ? undefined : elsewhere.get(record.sourceKey);
+    if (foreign) {
+      categories.add("OTHER_SOURCE");
+      categories.add("REVIEW_REQUIRED");
+      entry(foreign);
+      continue;
+    }
+
     const file = record.driveFileId ? files.get(record.driveFileId) : undefined;
-    const next = toValues(record, file, item);
+    const next = toValues(input.scope, record, file, item);
     if (next.access_status === "INACCESSIBLE") categories.add("ACCESS_REVOKED");
     // 내용이 같은 다른 파일은 합치지 않고 검토 대상으로만 알립니다.
     if (
@@ -229,7 +251,7 @@ export function planArchiveSync(input: {
     entry(item?.id ?? null);
   }
 
-  for (const item of [...input.existing].sort((a, b) => compare(a.id, b.id))) {
+  for (const item of [...existing].sort((a, b) => compare(a.id, b.id))) {
     if (seen.has(item.id)) continue;
     entries.push({
       sourceKey: item.source_key,
