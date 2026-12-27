@@ -95,7 +95,7 @@ test("허용 origin 밖의 요청·리디렉션·WebSocket·서비스워커를 �
       () => "refused",
     );
     expect(followed).not.toBe(200);
-    await expect(page.goto(`${allowed}/redirect`)).rejects.toThrow(/net::ERR_/);
+    await expect(page.goto(`${allowed}/redirect`)).rejects.toThrow(/net::ERR_|NS_ERROR_/);
 
     expect(reached).toEqual([]);
     // 연결 실패가 아니라 경계가 거부했다는 것을 확인합니다. 브라우저 자체 요청은 판정하지 않습니다.
