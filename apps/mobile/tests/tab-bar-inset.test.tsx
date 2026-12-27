@@ -19,7 +19,9 @@ jest.mock('expo-router', () => {
     mockTabBarStyle = screenOptions.tabBarStyle;
     return null;
   }
-  Tabs.Screen = () => null;
+  Tabs.Screen = function Screen() {
+    return null;
+  };
   return { Tabs };
 });
 
