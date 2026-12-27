@@ -8,6 +8,7 @@ import {
   fillWhenReady,
   personaPassword,
   personas,
+  qaIds,
   resetRateLimit,
   sql,
   test,
@@ -44,6 +45,96 @@ test("승인 대기 계정은 로그인해도 회원 화면을 열지 못한다"
   await submit(page, personas.pending.email, personaPassword);
   await page.waitForURL((url) => url.pathname === "/pending");
 });
+
+// 역할별 화면 진입 기대값은 HTTP 점검(tests/support/qa/check.mjs)의 역할 행렬과 같은 경계를 화면으로 확인합니다.
+// 숫자는 요청한 주소에서의 응답 상태, "pending"은 승인 대기 화면으로의 이동입니다.
+const weekly20 = `/resources/weekly-texts/${qaIds.content.weekly}`;
+const weekly21 = `/resources/weekly-texts/${qaIds.weeklyOtherCohort}`;
+const facultyMaterial = `/resources/class-materials/${qaIds.materialFaculty}`;
+const academics = "/admin/academics/assignments";
+type Screen = [path: string, expected: number | "pending"];
+const roleScreens: [name: keyof typeof personas, screens: Screen[]][] = [
+  [
+    "faculty",
+    [
+      ["/mypage", 200],
+      ["/resources/class-materials", 200],
+      [facultyMaterial, 200],
+      [weekly21, 200],
+      ["/admin", 403],
+    ],
+  ],
+  [
+    "manager",
+    [
+      ["/mypage", 200],
+      [academics, 200],
+      ["/admin/academics/students", 200],
+      ["/admin", 403],
+      ["/admin/users", 403],
+    ],
+  ],
+  [
+    "admin",
+    [
+      ["/admin", 200],
+      ["/admin/users", 200],
+      [facultyMaterial, 200],
+      // 홈페이지 관리자에게는 학사 책임자 안내와 함께 403을 돌려줍니다.
+      [academics, 403],
+    ],
+  ],
+  [
+    "studentB",
+    [
+      ["/mypage", 200],
+      [`/member/assignments/${qaIds.other}`, 200],
+      [`/member/assignments/${qaIds.active}`, 404],
+      [weekly21, 200],
+      [weekly20, 404],
+      [facultyMaterial, 404],
+      ["/admin", 403],
+    ],
+  ],
+  [
+    "unassigned",
+    [
+      ["/mypage", 200],
+      ["/resources", 200],
+      [weekly20, 404],
+      [weekly21, 404],
+      [`/member/assignments/${qaIds.active}`, 404],
+      ["/admin", 403],
+    ],
+  ],
+  [
+    "pending",
+    [
+      ["/mypage", "pending"],
+      ["/resources", "pending"],
+      [weekly20, "pending"],
+      ["/admin", 403],
+    ],
+  ],
+];
+
+for (const [name, screens] of roleScreens) {
+  test(`${name}: QA 로그인 화면으로 로그인한 역할별 화면 진입`, async ({ page }) => {
+    await submit(page, personas[name].email, personaPassword);
+    await page.waitForURL((url) => url.pathname === (name === "pending" ? "/pending" : "/mypage"));
+    expect((await session(page)).user.id).toBe(personas[name].id);
+    const actual: string[] = [];
+    for (const [path] of screens) {
+      // 이전 화면의 늦은 요청이 다음 이동을 중단하지 않게 기다립니다.
+      await page.waitForLoadState("networkidle");
+      const response = await page.goto(path);
+      const arrived = new URL(page.url()).pathname;
+      actual.push(`${path} ${arrived === "/pending" ? "pending" : response?.status()}`);
+      if (arrived !== "/pending") expect(arrived).toBe(path);
+    }
+    expect(actual).toEqual(screens.map(([path, expected]) => `${path} ${expected}`));
+  });
+}
 
 test("틀린 비밀번호를 반복하면 올바른 비밀번호도 제한된다", async ({ page }) => {
   const failure = page.getByText("로그인하지 못했습니다.");
