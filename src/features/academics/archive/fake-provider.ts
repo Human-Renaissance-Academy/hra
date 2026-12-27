@@ -58,8 +58,12 @@ export function createFakeArchiveProvider(seed: {
       const file = describe(fileId);
       if (options.maxBytes !== undefined && file.sizeBytes > options.maxBytes)
         throw new ArchiveError("TOO_LARGE");
-      const { md5, headRevisionId } = options.expected ?? {};
-      if ((md5 && md5 !== file.md5) || (headRevisionId && headRevisionId !== file.headRevisionId))
+      const { md5, sha256, headRevisionId } = options.expected ?? {};
+      if (
+        (md5 && md5 !== file.md5) ||
+        (sha256 && sha256 !== file.sha256) ||
+        (headRevisionId && headRevisionId !== file.headRevisionId)
+      )
         throw new ArchiveError("CHANGED");
       const bytes = new TextEncoder().encode(files.get(fileId)!.content);
       return {

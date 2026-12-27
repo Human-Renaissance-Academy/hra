@@ -2,7 +2,7 @@
 
 [#164](https://github.com/Human-Renaissance-Academy/hra/issues/164)의 2026-12-27 운영자 결정에 따라, 비공개 Drive와 관리 시트에 정리된 16~20기 과거 과제를 **읽기 전용**으로 활용합니다. 원본을 Blob으로 복제하지 않습니다.
 
-**현재 상태:** 계약·정규화·공급자 코드와 합성 시험만 있습니다. DB 표, 화면, API 경로, 환경변수 읽기, 실제 Google 접속은 없습니다. 운영에서 사용하는 기능이 아닙니다.
+**현재 상태:** 계약·정규화·공급자 코드, 합성 시험, 운영자용 [실제 연결 사전 점검](#실제-연결-사전-점검) 명령만 있습니다. DB 표, 화면, API 경로, 앱의 환경변수 읽기는 없고 실제 Google 접속은 한 번도 하지 않았습니다. 운영에서 사용하는 기능이 아닙니다.
 
 ## 모듈 경계
 
@@ -16,21 +16,31 @@
 | `google-http.ts`, `google-auth.ts` | 고정 호스트 요청, timeout·재시도, 서비스 계정 토큰 | 1 |
 | `google-sheets-provider.ts`, `google-drive-provider.ts` | 실제 REST 공급자 (전송 계층 주입) | 1 |
 | `fake-provider.ts` | 합성 환경용 메모리 공급자 | 1 |
+| `preflight.ts` | 합성 폴더·시트의 실제 연결 사전 점검 | 1 |
 | repository, application-service, authorization, dry-run planner | 저장, 동기화, 인가 | 2 |
 | download-service, 승인자 화면·경로 | 다운로드와 조회 | 3 |
 
 ## 시트 해석 규칙
 
+- 기수는 `18`, `18기`, `HRA18`(`HRA 18`, `HRA-18` 포함) 표기만 1~99로 읽습니다. 다른 접두사, 0으로 시작하는 수, 세 자리 수는 `INVALID_COHORT`입니다.
+- 버전상태 `대용량유효`·`대용량만료`는 최종·이전을 알 수 없으므로 `UNKNOWN`입니다. Drive 파일 링크가 없으면 `SEPARATE_STORAGE`이고 만료는 `SEPARATE_STORAGE_EXPIRED` 표시를 더합니다. Drive 파일 링크가 있으면 그 파일을 씁니다.
 - 열: 기수, 수업일, 담당교수, 분야, 과제명, 조, 제출자, 제출일, 버전상태, 비고, 이메일제목, 메일링크, 드라이브_파일명, 드라이브_링크. 하나라도 없거나 중복이면 전체를 거부합니다.
-- 사용자 칩은 [`CellData.chipRuns`](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/cells)의 `personProperties.email`, 표시명은 셀 메모(`note`)에서 읽습니다. 메모와 표시값이 다르면 검토 대상으로 표시합니다.
+- 사용자 칩은 [`CellData.chipRuns`](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/cells)의 `personProperties.email`, 표시명은 셀 메모(`note`)에서 읽고 `원본 메일 제출자 표시명: ` 접두사는 제거합니다. 칩 표시값이 그 이메일이거나 `@`이면 비교하지 않고, 그 밖의 값이 메모와 다르면 검토 대상으로 표시합니다. 복수 칩은 `MULTIPLE_SUBMITTERS`입니다. 어느 경우에도 계정·학적을 자동 연결하지 않습니다.
 - 수업일과 제출일은 별도 값입니다. '조'가 비었거나 불명확하면 `UNKNOWN`이며 조 제출을 조원 전원의 실적으로 보지 않습니다.
 - Drive 파일이 없으면 `SEPARATE_STORAGE`(대용량 별도 관리)·`MAIL_ONLY`·`EXTERNAL_LINK`·`MISSING`으로 구분합니다. 외부 링크는 수집하지 않습니다.
 - 출처 키는 행 번호·버전상태·파일 ID를 쓰지 않습니다. 저장 유일성은 `(sourceKey, driveFileId)`로 하고, 파일이 나중에 연결되면 새 항목이 아니라 변경으로 봅니다. 기수·과제명·제출자 등 키 재료를 시트에서 고치면 새 키가 되므로 dry-run에서 원본 누락과 새 항목으로 검토합니다.
 - 출처 키는 salt 없는 SHA-256이고 재료에 제출자 이메일·이름이 들어갑니다. 후보 값을 대입해 확인할 수 있으므로 **개인정보로 취급**해 로그·외부에 내보내지 않고 보존·파기 대상에 포함합니다(#142).
 - 키 충돌: 메타데이터가 같고 파일·버전상태·비고 등이 다른 행은 같은 `sourceKey`를 가지며 모두 `SOURCE_KEY_COLLISION`입니다. 파일 ID가 다르면 `(sourceKey, driveFileId)`로 구분됩니다. 파일 ID까지 같거나 둘 다 없으면 저장 키가 겹치므로 자동 반영하지 않고 검토 대상으로 남깁니다.
 - 조 표기는 `개인`, 숫자(`2`, `2조`, `2팀`, `1, 2조`), 문자+`조`/`팀`, `조별`·`팀별`만 인정합니다. `-`, `없음`, `X` 등 그 밖의 값은 `UNKNOWN`입니다.
-- Google 문서 형식 링크(`docs.google.com`, `rtpof=true` 제외)는 원본 파일이 아니므로 `EXTERNAL_LINK`입니다. 파일 링크가 여러 개면 `MULTIPLE_FILE_LINKS`와 `MISSING`이며 사람이 고를 때까지 원본 없음으로 분류하지 않습니다. 메일 열의 `-`·`없음`은 메일 근거로 보지 않습니다.
+- Google 문서 형식 링크(`docs.google.com`, `rtpof=true` 제외)는 원본 파일이 아니므로 `EXTERNAL_LINK`입니다. 파일 링크가 여러 개면 어느 파일인지 정하지 않아 `driveFileId`는 비우고 `availability` 값은 `MISSING`이 됩니다. 다만 파일이 없다는 뜻의 `NO_DRIVE_FILE` 표시는 붙이지 않고 `MULTIPLE_FILE_LINKS`로 표시해 사람이 고를 때까지 검토 대상으로 둡니다. 메일 열의 `-`·`없음`은 메일 근거로 보지 않습니다.
 - 완전 중복 행, 키 충돌, 한 파일을 여러 행이 가리키는 경우를 각각 표시합니다. 내용 동일성은 이름·크기가 아니라 파일 ID와 MD5/SHA-256으로 판정합니다.
+
+## 다운로드 검증 계약
+
+- `openFile`은 호출자가 넘긴 승인 당시 값(SHA-256, MD5, revision) 중 있는 것을 모두 현재 메타데이터와 대조하고, 하나라도 다르면 본문을 요청하지 않고 `CHANGED`입니다.
+- 전송 중에는 크기와 Drive가 알려준 SHA-256·MD5를 모두 계산해 대조합니다.
+- **검증 한계:** Drive가 해시를 주지 않는 파일은 크기(와 호출자가 넘긴 revision)만 확인하므로 같은 크기의 다른 내용은 발견하지 못합니다. 해시는 Drive의 메타데이터와 비교하는 것이며 원본 메일 첨부와의 일치를 보증하지 않습니다.
+- 이동·삭제·권한 철회는 요청마다 다시 확인합니다. 다만 폴더 공유만 해제하면 목록 요청은 오류가 아니라 빈 결과가 될 수 있으므로, 빈 목록을 삭제로 해석해 이력을 지우지 않습니다.
 
 ## 2단계 데이터 모델 제안
 
@@ -100,3 +110,59 @@
 7. 실제 환경 확인: `alt=media` 응답이 redirect 없이 오는지, 시트의 칩·메모·날짜·버전상태 표기가 위 규칙과 맞는지, 대용량 상한(현재 200MiB)
 
 [#268](https://github.com/Human-Renaissance-Academy/hra/issues/268)의 Private Blob 검증은 별도 범위이며 이 기능은 Blob을 쓰지 않습니다. [#621](https://github.com/Human-Renaissance-Academy/hra/issues/621)의 20기 주차별 수업 안내와도 저장·인가·상태를 섞지 않습니다.
+
+## 실제 연결 사전 점검
+
+`scripts/ops/academic-archive-preflight.mjs`는 **합성 자료만 담은 QA 폴더·시트**로 실제 Google 연결을 확인합니다. 운영 아카이브나 학생 자료를 대상으로 실행하지 않습니다. 아직 실행한 적이 없으며 아래 절차 중 Google 쪽 작업은 운영자가 합니다.
+
+### 준비 (운영자)
+
+1. 전용 Google Cloud 프로젝트에서 Drive API, Sheets API, IAM Service Account Credentials API(`iamcredentials.googleapis.com`)를 사용 설정하고 전용 서비스 계정을 만듭니다. 프로젝트 IAM 역할은 부여하지 않습니다.
+2. 합성 폴더를 만들고 개인정보 없는 작은 파일 두 개 이상을 올립니다(Google 문서 형식이 아닌 PDF 등, 각 10MiB 이하).
+3. 새 시트에 [합성 CSV](academic-drive-archive-preflight-sheet.csv)를 가져옵니다. 시트 파일은 **합성 폴더 밖**에 둡니다.
+    - `합성파일A_링크로_교체`·`합성파일B_링크로_교체`를 2번 파일의 링크로 바꿉니다.
+    - 한 행 이상의 `제출자`를 사용자 칩으로 바꿉니다(`@` 입력 후 QA 시험 계정 선택). 실제 학생·개인 주소를 쓰지 않습니다.
+    - 그 셀에 메모 `원본 메일 제출자 표시명: 합성학생`을 답니다. CSV 가져오기로는 칩과 메모가 만들어지지 않습니다.
+4. 폴더와 시트를 서비스 계정 이메일에 **뷰어로만** 공유합니다. 링크 공개나 다른 대상 공유는 하지 않습니다.
+5. 공유하지 않는 합성 파일 하나를 폴더 밖에 따로 만들고 ID를 적어 둡니다. ID가 틀려도 '없음'으로 보이므로 주소창에서 그대로 복사합니다.
+
+### 키 없는 단기 토큰
+
+실행하는 사람에게 그 서비스 계정에 대한 `roles/iam.serviceAccountTokenCreator`를 부여합니다([가장 사용 안내](https://docs.cloud.google.com/docs/authentication/use-service-account-impersonation)). Drive·Sheets는 `cloud-platform` scope 토큰을 받지 않으므로 scope를 지정할 수 있는 [`generateAccessToken`](https://docs.cloud.google.com/iam/docs/reference/credentials/rest/v1/projects.serviceAccounts/generateAccessToken)으로 발급합니다. `drive.readonly`는 Drive [`files.get`](https://developers.google.com/workspace/drive/api/reference/rest/v3/files/get)과 [`spreadsheets.get`](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get)에 모두 허용됩니다. `gcloud auth print-access-token`의 [공식 참조](https://docs.cloud.google.com/sdk/gcloud/reference/auth/print-access-token)에는 `--scopes`가 없어 이 절차는 그 옵션에 의존하지 않습니다.
+
+```bash
+SA="<서비스 계정 이메일>"
+export HRA_ARCHIVE_PREFLIGHT_ACCESS_TOKEN="$(
+  curl -sS --fail -X POST \
+    -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+    -H "Content-Type: application/json" \
+    -d '{"scope":["https://www.googleapis.com/auth/drive.readonly"],"lifetime":"600s"}' \
+    "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${SA}:generateAccessToken" |
+  node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).accessToken'
+)"
+```
+
+키를 이미 발급했다면 토큰 대신 `HRA_ARCHIVE_PREFLIGHT_CLIENT_EMAIL`과 `HRA_ARCHIVE_PREFLIGHT_PRIVATE_KEY`를 씁니다. 두 방식을 함께 설정하면 거부합니다. 값은 셸 기록·`.env` 파일·저장소·이슈에 남기지 않습니다.
+
+### 실행
+
+`HRA_ARCHIVE_PREFLIGHT_FOLDER_ID`, `_SHEET_ID`, `_SHEET_TITLE`, `_OUTSIDE_FILE_ID`를 설정합니다. 폴더에 올린 파일의 로컬 `sha256sum` 값을 `_EXPECTED_SHA256`에 넣으면 업로드 원본까지 대조합니다(선택).
+
+```bash
+node scripts/ops/academic-archive-preflight.mjs            # 설정 유무만 확인, 네트워크 없음
+node scripts/ops/academic-archive-preflight.mjs --connect  # 실제 읽기
+```
+
+`VERCEL`, `VERCEL_ENV`, `DATABASE_URL`, `HRA_TEST_DATABASE_URL` 중 하나라도 있으면 실행을 거부합니다. 출력은 검사 이름·코드·개수뿐이며 종료 코드는 통과 0, 검사 실패 1, 거부·설정 부족 2입니다.
+
+| 검사 | 통과 조건 |
+| --- | --- |
+| `drive_list` | 파일 2개 이상을 2쪽 이상으로 나눠 읽음 |
+| `sheet_read` | 실제 공급자로 행을 나눠 읽고 사용자 칩·메모·폴더 파일 링크를 확인 |
+| `download_sha256` | 내려받은 내용의 SHA-256이 Drive 값(선택: 로컬 값)과 일치 |
+| `unshared_file_denied` | 공유하지 않은 파일을 Google이 403·404로 거부 |
+| `outside_folder_rejected` | 계정이 읽을 수 있는 폴더 밖 시트를 앱이 `OUTSIDE_FOLDER`로 거부 |
+
+### 공유 해제 확인
+
+`--connect`가 `preflight=PASS`인 것을 확인한 뒤, 운영자가 폴더와 시트의 서비스 계정 공유를 제거하고 **같은 명령을 다시 실행**합니다. 반영에는 시간이 걸릴 수 있습니다. 기대 결과는 `drive_list status=FAIL code=NOT_ENOUGH_FILES files=0`(또는 `NOT_FOUND`·`PERMISSION_DENIED`), `sheet_read status=FAIL code=PERMISSION_DENIED`(또는 `NOT_FOUND`), `preflight=FAIL`입니다. 점검 후 토큰 변수를 지우고 임시 키가 있으면 폐기합니다.

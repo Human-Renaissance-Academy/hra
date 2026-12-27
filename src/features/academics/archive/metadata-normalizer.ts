@@ -40,6 +40,11 @@ export function parseDriveFileId(value: string): string | null {
 const clean = (value: string) => value.normalize("NFC").replace(/\s+/g, " ").trim();
 const hash = (values: unknown) => createHash("sha256").update(JSON.stringify(values)).digest("hex");
 
+/** '18', '18기', 'HRA18' 표기만 인정합니다. 다른 접두사·0으로 시작하는 수·세 자리 수는 거부합니다. */
+const COHORT = /^(?:HRA[ -]?)?([1-9]\d?)\s*기?$/;
+/** 칩 셀 메모가 표시명 앞에 붙이는 알려진 안내 문구 */
+const SUBMITTER_NOTE_PREFIX = /^원본 메일 제출자 표시명\s*[:：]\s*/;
+
 /** 비어 있음을 뜻하는 표기 */
 const BLANK = /^(|[-–—ㅡ]+|[xX]|없음|해당\s*없음|N\/?A)$/i;
 /** 알려진 조 표기만 조별로 봅니다. 그 밖의 값은 추정하지 않습니다. */
@@ -82,7 +87,7 @@ export function parseSheetDate(cell: RawCell): { date: string; time: string | nu
 /** 사용자 칩이 있으면 이메일과 메모 표시명, 없으면 셀 문자열을 그대로 둡니다. */
 function readSubmitters(cell: RawCell, issues: ArchiveIssue[]): ArchiveSubmitter[] {
   const text = clean(cell.text);
-  const note = clean(cell.note);
+  const note = clean(cell.note).replace(SUBMITTER_NOTE_PREFIX, "");
   const emails = [...new Set(cell.people.map((email) => email.trim().toLowerCase()))].filter(
     Boolean,
   );
@@ -94,8 +99,10 @@ function readSubmitters(cell: RawCell, issues: ArchiveIssue[]): ArchiveSubmitter
     issues.push("MULTIPLE_SUBMITTERS");
     return emails.map((email) => ({ email, label: "" }));
   }
-  if (note && text && text !== "@" && note !== text) issues.push("SUBMITTER_LABEL_MISMATCH");
-  return [{ email: emails[0], label: note || (text === "@" ? "" : text) }];
+  // 칩 표시값이 그 이메일 자체이거나 '@'이면 이름이 아니므로 메모와 비교하지 않습니다.
+  const shown = text === "@" || text.toLowerCase() === emails[0] ? "" : text;
+  if (note && shown && note !== shown) issues.push("SUBMITTER_LABEL_MISMATCH");
+  return [{ email: emails[0], label: note || shown }];
 }
 
 function readVersion(text: string): ArchiveRecord["versionStatus"] {
@@ -103,6 +110,12 @@ function readVersion(text: string): ArchiveRecord["versionStatus"] {
   if (/^(최종|최종본|최신|최신본)$/.test(value)) return "FINAL";
   if (/^(이전|이전본|이전버전|구버전|과거|과거본)$/.test(value)) return "PREVIOUS";
   return "UNKNOWN";
+}
+
+/** 대용량 첨부 상태 표기. 최종·이전 여부는 알 수 없으므로 버전상태는 UNKNOWN으로 둡니다. */
+function readSeparateStatus(text: string): "VALID" | "EXPIRED" | null {
+  const match = /^대용량(유효|만료)$/.exec(text.replace(/\s/g, ""));
+  return match ? (match[1] === "만료" ? "EXPIRED" : "VALID") : null;
 }
 
 /** Google 문서 형식 링크는 원본 파일이 아닙니다. Office 호환 모드(rtpof)는 업로드 파일입니다. */
@@ -116,6 +129,7 @@ function readFile(
   nameCell: RawCell,
   linkCell: RawCell,
   note: string,
+  separateStatus: ReturnType<typeof readSeparateStatus>,
   hasMailReference: boolean,
   issues: ArchiveIssue[],
 ): { driveFileId: string | null; availability: ArchiveAvailability } {
@@ -139,7 +153,9 @@ function readFile(
     return { driveFileId: null, availability: "MISSING" };
   }
   issues.push("NO_DRIVE_FILE");
-  const separate = /대용량|별도\s*(관리|보관|저장)/.test(`${note} ${linkCell.text}`);
+  if (separateStatus === "EXPIRED") issues.push("SEPARATE_STORAGE_EXPIRED");
+  const separate =
+    separateStatus !== null || /대용량|별도\s*(관리|보관|저장)/.test(`${note} ${linkCell.text}`);
   return {
     driveFileId: null,
     availability: separate
@@ -154,7 +170,7 @@ function readFile(
 
 function normalizeRow({ cells, rowNumber }: RawArchiveRow): ArchiveRecord {
   const issues: ArchiveIssue[] = [];
-  const cohortMatch = /^(\d{1,3})\s*기?$/.exec(clean(cells.cohort.text));
+  const cohortMatch = COHORT.exec(clean(cells.cohort.text));
   const cohort = cohortMatch ? Number(cohortMatch[1]) : null;
   if (cohort === null) issues.push("INVALID_COHORT");
   const classDate = parseSheetDate(cells.classDate)?.date ?? null;
@@ -180,7 +196,15 @@ function normalizeRow({ cells, rowNumber }: RawArchiveRow): ArchiveRecord {
     cells.messageLink.links[0] ?? clean(cells.messageLink.text),
   ];
   const hasMailReference = mail.some((value) => !BLANK.test(value));
-  const file = readFile(cells.fileName, cells.fileLink, note, hasMailReference, issues);
+  const separateStatus = readSeparateStatus(cells.versionStatus.text);
+  const file = readFile(
+    cells.fileName,
+    cells.fileLink,
+    note,
+    separateStatus,
+    hasMailReference,
+    issues,
+  );
   if (versionStatus === "PREVIOUS" && issues.includes("NO_DRIVE_FILE"))
     issues.push("PREVIOUS_WITHOUT_FILE");
 
@@ -212,7 +236,11 @@ function normalizeRow({ cells, rowNumber }: RawArchiveRow): ArchiveRecord {
     ...file,
     hasMailReference,
   } as const;
-  return { ...values, sourceKey, contentHash: hash(values), issues, rowNumber };
+  // 유효→만료 변경도 동기화에서 변경으로 보이도록 내용 해시에 포함합니다.
+  const contentHash = hash(
+    issues.includes("SEPARATE_STORAGE_EXPIRED") ? { ...values, separateExpired: true } : values,
+  );
+  return { ...values, sourceKey, contentHash, issues, rowNumber };
 }
 
 /** 빈 행은 버리고, 행 사이의 중복·키 충돌·파일 공유를 표시합니다. 입력 순서에 결과 키가 좌우되지 않습니다. */
