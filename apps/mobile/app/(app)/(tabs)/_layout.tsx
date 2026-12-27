@@ -5,7 +5,7 @@
  * - 각 탭의 활성/비활성 Ionicons 아이콘, 한국어 제목 및 탭 접근성 레이블(ko.ui.tabA11y) 설정
  * - 웹사이트와 일관된 브랜드 활성 색상(#2563EB)과 정돈된 상단 헤더/하단 탭 스타일 적용
  */
-import { StyleSheet } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import type { ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +27,10 @@ function renderTabIcon(
 export default function TabLayout() {
   // 기본 높이(49)는 아이콘과 한글 라벨을 담지 못해 라벨이 잘리므로, 시스템 탐색 영역을 뺀 높이를 넓힙니다.
   const { bottom } = useSafeAreaInsets();
+  // 시스템 글꼴을 키우면 라벨 줄 높이도 커지므로 늘어난 만큼 탭 바를 함께 높입니다.
+  const { fontScale } = useWindowDimensions();
+  const contentHeight =
+    TAB_BAR_CONTENT_HEIGHT + Math.ceil(theme.typography.caption.lineHeight * Math.max(0, fontScale - 1));
   return (
     <Tabs
       screenOptions={{
@@ -35,7 +39,7 @@ export default function TabLayout() {
         // 라이브러리가 넣는 하단 시스템 영역 여백을 덮어쓰지 않도록 paddingBottom 에도 더합니다.
         tabBarStyle: [
           styles.tabBar,
-          { height: TAB_BAR_CONTENT_HEIGHT + bottom, paddingBottom: theme.spacing.xs + bottom },
+          { height: contentHeight + bottom, paddingBottom: theme.spacing.xs + bottom },
         ],
         tabBarLabelStyle: styles.tabBarLabel,
         headerStyle: styles.header,
@@ -95,7 +99,8 @@ export default function TabLayout() {
   );
 }
 
-const TAB_BAR_CONTENT_HEIGHT = 64;
+// 위아래 여백(8)·테두리(1)를 뺀 57dp 안에 아이콘(28)·라벨(18)·항목 여백(10)이 들어갑니다.
+const TAB_BAR_CONTENT_HEIGHT = 66;
 
 const styles = StyleSheet.create({
   tabBar: {
