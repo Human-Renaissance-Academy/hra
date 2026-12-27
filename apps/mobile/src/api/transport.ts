@@ -78,7 +78,8 @@ export function createTimedFetch(fetcher: FetchTransport, timeoutMs = DEFAULT_TI
         const bytes = new Uint8Array(size);
         let offset = 0;
         for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-        return new Response(bytes.buffer, { status: response.status, headers: response.headers, statusText: response.statusText });
+        // 기기의 Response(RN whatwg-fetch)는 ArrayBuffer 본문을 Latin-1로 읽어 한글이 깨지므로 UTF-8로 직접 풉니다.
+        return new Response(new TextDecoder().decode(bytes), { status: response.status, headers: response.headers, statusText: response.statusText });
       }
       return wrapped;
     } catch (error) {

@@ -73,6 +73,11 @@ export function createApiClient(options: ApiClientOptions = {}) {
   });
   client.use({ async onResponse({ response }) {
     if (!response.ok) throw await parseApiError(response);
+    // 캡티브 포털·프록시의 200 HTML은 JSON 파싱 오류(SyntaxError)로 새어 세션 복원이 로딩에 멈추므로 여기서 변환합니다.
+    if (response.headers.get('content-type')?.includes('text/html')) {
+      void response.body?.cancel();
+      throw new ApiError({ status: 503, code: 'UNAVAILABLE' });
+    }
     return response;
   } });
   return client;
