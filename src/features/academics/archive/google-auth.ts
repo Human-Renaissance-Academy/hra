@@ -23,6 +23,9 @@ export function createServiceAccountTokenProvider(
   let cached: { token: string; expiresAt: number } | undefined;
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
   return {
+    invalidate() {
+      cached = undefined;
+    },
     async getAccessToken(signal) {
       if (cached && cached.expiresAt - 60_000 > now()) return cached.token;
       const issuedAt = Math.floor(now() / 1000);

@@ -110,7 +110,10 @@ export interface ArchiveSubmitter {
 }
 
 export interface ArchiveRecord {
-  /** 행 번호·버전상태·파일 ID에 의존하지 않는 출처 키. 저장 유일성은 (sourceKey, driveFileId)입니다. */
+  /**
+   * 행 번호·버전상태·파일 ID에 의존하지 않는 출처 키. 저장 유일성은 (sourceKey, driveFileId)입니다.
+   * salt 없는 해시이고 재료에 이메일이 있으므로 개인정보로 취급하며 로그·외부에 내보내지 않습니다.
+   */
   sourceKey: string;
   /** 정규화한 메타데이터 전체의 해시. 변경 감지에만 씁니다. */
   contentHash: string;

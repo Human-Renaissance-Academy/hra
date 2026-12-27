@@ -8,6 +8,8 @@ import { ArchiveError } from "./contracts";
 export type Transport = (url: string, init: RequestInit) => Promise<Response>;
 export interface AccessTokenProvider {
   getAccessToken(signal?: AbortSignal): Promise<string>;
+  /** 공급자가 401을 돌려주면 보관한 토큰을 버립니다. */
+  invalidate?(): void;
 }
 export interface GoogleHttpOptions {
   tokens: AccessTokenProvider;
@@ -16,7 +18,12 @@ export interface GoogleHttpOptions {
   timeoutMs?: number;
   maxAttempts?: number;
   sleep?: (ms: number) => Promise<void>;
+  /** JSON 응답 본문 상한 */
+  maxJsonBytes?: number;
 }
+
+const DEFAULT_MAX_JSON_BYTES = 20 * 1024 * 1024;
+const MAX_ERROR_BYTES = 64 * 1024;
 
 const ALLOWED_ORIGINS = new Set([
   "https://sheets.googleapis.com",
@@ -24,10 +31,53 @@ const ALLOWED_ORIGINS = new Set([
   "https://oauth2.googleapis.com",
 ]);
 const RETRY_REASONS = new Set(["rateLimitExceeded", "userRateLimitExceeded"]);
+const QUOTA_REASONS = new Set(["dailyLimitExceeded", "downloadQuotaExceeded"]);
+
+/** 상한을 넘으면 연결을 끊고 실패합니다. 전체를 먼저 받은 뒤 검사하지 않습니다. */
+async function readText(response: Response, limit: number): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  for (let size = 0; ;) {
+    const next = await reader.read();
+    if (next.done) return Buffer.concat(chunks).toString("utf8");
+    size += next.value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => undefined);
+      throw new ArchiveError("LIMIT_EXCEEDED");
+    }
+    chunks.push(next.value);
+  }
+}
+
+/** 재시도 대기 중에도 호출자가 중단할 수 있습니다. */
+function pause(ms: number, signal?: AbortSignal, sleep?: GoogleHttpOptions["sleep"]) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(new ArchiveError("ABORTED"));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    };
+    const onAbort = () => {
+      done();
+      reject(new ArchiveError("ABORTED"));
+    };
+    const finish = () => {
+      done();
+      resolve();
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    if (sleep) sleep(ms).then(finish, reject);
+    else timer = setTimeout(finish, ms);
+  });
+}
 
 async function errorReasons(response: Response): Promise<string[]> {
   try {
-    const body = (await response.json()) as { error?: { errors?: { reason?: unknown }[] } };
+    const body = JSON.parse(await readText(response, MAX_ERROR_BYTES)) as {
+      error?: { errors?: { reason?: unknown }[] };
+    };
     return (body.error?.errors ?? []).map((item) => String(item.reason));
   } catch {
     return []; // 본문이 없거나 JSON이 아니면 상태 코드만으로 분류합니다.
@@ -45,7 +95,8 @@ async function classify(response: Response): Promise<{ error: ArchiveError; retr
   if (status === 403) {
     const reasons = await errorReasons(response);
     if (reasons.some((reason) => RETRY_REASONS.has(reason))) return fail("RATE_LIMITED", true);
-    if (reasons.includes("dailyLimitExceeded")) return fail("RATE_LIMITED");
+    // 일일·파일별 다운로드 할당량은 권한 철회가 아니며 곧바로 재시도하지 않습니다.
+    if (reasons.some((reason) => QUOTA_REASONS.has(reason))) return fail("RATE_LIMITED");
     return fail("PERMISSION_DENIED");
   }
   if (status === 404) return fail("NOT_FOUND");
@@ -63,7 +114,6 @@ export async function googleRequest<T>(
 ): Promise<T> {
   if (!ALLOWED_ORIGINS.has(new URL(url).origin)) throw new ArchiveError("REDIRECT_BLOCKED");
   const transport = options.transport ?? fetch;
-  const sleep = options.sleep ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)));
   const maxAttempts = options.maxAttempts ?? 3;
   for (let attempt = 1; ; attempt++) {
     if (init.signal?.aborted) throw new ArchiveError("ABORTED");
@@ -91,6 +141,7 @@ export async function googleRequest<T>(
         signal: controller.signal,
       });
       if (response.ok && !response.redirected) return await read(response);
+      if (response.status === 401) options.tokens.invalidate?.();
       failure = await classify(response);
       const retryAfter = Number(response.headers.get("retry-after"));
       if (retryAfter > 0) delay = Math.min(retryAfter * 1000, 10_000);
@@ -104,7 +155,7 @@ export async function googleRequest<T>(
       init.signal?.removeEventListener("abort", abort);
     }
     if (!failure.retry || attempt >= maxAttempts) throw failure.error;
-    await sleep(delay);
+    await pause(delay, init.signal, options.sleep);
   }
 }
 
@@ -117,7 +168,7 @@ export async function googleJson(
     options,
     url,
     async (response) => {
-      const text = await response.text();
+      const text = await readText(response, options.maxJsonBytes ?? DEFAULT_MAX_JSON_BYTES);
       try {
         return JSON.parse(text) as unknown;
       } catch {

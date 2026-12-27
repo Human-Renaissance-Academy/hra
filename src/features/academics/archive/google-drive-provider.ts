@@ -56,62 +56,79 @@ function toFile(item: DriveItem): ArchiveFile {
   };
 }
 
-/** 크기·MD5를 확인하며 그대로 전달합니다. 청크 대기 시간이 넘거나 중단되면 원본 연결도 취소합니다. */
+/**
+ * 크기·MD5를 확인하며 전달합니다. 마지막 청크는 검증이 끝날 때까지 붙잡아,
+ * 내용이 다르면 완전한 다운로드로 보이지 않게 합니다.
+ * 중단·전체 시간 초과는 소비자가 읽지 않는 동안에도 원본 연결을 취소합니다.
+ */
 function verifiedStream(
   source: ReadableStream<Uint8Array>,
   file: ArchiveFile,
-  idleMs: number,
-  signal?: AbortSignal,
+  limits: { idleMs: number; totalMs: number; signal?: AbortSignal },
 ): ReadableStream<Uint8Array> {
   const reader = source.getReader();
   const md5 = file.md5 ? createHash("md5") : null;
   let received = 0;
+  let held: Uint8Array | undefined;
+  let settled = false;
+  let release = () => {};
   const stop = () => reader.cancel().catch(() => undefined);
-
-  function read() {
-    return new Promise<ReadableStreamReadResult<Uint8Array>>((resolve, reject) => {
-      const fail = (error: ArchiveError) => {
-        done();
-        reject(error);
-        void stop();
-      };
-      const onAbort = () => fail(new ArchiveError("ABORTED"));
-      const timer = setTimeout(() => fail(new ArchiveError("TIMEOUT")), idleMs);
-      const done = () => {
-        clearTimeout(timer);
-        signal?.removeEventListener("abort", onAbort);
-      };
-      if (signal?.aborted) return onAbort();
-      signal?.addEventListener("abort", onAbort, { once: true });
-      reader.read().then(
-        (next) => {
-          done();
-          resolve(next);
-        },
-        () => fail(new ArchiveError("UNAVAILABLE")),
-      );
-    });
-  }
+  const settle = () => {
+    settled = true;
+    held = undefined;
+    release();
+  };
+  let fail: (code: ArchiveError["code"]) => void;
 
   return new ReadableStream<Uint8Array>(
     {
-      async pull(controller) {
-        const next = await read();
-        if (next.done) {
-          if (received !== file.sizeBytes || (md5 && md5.digest("hex") !== file.md5))
-            throw new ArchiveError("CHANGED");
-          controller.close();
-          return;
-        }
-        received += next.value.byteLength;
-        if (received > file.sizeBytes) {
+      start(controller) {
+        fail = (code) => {
+          if (settled) return;
+          settle();
+          controller.error(new ArchiveError(code));
           void stop();
-          throw new ArchiveError("CHANGED");
+        };
+        const onAbort = () => fail("ABORTED");
+        const total = setTimeout(() => fail("TIMEOUT"), limits.totalMs);
+        release = () => {
+          clearTimeout(total);
+          limits.signal?.removeEventListener("abort", onAbort);
+        };
+        if (limits.signal?.aborted) onAbort();
+        else limits.signal?.addEventListener("abort", onAbort, { once: true });
+      },
+      async pull(controller) {
+        while (!settled) {
+          const idle = setTimeout(() => fail("TIMEOUT"), limits.idleMs);
+          let next: ReadableStreamReadResult<Uint8Array>;
+          try {
+            next = await reader.read();
+          } catch {
+            return fail("UNAVAILABLE");
+          } finally {
+            clearTimeout(idle);
+          }
+          if (settled) return;
+          if (next.done) {
+            if (received !== file.sizeBytes || (md5 && md5.digest("hex") !== file.md5))
+              return fail("CHANGED");
+            if (held) controller.enqueue(held);
+            settle();
+            controller.close();
+            return;
+          }
+          if (next.value.byteLength === 0) continue;
+          received += next.value.byteLength;
+          if (received > file.sizeBytes) return fail("CHANGED");
+          md5?.update(next.value);
+          const ready = held;
+          held = next.value;
+          if (ready) return controller.enqueue(ready);
         }
-        md5?.update(next.value);
-        controller.enqueue(next.value);
       },
       async cancel() {
+        settle();
         await stop();
       },
     },
@@ -125,6 +142,8 @@ export function createGoogleDriveSource(
     maxDepth?: number;
     maxEntries?: number;
     idleTimeoutMs?: number;
+    /** 다운로드 한 건의 전체 시간 상한 */
+    maxStreamMs?: number;
   },
 ): ArchiveFileSource {
   const maxDepth = options.maxDepth ?? 8;
@@ -234,7 +253,11 @@ export function createGoogleDriveSource(
       );
       return {
         file,
-        stream: verifiedStream(body, file, options.idleTimeoutMs ?? 30_000, open.signal),
+        stream: verifiedStream(body, file, {
+          idleMs: options.idleTimeoutMs ?? 30_000,
+          totalMs: options.maxStreamMs ?? 10 * 60_000,
+          signal: open.signal,
+        }),
       };
     },
   };

@@ -83,6 +83,102 @@ describe("Drive 읽기 전용 공급자", () => {
     expect(transport.mock.calls.some(([url]) => url.includes("alt=media"))).toBe(false);
   });
 
+  it.each<[string, (id: string) => Response]>([
+    ["다른 폴더로 이어지는 상위", () => json({ ...folder, parents: ["synthetic-other-root"] })],
+    ["휴지통의 상위", () => json({ ...folder, trashed: true })],
+    ["404 상위", () => json({}, 404)],
+    ["403 상위", () => json({}, 403)],
+  ])("%s는 OUTSIDE_FOLDER이다", async (_name, parent) => {
+    const transport = vi.fn<Transport>(async (url) => {
+      const id = new URL(url).pathname.split("/").at(-1)!;
+      if (id === FILE_A) return json(item());
+      if (id === SUB) return parent(id);
+      return json({ ...folder, id, parents: [] });
+    });
+    const source = createGoogleDriveSource({ tokens, transport, rootFolderId: ROOT });
+    await expect(source.openFile(FILE_A)).rejects.toMatchObject(code("OUTSIDE_FOLDER"));
+    expect(transport.mock.calls.some(([url]) => url.includes("alt=media"))).toBe(false);
+  });
+
+  it("깊이 상한을 넘으면 승인 폴더 아래여도 OUTSIDE_FOLDER이다", async () => {
+    const second = "synthetic-folder-222";
+    const transport: Transport = async (url) => {
+      const id = new URL(url).pathname.split("/").at(-1)!;
+      if (id === FILE_A) return json(item());
+      return json({ ...folder, id, parents: [id === SUB ? second : ROOT] });
+    };
+    const options = { tokens, transport, rootFolderId: ROOT };
+    await expect(createGoogleDriveSource(options).getFile(FILE_A)).resolves.toBeDefined();
+    await expect(
+      createGoogleDriveSource({ ...options, maxDepth: 1 }).getFile(FILE_A),
+    ).rejects.toMatchObject(code("OUTSIDE_FOLDER"));
+  });
+
+  it("해시가 다르면 마지막 청크를 내보내지 않는다", async () => {
+    const chunks = ["synthetic-", "CONTENT"].map((part) => new TextEncoder().encode(part));
+    const media = () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            chunks.forEach((chunk) => controller.enqueue(chunk));
+            controller.close();
+          },
+        }),
+      );
+    const reader = (await drive(item(), media).source.openFile(FILE_A)).stream.getReader();
+    expect((await reader.read()).value).toEqual(chunks[0]);
+    await expect(reader.read()).rejects.toMatchObject(code("CHANGED"));
+  });
+
+  it("읽지 않는 동안의 중단과 전체 시간 초과도 원본을 취소한다", async () => {
+    const cancel = vi.fn();
+    const stalled = () => new Response(new ReadableStream({ cancel }));
+    const controller = new AbortController();
+    const aborted = await drive(item(), stalled).source.openFile(FILE_A, {
+      signal: controller.signal,
+    });
+    controller.abort();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    await expect(aborted.stream.getReader().read()).rejects.toMatchObject(code("ABORTED"));
+    const late = await drive(item(), stalled, { maxStreamMs: 5 }).source.openFile(FILE_A);
+    await vi.waitFor(() => expect(cancel).toHaveBeenCalledTimes(2));
+    await expect(late.stream.getReader().read()).rejects.toMatchObject(code("TIMEOUT"));
+    const unused = await drive(item(), stalled).source.openFile(FILE_A);
+    await unused.stream.cancel();
+    expect(cancel).toHaveBeenCalledTimes(3);
+  });
+
+  it("재시도 대기를 중단하고, 다운로드 할당량·401·과대 응답을 구분한다", async () => {
+    const controller = new AbortController();
+    const limited = createGoogleDriveSource({
+      tokens,
+      rootFolderId: ROOT,
+      transport: async () => json({}, 429, { "retry-after": "10" }),
+      sleep: () => {
+        controller.abort();
+        return new Promise<void>(() => {});
+      },
+    });
+    await expect(limited.getFile(FILE_A, controller.signal)).rejects.toMatchObject(code("ABORTED"));
+
+    const invalidate = vi.fn();
+    const run = (response: Response, extra = {}) =>
+      createGoogleDriveSource({
+        tokens: { ...tokens, invalidate },
+        rootFolderId: ROOT,
+        transport: async () => response,
+        ...extra,
+      }).getFile(FILE_A);
+    await expect(
+      run(json({ error: { errors: [{ reason: "downloadQuotaExceeded" }] } }, 403)),
+    ).rejects.toMatchObject(code("RATE_LIMITED"));
+    await expect(run(json({}, 401))).rejects.toMatchObject(code("AUTH_FAILED"));
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    await expect(run(json(item()), { maxJsonBytes: 10 })).rejects.toMatchObject(
+      code("LIMIT_EXCEEDED"),
+    );
+  });
+
   it("ID 형식 위반은 요청 전에 거부하고 크기·버전 조건을 적용한다", async () => {
     const { source, transport } = drive();
     await expect(source.getFile("../etc?x=1")).rejects.toMatchObject(code("INVALID_FILE_ID"));
@@ -277,6 +373,17 @@ describe("서비스 계정 토큰", () => {
     const claims = JSON.parse(Buffer.from(assertion.split(".")[1], "base64url").toString());
     expect(claims).toMatchObject({ scope: ARCHIVE_GOOGLE_SCOPE, iss: credentials.clientEmail });
     expect(transport.mock.calls[0][1].headers).not.toHaveProperty("Authorization");
+  });
+
+  it("폐기한 토큰은 다음 요청에서 다시 발급한다", async () => {
+    const transport = vi.fn<Transport>(async () =>
+      json({ access_token: "synthetic-access", expires_in: 3600 }),
+    );
+    const provider = createServiceAccountTokenProvider(credentials, { transport });
+    await provider.getAccessToken();
+    provider.invalidate!();
+    await provider.getAccessToken();
+    expect(transport).toHaveBeenCalledTimes(2);
   });
 
   it("거부된 키는 AUTH_FAILED이다", async () => {

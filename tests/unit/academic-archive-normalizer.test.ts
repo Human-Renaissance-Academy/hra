@@ -41,7 +41,36 @@ describe("아카이브 메타데이터 정규화", () => {
     });
     expect(record.unit).toBe("UNKNOWN");
     expect(record.issues).toEqual(expect.arrayContaining(["MULTIPLE_SUBMITTERS", "UNIT_UNKNOWN"]));
-    expect(one({ group: "2조" }).unit).toBe("GROUP");
+    for (const group of ["2조", "3", "A조", "조별", "1, 2조"])
+      expect(one({ group }).unit).toBe("GROUP");
+  });
+
+  it.each(["-", "없음", "X", "미정", "해당없음", "?", "확인 필요"])(
+    "알 수 없는 조 표기 %s는 조별로 보지 않는다",
+    (group) => {
+      const record = one({ group });
+      expect(record.unit).toBe("UNKNOWN");
+      expect(record.issues).toContain("UNIT_UNKNOWN");
+    },
+  );
+
+  it("문서 형식 링크, 복수 파일 링크, 빈 메일 표기를 구분한다", () => {
+    const docs = `https://docs.google.com/document/d/${FILE_A}/edit`;
+    expect(one({ fileLink: { links: [docs] } })).toMatchObject({
+      availability: "EXTERNAL_LINK",
+      driveFileId: null,
+    });
+    expect(one({ fileLink: { links: [`${docs}?rtpof=true`] } }).driveFileId).toBe(FILE_A);
+    const many = one({
+      versionStatus: "이전",
+      fileLink: { links: [driveUrl(FILE_A), driveUrl(FILE_B)] },
+    });
+    expect(many).toMatchObject({ availability: "MISSING", driveFileId: null });
+    expect(many.issues).toEqual(["MULTIPLE_FILE_LINKS"]);
+    expect(one({ fileLink: "-", emailSubject: "-", messageLink: "없음" })).toMatchObject({
+      availability: "MISSING",
+      hasMailReference: false,
+    });
   });
 
   it.each<[string, Parameters<typeof row>[0], string]>([

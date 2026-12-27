@@ -40,6 +40,12 @@ export function parseDriveFileId(value: string): string | null {
 const clean = (value: string) => value.normalize("NFC").replace(/\s+/g, " ").trim();
 const hash = (values: unknown) => createHash("sha256").update(JSON.stringify(values)).digest("hex");
 
+/** 비어 있음을 뜻하는 표기 */
+const BLANK = /^(|[-–—ㅡ]+|[xX]|없음|해당\s*없음|N\/?A)$/i;
+/** 알려진 조 표기만 조별로 봅니다. 그 밖의 값은 추정하지 않습니다. */
+const GROUP =
+  /^([1-9]\d?\s*(조|팀)?|[A-Z가나다라마바사아]\s*(조|팀)|[1-9]\d?\s*,\s*[1-9]\d?\s*조|조별|팀별)$/;
+
 /** 존재하는 달력 날짜만 YYYY-MM-DD로 만듭니다. */
 function calendar(year: number, month: number, day: number): string | null {
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -99,6 +105,13 @@ function readVersion(text: string): ArchiveRecord["versionStatus"] {
   return "UNKNOWN";
 }
 
+/** Google 문서 형식 링크는 원본 파일이 아닙니다. Office 호환 모드(rtpof)는 업로드 파일입니다. */
+function isNativeDocumentLink(value: string): boolean {
+  if (!parseDriveFileId(value)) return false;
+  const url = new URL(value.trim());
+  return url.hostname === "docs.google.com" && url.searchParams.get("rtpof") !== "true";
+}
+
 function readFile(
   nameCell: RawCell,
   linkCell: RawCell,
@@ -114,13 +127,17 @@ function readFile(
   const ids = new Set<string>();
   let external = false;
   for (const candidate of candidates) {
-    const id = parseDriveFileId(candidate);
+    const id = isNativeDocumentLink(candidate) ? null : parseDriveFileId(candidate);
     if (id) ids.add(id);
     else external = true;
   }
   if (external) issues.push("EXTERNAL_LINK");
-  if (ids.size > 1) issues.push("MULTIPLE_FILE_LINKS");
   if (ids.size === 1) return { driveFileId: [...ids][0], availability: "DRIVE" };
+  if (ids.size > 1) {
+    // 파일은 있으나 어느 것인지 정할 수 없습니다. 메일 전용·원본 없음 표시를 붙이지 않습니다.
+    issues.push("MULTIPLE_FILE_LINKS");
+    return { driveFileId: null, availability: "MISSING" };
+  }
   issues.push("NO_DRIVE_FILE");
   const separate = /대용량|별도\s*(관리|보관|저장)/.test(`${note} ${linkCell.text}`);
   return {
@@ -129,7 +146,7 @@ function readFile(
       ? "SEPARATE_STORAGE"
       : external
         ? "EXTERNAL_LINK"
-        : hasMailReference && ids.size === 0
+        : hasMailReference
           ? "MAIL_ONLY"
           : "MISSING",
   };
@@ -147,12 +164,11 @@ function normalizeRow({ cells, rowNumber }: RawArchiveRow): ArchiveRecord {
   const assignmentTitle = clean(cells.assignmentTitle.text);
   if (!assignmentTitle) issues.push("MISSING_TITLE");
   const groupLabel = clean(cells.group.text);
-  const unit =
-    !groupLabel || /미정|불명|\?/.test(groupLabel)
-      ? "UNKNOWN"
-      : /^개인/.test(groupLabel)
-        ? "INDIVIDUAL"
-        : "GROUP";
+  const unit = /^개인(\s*과제)?$/.test(groupLabel)
+    ? "INDIVIDUAL"
+    : GROUP.test(groupLabel)
+      ? "GROUP"
+      : "UNKNOWN";
   if (unit === "UNKNOWN") issues.push("UNIT_UNKNOWN");
   const submitters = readSubmitters(cells.submitter, issues);
   const versionStatus = readVersion(cells.versionStatus.text);
@@ -163,9 +179,10 @@ function normalizeRow({ cells, rowNumber }: RawArchiveRow): ArchiveRecord {
     clean(cells.emailSubject.text),
     cells.messageLink.links[0] ?? clean(cells.messageLink.text),
   ];
-  const hasMailReference = mail.some(Boolean);
+  const hasMailReference = mail.some((value) => !BLANK.test(value));
   const file = readFile(cells.fileName, cells.fileLink, note, hasMailReference, issues);
-  if (versionStatus === "PREVIOUS" && !file.driveFileId) issues.push("PREVIOUS_WITHOUT_FILE");
+  if (versionStatus === "PREVIOUS" && issues.includes("NO_DRIVE_FILE"))
+    issues.push("PREVIOUS_WITHOUT_FILE");
 
   const sourceKey = hash([
     "sheet-v1",
