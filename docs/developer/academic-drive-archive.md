@@ -2,7 +2,7 @@
 
 [#164](https://github.com/Human-Renaissance-Academy/hra/issues/164)의 2026-12-27 운영자 결정에 따라, 비공개 Drive와 관리 시트에 정리된 16~20기 과거 과제를 **읽기 전용**으로 활용합니다. 원본을 Blob으로 복제하지 않습니다.
 
-**현재 상태:** 계약·정규화·공급자 코드와 합성 시험만 있습니다. DB 표, 화면, API 경로, 환경변수 읽기, 실제 Google 접속은 없습니다. 운영에서 사용하는 기능이 아닙니다.
+**현재 상태:** 계약·정규화·공급자, DB 표 SQL(미적용), dry-run·apply·수동 연결·인가 서비스와 합성 시험이 있습니다. 화면, API 경로, 다운로드 스트리밍, 실제 Google 접속은 없습니다. 기능 플래그는 기본 비활성이며 운영에서 사용하는 기능이 아닙니다.
 
 ## 모듈 경계
 
@@ -16,7 +16,7 @@
 | `google-http.ts`, `google-auth.ts` | 고정 호스트 요청, timeout·재시도, 서비스 계정 토큰 | 1 |
 | `google-sheets-provider.ts`, `google-drive-provider.ts` | 실제 REST 공급자 (전송 계층 주입) | 1 |
 | `fake-provider.ts` | 합성 환경용 메모리 공급자 | 1 |
-| repository, application-service, authorization, dry-run planner | 저장, 동기화, 인가 | 2 |
+| `repository.ts`, `application-service.ts`, `authorization.ts`, `sync-planner.ts`, `provider-config.ts` | 저장, 동기화, 연결, 인가 | 2 |
 | download-service, 승인자 화면·경로 | 다운로드와 조회 | 3 |
 
 ## 시트 해석 규칙
@@ -32,28 +32,35 @@
 - Google 문서 형식 링크(`docs.google.com`, `rtpof=true` 제외)는 원본 파일이 아니므로 `EXTERNAL_LINK`입니다. 파일 링크가 여러 개면 `MULTIPLE_FILE_LINKS`와 `MISSING`이며 사람이 고를 때까지 원본 없음으로 분류하지 않습니다. 메일 열의 `-`·`없음`은 메일 근거로 보지 않습니다.
 - 완전 중복 행, 키 충돌, 한 파일을 여러 행이 가리키는 경우를 각각 표시합니다. 내용 동일성은 이름·크기가 아니라 파일 ID와 MD5/SHA-256으로 판정합니다.
 
-## 2단계 데이터 모델 제안
+## 데이터 모델과 동기화
 
-아직 만들지 않습니다. 적용은 [DB 변경 절차](database-change-procedure.md)를 따르며 운영 적용은 별도 승인입니다.
+SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절차](database-change-procedure.md)를 따르며 운영에는 적용하지 않았습니다.
 
-| 표 | 주요 열 | 제약 |
+| 표 | 내용 | 제약 |
 | --- | --- | --- |
-| `archive_items` | ID, 출처 유형, `source_key`, `drive_file_id`, revision, MD5/SHA-256, 형식·크기, 기수, 수업일, 과제명, 원 제출일, 등록 시각, 개인/조 구분·확인 상태, 최종/이전, 접근 가능 상태, `content_hash`, 연결 승인 상태 | `(source_key, drive_file_id)` 유일, NULL도 같은 값으로 취급 |
-| `archive_item_students` | 항목, 학적(`cohort_enrollments`), 확인한 승인자·시각 | 승인자의 명시 입력만. 이메일·이름 자동 연결 금지 |
-| `archive_access_log` | 승인자, 항목 ID, 행위, 결과, 시각 | 추가 전용. 파일명·이메일·Drive ID·URL 저장 금지 |
+| `academic_archive_items` | 출처 키, Drive 파일 ID·revision·해시·형식·크기, 시트 메타데이터, 접근·원본·연결 상태, `row_version` | `(source_key, drive_file_id)` 유일(NULL 포함), 삭제 거부 |
+| `academic_archive_links` | 승인자가 확인한 학적 연결과 해제 시각 | 활성 연결 유일, 기수 일치, 개인 항목은 한 명, 삭제 거부 |
+| `academic_archive_access_log` | 행위·결과·상관 ID | 추가 전용. 파일명·이메일·Drive ID·URL 저장 안 함 |
 
-- 제출자 이메일·표시명은 미연결 검토에 필요한 동안만 두며 보존 기간은 [#142](https://github.com/Human-Renaissance-Academy/hra/issues/142)에서 정합니다. 메일 제목·링크 원문은 저장하지 않고 존재 여부만 남깁니다.
-- 동기화는 승인자의 수동 실행이며 dry-run은 쓰기 0건입니다. 결과는 새 항목·변경·중복·이전 버전·미연결·원본 누락·권한 철회·검토 필요로 분류합니다. 반복 실행은 중복을 만들지 않고 시트에서 사라진 행의 이력을 자동 삭제하지 않습니다.
-- Drive는 삭제와 권한 철회를 모두 404로 돌려줄 수 있습니다. 둘을 단정하지 않고 '접근 불가'로 기록합니다.
-- apply는 합성 환경에서만 검증합니다. 운영은 별도 승인과 검토된 연결 계획이 없으면 거부합니다.
+- 제출자 이메일·표시명은 미연결 검토에 필요한 동안만 두며 보존 기간은 [#142](https://github.com/Human-Renaissance-Academy/hra/issues/142)에서 정합니다. 그전에는 삭제 거부 트리거를 유지하고, 파기 방법은 별도 SQL로 정합니다. `source_key`도 개인정보로 취급해 화면·로그에 내보내지 않는 것이 원칙이며, dry-run 결과의 값은 승인자 서버 처리에만 씁니다. 메일 제목·링크 원문은 저장하지 않습니다.
+- dry-run(`previewArchiveSync`)은 쓰기 0건입니다. 결과는 `NEW`·`CHANGED`·`DUPLICATE`·`PREVIOUS_VERSION`·`UNLINKED`·`SOURCE_MISSING`·`ACCESS_REVOKED`·`REVIEW_REQUIRED`이며 한 항목이 여러 분류에 들 수 있습니다.
+- apply(`applyArchiveSync`)는 승인자가 본 `planHash`를 받아 다시 계산한 계획이 같을 때만 SQL 함수 한 번(한 트랜잭션)으로 반영합니다.
+- 가짜 공급자를 쓰는 비운영 실행 밖에서는 `ACADEMIC_ARCHIVE_APPLY_ENABLED=true`와 일치하는 `ACADEMIC_ARCHIVE_APPROVED_PLAN_HASH`가 모두 있어야 합니다.
+- 반복 실행과 행 정렬 변경은 중복을 만들지 않습니다. 시트에서 사라진 항목은 `MISSING`으로만 표시합니다. 시트에서 파일 링크만 지워지거나 여럿이 된 기존 항목은 쓰지 않고 검토 대상으로 둡니다.
+- 연결한 항목의 파일·메타데이터가 바뀌면 `RECHECK`가 되며 승인자가 다시 연결합니다.
+- Drive는 삭제와 권한 철회를 모두 404로 돌려줄 수 있어 둘을 단정하지 않고 `INACCESSIBLE`로 기록합니다.
 
-## 인가 규칙 (2·3단계)
+## 서비스 인터페이스
+
+`application-service.ts`: `previewArchiveSync`, `applyArchiveSync`, `listArchiveItems`, `getArchiveItem`, `linkArchiveItem`, `unlinkArchiveItem`, `confirmArchiveUnit`, `authorizeArchiveDownload`, `recordArchiveDownloadFailure`. 실패는 `ArchiveServiceError`의 고정 코드이며 원본 공급자 오류는 `ArchiveError`로 전달됩니다. `authorizeArchiveDownload`의 반환값은 서버 전용이며 응답에 담지 않습니다.
+
+## 인가 규칙
 
 - 1차 범위는 `ACADEMIC_APPROVER_USER_ID`로 지정한 학사 승인자의 읽기 전용입니다(기존 `requireAcademicApprover` 재사용, 요청마다 확인).
 - 홈페이지 `ADMIN`, `FACULTY` 역할, 어드바이저·조교 배정([#143](https://github.com/Human-Renaissance-Academy/hra/issues/143))만으로는 권한이 생기지 않습니다. 비로그인·`PENDING`·철회 계정은 거부합니다.
 - 학생·교수 공개는 기본 비활성이며 별도 정책 결정 전에는 구현하지 않습니다.
 - 다운로드는 인증 → 내부 ID 검증 → 객체 인가 → 감사 → 공급자 재확인 → 스트리밍 순서입니다. 클라이언트에게 Drive ID·URL을 받지도 보내지도 않습니다. 응답은 [제출 파일 다운로드](academic-submission-files.md)와 같은 `attachment`, `private, no-store`, `nosniff` 원칙을 씁니다.
-- 기능 플래그는 `ACADEMIC_ARCHIVE_ENABLED`(제안, 기본 비활성)입니다.
+- 기능 플래그는 `ACADEMIC_ENABLED`와 `ACADEMIC_ARCHIVE_ENABLED`(기본 비활성)입니다.
 
 ## 위협 모델
 
