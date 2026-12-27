@@ -134,13 +134,15 @@
 SA="<서비스 계정 이메일>"
 export HRA_ARCHIVE_PREFLIGHT_ACCESS_TOKEN="$(
   curl -sS --fail -X POST \
-    -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+    -H @<(printf 'Authorization: Bearer %s' "$(gcloud auth print-access-token)") \
     -H "Content-Type: application/json" \
     -d '{"scope":["https://www.googleapis.com/auth/drive.readonly"],"lifetime":"600s"}' \
     "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${SA}:generateAccessToken" |
   node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).accessToken'
 )"
 ```
+
+`-H @<(…)`는 사용자 토큰이 프로세스 목록(`ps`)에 보이지 않게 합니다(bash). `set -x`가 켜져 있으면 먼저 끕니다. 점검이 끝나면 `unset HRA_ARCHIVE_PREFLIGHT_ACCESS_TOKEN` 하고, 더 점검할 일이 없으면 부여한 `roles/iam.serviceAccountTokenCreator`를 제거합니다.
 
 키를 이미 발급했다면 토큰 대신 `HRA_ARCHIVE_PREFLIGHT_CLIENT_EMAIL`과 `HRA_ARCHIVE_PREFLIGHT_PRIVATE_KEY`를 씁니다. 두 방식을 함께 설정하면 거부합니다. 값은 셸 기록·`.env` 파일·저장소·이슈에 남기지 않습니다.
 
