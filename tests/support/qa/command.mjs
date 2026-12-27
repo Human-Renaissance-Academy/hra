@@ -38,6 +38,7 @@ export async function runInQaEnvironment({
   try {
     environment = await startQaEnvironment(start);
     console.log(`QA_READY ${environment.origin}`);
+    console.log(`QA_LOGIN ${environment.loginUrl}`);
     if (check && !(await check(environment))) process.exitCode = 1;
     if (command.length && !interrupted) {
       child = spawn(command[0], command.slice(1), {

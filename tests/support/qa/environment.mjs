@@ -18,6 +18,8 @@ import {
 } from "../mobile-bearer-runtime.mjs";
 import { createQaPostgres } from "../resource-qa-postgres.mjs";
 import { installQaEnvironmentFixture } from "./fixture.mjs";
+import { qaLoginPath } from "./login-page.mjs";
+import { installManualSamples } from "./manual-samples.mjs";
 import { academicBlobHost, personas, resourceBlobHost } from "./personas.mjs";
 import { stopProcessGroup } from "./process-group.mjs";
 
@@ -104,7 +106,13 @@ export async function stopServer(app, { graceMs } = {}) {
  * 환경을 시작합니다. 반환한 stop()은 여러 번 호출해도 안전하며,
  * 정리 실패·비밀 값 로그 노출·외부 연결 시도가 있으면 예외를 던집니다.
  */
-export async function startQaEnvironment({ dev = false, port, flags = {}, resourceStore } = {}) {
+export async function startQaEnvironment({
+  dev = false,
+  port,
+  flags = {},
+  manual = false,
+  resourceStore,
+} = {}) {
   // 설정 거부는 체크아웃·PostgreSQL 조건보다 먼저 확인합니다.
   for (const [name, value] of Object.entries(flags)) {
     if (!Object.hasOwn(defaultFlags, name) || !["true", "false"].includes(value)) {
@@ -162,6 +170,7 @@ export async function startQaEnvironment({ dev = false, port, flags = {}, resour
       token: academicToken,
       browserTls: true,
     });
+    if (manual) await installManualSamples(cluster, store, academicToken);
     resources = await resourceStore?.create({ host: resourceBlobHost, token: resourceToken });
     const imports = [join(repository, "tests/support/qa/preload.mjs")];
     if (resources) imports.push(resourceStore.preload(resources).href);
@@ -223,11 +232,14 @@ export async function startQaEnvironment({ dev = false, port, flags = {}, resour
     }
     const context = {
       origin,
+      // 브라우저는 localhost로 열어야 인증 redirect와 Cookie의 host가 갈라지지 않습니다.
+      loginUrl: `http://localhost:${appPort}${qaLoginPath}`,
       storeOrigin: store.origin,
       browserStoreOrigin: store.browserOrigin,
       blobHost: academicBlobHost,
       resourceBrowserOrigin: resources?.browserOrigin,
       flags: { ...defaultFlags, ...flags },
+      manual,
     };
     // 시험 도구가 만드는 임시 파일은 실행 폴더에 두어 환경과 함께 지웁니다.
     const temporary = join(cluster.root, "tmp");

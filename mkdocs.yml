@@ -56,6 +56,7 @@ nav:
       - 코드 작성 규칙: contributing/conventions.md
       - 품질 검사와 CI 범위: QUALITY-GATE.md
       - 확장 E2E 회귀: developer/expanded-e2e-quality-gate.md
+      - 격리 수동 QA: developer/manual-qa.md
       - 인증 비용·권한 회수: developer/authentication-measurement.md
       - 브라우저 CSP·HSTS: developer/browser-security-policy.md
       - 저장소 secret·dependency 게이트: developer/repository-security-gates.md

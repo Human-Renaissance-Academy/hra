@@ -21,7 +21,7 @@ process.env.HRA_PUBLIC_E2E_ORIGIN = baseURL;
 
 // 합성 DB를 함께 쓰므로 기존 공개 spec은 데이터에 의존하지 않는 것만 다시 실행합니다.
 const desktopSpecs = [
-  "**/qa-web-{pc,submission,screens}.spec.mts",
+  "**/qa-web-{login,pc,submission,screens}.spec.mts",
   "**/{home,keyboard-navigation,notice-search-history,home-calendar-responsive}.spec.ts",
   "**/faq-accordion.spec.ts",
 ];
@@ -69,12 +69,12 @@ export default defineConfig({
       : []),
     {
       name: "qa-mobile-chromium",
-      testMatch: "**/qa-web-{mobile,submission,screens}.spec.mts",
+      testMatch: "**/qa-web-{login,mobile,submission,screens}.spec.mts",
       use: devices["Pixel 7"],
     },
     {
       name: "qa-mobile-webkit",
-      testMatch: "**/qa-web-{mobile,submission,screens}.spec.mts",
+      testMatch: "**/qa-web-{login,mobile,submission,screens}.spec.mts",
       use: devices["iPhone 13"],
       grepInvert: webkitExcluded,
     },
