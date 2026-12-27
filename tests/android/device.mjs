@@ -44,6 +44,21 @@ export const containing = (value) => (node) =>
   node.text?.includes(value) || node["content-desc"]?.includes(value);
 export const testId = (value) => (node) => node["resource-id"] === value;
 
+/** 대기를 눌러 넘긴 시스템 ANR 기록입니다. 실행기가 사례 결과에 남깁니다. */
+export const systemAnrs = [];
+/**
+ * 에뮬레이터 시스템 프로세스의 ANR만 넘깁니다. 앱 ANR이거나 대상을 확인할 수 없으면 실패하며,
+ * 실패 처리에서 화면·UI 트리·로그가 증거로 남습니다.
+ */
+function dismissSystemAnr(nodes, wait, name) {
+  const title = nodes.find(testId("android:id/alertTitle"))?.text ?? "";
+  if (!/^(System UI|Pixel Launcher|Process system|Settings|Google Play services)\b/.test(title))
+    throw new Error(`앱 응답 없음(ANR) 또는 대상 미상: ${name} (${title})`);
+  console.warn(`시스템 ANR 대기: ${title}`);
+  systemAnrs.push(`${title} — ${name}`);
+  tapNode(wait);
+}
+
 /** 조건에 맞는 노드가 나타날 때까지 기다립니다. scroll이면 화면을 위로 밀며 아래 항목을 찾습니다. */
 export async function waitFor(match, name, { timeout = 60_000, scroll = false } = {}) {
   const deadline = Date.now() + timeout;
@@ -55,9 +70,8 @@ export async function waitFor(match, name, { timeout = 60_000, scroll = false } 
       throw new Error(`앱 오류 화면이 표시되었습니다: ${name}`);
     const found = nodes.find(match);
     if (found) return found;
-    // 에뮬레이터의 시스템 ANR 대화상자는 앱과 무관하게 화면을 가리므로 대기를 선택합니다.
     const anr = nodes.find(testId("android:id/aerr_wait"));
-    if (anr) tapNode(anr);
+    if (anr) dismissSystemAnr(nodes, anr, name);
     if (scroll && attempt++ > 1) shell("input swipe 500 1500 500 800 400");
     await delay(1_000);
   }

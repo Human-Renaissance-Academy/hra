@@ -26,7 +26,9 @@ import {
   launch,
   screen,
   shell,
+  systemAnrs,
   tap,
+  tapNode,
   testId,
   type,
   waitFor,
@@ -58,15 +60,24 @@ const alertButton = (text) => (node) =>
 
 async function flow(name, run) {
   const started = Date.now();
+  const seen = systemAnrs.length;
   try {
     await run();
+    // 대화상자를 보지 못했더라도 앱 ANR이 기록되면 통과로 보지 않습니다.
+    check(
+      !adb(["logcat", "-d", "-s", "ActivityManager:E"]).includes(`ANR in ${applicationId}`),
+      "앱 ANR 없음",
+    );
   } catch (error) {
     results.push(`FAIL ${name}`);
     console.error(`FAIL ${name}: ${error instanceof Error ? error.message : "알 수 없는 오류"}`);
     throw error;
   }
-  results.push(`PASS ${name}`);
-  console.log(`PASS ${name} ${Math.round((Date.now() - started) / 1000)}s`);
+  // 시스템 ANR을 넘긴 사례는 깨끗한 통과와 구분해 남깁니다.
+  const verdict = systemAnrs.length > seen ? "PASS_AFTER_SYSTEM_ANR" : "PASS";
+  if (verdict !== "PASS") saveScreenshot(`system-anr-${name}.png`);
+  results.push(`${verdict} ${name}`);
+  console.log(`${verdict} ${name} ${Math.round((Date.now() - started) / 1000)}s`);
 }
 
 async function login(cluster, email, password = qaPassword) {
@@ -87,6 +98,67 @@ async function logoutFromProfile() {
   await tap(testId("profile-logout-row"), "로그아웃 행", { scroll: true });
   await tap(alertButton("로그아웃"), "로그아웃 확인");
   await waitFor(emailField, "로그아웃 뒤 로그인 화면");
+}
+
+const tabNames = ["홈 탭", "일정 탭", "자료 탭", "내 정보 탭"];
+const reportNotRun = (name) => {
+  results.push(`NOT_RUN ${name}`);
+  console.log(`NOT_RUN ${name}`);
+};
+
+const bannerRule = "OUTPUT -p tcp -d 10.0.2.2 --dport 3000 -j REJECT";
+
+/** 갱신만 네트워크에서 실패시켜 안내 배너가 있는 상태를 만들고, 끝나면 복구해 배너를 해제합니다. */
+async function withSessionNotice(run) {
+  shell(`iptables ${bannerRule.replace("OUTPUT", "-I OUTPUT 1")}`);
+  try {
+    relaunch();
+    await waitFor(label("다시 확인"), "세션 안내 배너", { timeout: 120_000 });
+    check(!exists(emailField), "네트워크 단절 시 세션 유지");
+    await run();
+  } finally {
+    shell(`iptables -D ${bannerRule}`);
+  }
+  backend.cluster.sql("TRUNCATE rate_limit_events");
+  await tap(label("다시 확인"), "다시 확인");
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline && exists(label("다시 확인"))) await delay(1_000);
+  check(!exists(label("다시 확인")), "복구 뒤 배너 해제");
+}
+
+/** 같은 화면 구성에서 안내 배너가 없을 때와 있을 때의 탭 배치를 모두 확인합니다. */
+async function checkTabLayout(mode, minimum) {
+  await checkTabBar(mode, minimum);
+  await withSessionNotice(() => checkTabBar(`${mode}-banner`, minimum));
+  saveScreenshot(`banner-cleared-${mode}.png`);
+  // 차단 중 실패한 조회가 다음 사례에 남지 않도록 다시 시작합니다.
+  relaunch();
+  await waitFor(containing("자료 접근 시험 계정님"), "복구 뒤 홈", { timeout: 120_000 });
+}
+
+/** 탭 버튼이 아이콘과 라벨을 담는 높이(dp) 이상인지 확인하고, 눌러서 화면을 남깁니다. */
+async function checkTabBar(suffix, minimum) {
+  const density = Number(shell("wm density").match(/(\d+)\s*$/)?.[1]) / 160;
+  check(density > 0, "화면 밀도");
+  for (const [index, name] of tabNames.entries()) {
+    const button = await waitFor(label(name), name, { timeout: 120_000 });
+    const [, top, , bottom] = button.bounds.match(/\d+/g).map(Number);
+    check(bottom - top >= Math.floor(minimum * density) - 1, `${name} 높이(${suffix})`);
+    tapNode(button);
+    await delay(1_500);
+    await waitFor(
+      (node) => label(name)(node) && node.selected === "true",
+      `${name} 선택(${suffix})`,
+    );
+    saveScreenshot(`tab-${suffix}-${index}.png`);
+  }
+}
+
+function relaunch() {
+  // 재시작마다 토큰을 갱신하므로 사례 사이의 속도 제한 예산을 초기화합니다.
+  backend.cluster.sql("TRUNCATE rate_limit_events");
+  forceStop();
+  launch();
 }
 
 /** 에뮬레이터 밖으로 나가는 통신은 runner(10.0.2.0/24)만 남기고 거부합니다. */
@@ -253,6 +325,45 @@ try {
     await waitFor(containing("자료 접근 시험 계정"), "프로필 이름");
   });
 
+  // 기본 구성(3버튼 탐색·글꼴 1.0)입니다. 배너가 없을 때와 있을 때를 모두 확인합니다.
+  const gestural = "com.android.internal.systemui.navbar.gestural";
+  const threeButton = "com.android.internal.systemui.navbar.threebutton";
+  const navigationMode = () => shell("settings get secure navigation_mode").trim();
+  const selectNavigation = async (overlay) => {
+    shell(`cmd overlay enable-exclusive --category ${overlay}`, { allowFailure: true });
+    await delay(5_000);
+  };
+  await selectNavigation(threeButton);
+  await flow("ANDROID_TAB_BAR_THREE_BUTTON", async () => {
+    check(navigationMode() === "0", "3버튼 탐색");
+    relaunch();
+    await checkTabLayout("threebutton", 56);
+  });
+
+  // 글꼴 배율 1.3에서도 라벨 줄 높이가 늘어난 만큼 탭 바가 높아져야 합니다.
+  await flow("ANDROID_TAB_BAR_LARGE_FONT", async () => {
+    try {
+      shell("settings put system font_scale 1.3");
+      await checkTabLayout("font130", 61);
+    } finally {
+      shell("settings put system font_scale 1.0");
+      relaunch();
+    }
+  });
+
+  if (shell("cmd overlay list", { allowFailure: true }).includes(gestural)) {
+    await flow("ANDROID_TAB_BAR_GESTURE_NAV", async () => {
+      try {
+        await selectNavigation(gestural);
+        check(navigationMode() === "2", "제스처 탐색");
+        await checkTabLayout("gesture", 56);
+      } finally {
+        await selectNavigation(threeButton);
+        relaunch();
+      }
+    });
+  } else reportNotRun("ANDROID_TAB_BAR_GESTURE_NAV");
+
   const submissions = () =>
     cluster.sql(`SELECT count(*) FROM assignment_submissions s
     JOIN assignment_targets t ON t.id=s.assignment_target_id WHERE t.assignment_id='${academicG1Ids.active}'`);
@@ -273,6 +384,7 @@ try {
     await tap(testId("submit-primary-action-button"), "제출 실행", { scroll: true });
     await waitFor(containing("제출이 완료되었습니다"), "제출 완료", { timeout: 120_000 });
     check(submissions() === "1", "서버 제출 1건");
+    saveScreenshot("submission-done.png");
   });
 
   // 문서 선택기의 임시 사본과 섞이지 않도록 다운로드 확인은 보호 캐시 디렉터리만 봅니다.
@@ -316,6 +428,15 @@ try {
     await tap(containing("내 과제 목록 열기"), "홈 과제 카드", { scroll: true });
     await waitFor(containing("다른 기수 비공개 안내"), "본인 기수 과제");
     check(!exists(containing("G1 제출 수용 과제")), "이전 계정 과제 비노출");
+  });
+
+  await flow("ANDROID_SESSION_REVOKED", async () => {
+    cluster.sql(`UPDATE mobile_sessions SET revoked_at=clock_timestamp(),revoke_reason='ADMIN'
+      WHERE revoked_at IS NULL`);
+    cluster.sql("TRUNCATE rate_limit_events");
+    relaunch();
+    await waitFor(emailField, "회수된 세션은 로그인 화면", { timeout: 120_000 });
+    saveScreenshot("session-revoked.png");
   });
 
   check(!backend.app.output().includes("QA_G1_NETWORK_BLOCKED:"), "서버 외부 통신 없음");
