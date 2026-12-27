@@ -4,12 +4,12 @@
 
 ## 확인한 범위
 
-| 환경 | 상태 |
-| --- | --- |
-| Linux(WSL2, aarch64) + Chromium(PC·터치 기기 에뮬레이션) | 실행해 확인 |
-| macOS, x86_64 Linux, Firefox·WebKit의 `/__qa/login` | 미확인 |
-| Windows 직접 실행 | 지원하지 않음(실행기가 거부). WSL2에서 실행 |
-| Android 에뮬레이터·실기기 | 미확인. 아래는 절차 안내일 뿐입니다 |
+| 환경                                                     | 상태                                        |
+| -------------------------------------------------------- | ------------------------------------------- |
+| Linux(WSL2, aarch64) + Chromium(PC·터치 기기 에뮬레이션) | 실행해 확인                                 |
+| macOS, x86_64 Linux, Firefox·WebKit의 `/__qa/login`      | 미확인                                      |
+| Windows 직접 실행                                        | 지원하지 않음(실행기가 거부). WSL2에서 실행 |
+| Android 에뮬레이터·실기기                                | 미확인. 아래는 절차 안내일 뿐입니다         |
 
 ## 1. 시작
 
@@ -29,16 +29,16 @@ node tests/support/qa/run.mjs --manual --port 3000
 
 비밀번호는 모두 `tests/support/resource-qa-postgres.mjs`의 `qaPassword`(이 실행에만 존재하는 합성 값)입니다. 로그인 화면에서 역할을 누르면 이메일이 채워집니다.
 
-| 화면의 이름 | 이메일 |
-| --- | --- |
-| 학생 A(20기) | `member@resource-qa.invalid` |
-| 학생 B(20기) | `peer-a@academic-g1.invalid` |
-| 학생 C(21기) | `student-b@academic-g1.invalid` |
-| 교수 | `faculty@academic-g1.invalid` |
-| 학사 승인자 | `faculty@resource-qa.invalid` |
-| 홈페이지 관리자 | `admin@resource-qa.invalid` |
-| 승인 대기 | `pending@resource-qa.invalid` |
-| 기수 미배정 | `unassigned@qa.invalid` |
+| 화면의 이름     | 이메일                          |
+| --------------- | ------------------------------- |
+| 학생 A(20기)    | `member@resource-qa.invalid`    |
+| 학생 B(20기)    | `peer-a@academic-g1.invalid`    |
+| 학생 C(21기)    | `student-b@academic-g1.invalid` |
+| 교수            | `faculty@academic-g1.invalid`   |
+| 학사 승인자     | `faculty@resource-qa.invalid`   |
+| 홈페이지 관리자 | `admin@resource-qa.invalid`     |
+| 승인 대기       | `pending@resource-qa.invalid`   |
+| 기수 미배정     | `unassigned@qa.invalid`         |
 
 같은 계정·주소에서 15분 안에 5번 틀리면 로그인이 제한됩니다. 실행기를 다시 시작하면 초기화됩니다.
 
@@ -48,7 +48,7 @@ node tests/support/qa/run.mjs --manual --port 3000
 
 ## 4. PC·모바일 웹
 
-반드시 `localhost` 주소로 엽니다(`127.0.0.1`과 섞으면 Cookie가 갈라집니다). 외부 연결이 막히도록 별도 프로필로 실행하는 것을 권장합니다.
+반드시 `localhost` 주소로 엽니다(`127.0.0.1`과 섞으면 Cookie가 갈라집니다). 외부 연결이 막히도록 반드시 아래 옵션을 붙인 별도 프로필로 실행합니다.
 
 ```bash
 chromium --user-data-dir="$(mktemp -d)" \
@@ -60,16 +60,16 @@ chromium --user-data-dir="$(mktemp -d)" \
 
 모바일 웹은 개발자 도구의 기기 에뮬레이션(320~768px)을 씁니다. 실제 휴대전화 검증은 아닙니다. 외부 터널로 서버를 공개하지 않습니다.
 
-| 확인 | 기대 결과 |
-| --- | --- |
-| 학생 A·B의 과제 | 20기 과제만. A의 제출 파일은 B가 받을 수 없음 |
-| 학생 C | 21기 과제·주차별 텍스트만 |
-| 교수 | 교수용 자료 열람, 홈페이지 관리 화면 거부 |
-| 학사 승인자 | `/admin/academics/assignments` 허용 |
-| 홈페이지 관리자 | 관리 화면 허용, 학사 과제 관리 거부 |
-| 승인 대기 | 회원 화면 대신 `/pending` |
-| 기수 미배정 | 기수 주차별 텍스트 거부 |
-| 로그아웃 | 뒤로 가기·새로고침에도 보호 화면이 열리지 않음 |
+| 확인            | 기대 결과                                      |
+| --------------- | ---------------------------------------------- |
+| 학생 A·B의 과제 | 20기 과제만. A의 제출 파일은 B가 받을 수 없음  |
+| 학생 C          | 21기 과제·주차별 텍스트만                      |
+| 교수            | 교수용 자료 열람, 홈페이지 관리 화면 거부      |
+| 학사 승인자     | `/admin/academics/assignments` 허용            |
+| 홈페이지 관리자 | 관리 화면 허용, 학사 과제 관리 거부            |
+| 승인 대기       | 회원 화면 대신 `/pending`                      |
+| 기수 미배정     | 기수 주차별 텍스트 거부                        |
+| 로그아웃        | 뒤로 가기·새로고침에도 보호 화면이 열리지 않음 |
 
 ## 5. Android (미검증)
 

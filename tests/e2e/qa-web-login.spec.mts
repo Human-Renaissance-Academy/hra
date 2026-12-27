@@ -62,6 +62,12 @@ test("외부 주소 복귀 요청은 무시한다", async ({ page }) => {
   await page.waitForURL((url) => url.pathname === "/");
 });
 
+test("이중 슬래시 경로로 외부에 나가지 않는다", async ({ page, baseURL }) => {
+  await submit(page, personas.studentA.email, personaPassword, "/.//example.invalid/x");
+  await page.waitForURL((url) => url.pathname.endsWith("/example.invalid/x"));
+  expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
+});
+
 test("일반 로그인 화면에는 비밀번호 입력이 생기지 않는다", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByText("현재 소셜 로그인이 설정되어 있지 않습니다.")).toBeVisible();

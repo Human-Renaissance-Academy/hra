@@ -86,9 +86,14 @@ li button{width:100%;text-align:left;margin-bottom:.25rem}
 <script nonce="${nonce}">
 const byId = (id) => document.getElementById(id);
 const requested = new URLSearchParams(location.search).get("callbackUrl") || "/";
-// 이 서버 안의 경로만 복귀 대상으로 씁니다.
-const target = new URL(requested, location.origin);
-const next = target.origin === location.origin ? target.pathname + target.search : "/";
+// 이 서버 안의 경로만 복귀 대상으로 씁니다. 경로가 //로 시작할 수 있어 항상 origin을 붙인 절대 주소로 이동합니다.
+let next = location.origin + "/";
+try {
+  const target = new URL(requested, location.origin);
+  if (target.origin === location.origin) next = location.origin + target.pathname + target.search;
+} catch {
+  // 해석할 수 없는 주소는 첫 화면으로 보냅니다.
+}
 async function post(path, values) {
   const { csrfToken } = await (await fetch("/api/auth/csrf")).json();
   return fetch(path, {
@@ -111,7 +116,7 @@ byId("login").addEventListener("submit", async (event) => {
   const response = await post("/api/auth/callback/credentials", {
     email: byId("email").value,
     password: byId("password").value,
-    callbackUrl: location.origin + next,
+    callbackUrl: next,
   });
   const result = await response.json();
   if (!response.ok || new URL(result.url, location.origin).searchParams.has("error")) {
