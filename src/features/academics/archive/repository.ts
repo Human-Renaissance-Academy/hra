@@ -70,6 +70,105 @@ export function selectArchiveItems(filter: ArchiveItemFilter) {
     LIMIT ${filter.limit} OFFSET ${filter.offset}`);
 }
 
+export interface ArchivePortalFilter {
+  cohort: number | null;
+  classDate: string | null;
+  field: string | null;
+  title: string | null;
+  versionStatus: string | null;
+  limit: number;
+  offset: number;
+}
+
+/** 지금 이 계정이 열람할 수 있는 항목 ID. 판정 규칙은 SQL 함수에만 둡니다. */
+function visibleItems(audience: "STUDENT" | "FACULTY", userId: string) {
+  return audience === "STUDENT"
+    ? sql`SELECT public.list_academic_archive_student_items(${userId}::uuid)`
+    : sql`SELECT public.list_academic_archive_faculty_items(${userId}::uuid)`;
+}
+
+export function selectPortalItems(
+  audience: "STUDENT" | "FACULTY",
+  userId: string,
+  filter: ArchivePortalFilter,
+) {
+  return rows<ArchiveItemRow>(sql`
+    SELECT ${COLUMNS}, unit_confirmed_by IS NOT NULL AS unit_confirmed, registered_at::text AS registered_at
+    FROM public.academic_archive_items
+    WHERE id IN (${visibleItems(audience, userId)})
+      AND (${filter.cohort}::integer IS NULL OR cohort = ${filter.cohort}::integer)
+      AND (${filter.classDate}::date IS NULL OR class_date = ${filter.classDate}::date)
+      AND (${filter.field}::text IS NULL OR field = ${filter.field}::text)
+      AND (${filter.title}::text IS NULL
+        OR position(lower(${filter.title}::text) IN lower(assignment_title)) > 0)
+      AND (${filter.versionStatus}::text IS NULL OR version_status = ${filter.versionStatus}::text)
+    ORDER BY cohort DESC NULLS LAST, class_date DESC NULLS LAST, assignment_title, id
+    LIMIT ${filter.limit} OFFSET ${filter.offset}`);
+}
+
+/** 선택지도 본인이 볼 수 있는 항목에서만 만듭니다. */
+export function selectPortalOptions(audience: "STUDENT" | "FACULTY", userId: string) {
+  return rows<{ cohort: number | null; field: string }>(sql`
+    SELECT DISTINCT cohort, field FROM public.academic_archive_items
+    WHERE id IN (${visibleItems(audience, userId)})`);
+}
+
+export async function selectPortalItem(
+  audience: "STUDENT" | "FACULTY",
+  userId: string,
+  id: string,
+) {
+  const [item] = await rows<ArchiveItemRow>(sql`
+    SELECT ${COLUMNS} FROM public.academic_archive_items
+    WHERE id = ${id}::uuid AND id IN (${visibleItems(audience, userId)})`);
+  return item ?? null;
+}
+
+export async function insertPortalDownload(
+  audience: "STUDENT" | "FACULTY",
+  userId: string,
+  correlationId: string,
+  itemId: string,
+  result: "AUTHORIZED" | "NOT_DOWNLOADABLE" | "FAILED",
+) {
+  await rows(sql`SELECT public.log_academic_archive_portal_download(${userId}::uuid,
+    ${audience}::text, ${correlationId}::uuid, ${itemId}::uuid, ${result}::text)`);
+}
+
+export interface ArchiveFacultyRow {
+  faculty_id: string;
+  name: string;
+}
+
+export function selectArchiveFacultyGrants(itemId: string) {
+  return rows<ArchiveFacultyRow & { needs_recheck: boolean; linked: boolean }>(sql`
+    SELECT g.faculty_id, f.name, g.needs_recheck, g.faculty_id IN (
+      SELECT faculty_id FROM public.list_academic_archive_grantable_faculty()) AS linked
+    FROM public.academic_archive_faculty_grants g
+    JOIN public.faculty f ON f.id = g.faculty_id
+    WHERE g.item_id = ${itemId}::uuid AND g.revoked_at IS NULL ORDER BY g.granted_at, g.id`);
+}
+
+export function selectGrantableFaculty() {
+  return rows<ArchiveFacultyRow>(sql`
+    SELECT f.id AS faculty_id, f.name FROM public.faculty f
+    WHERE f.id IN (SELECT faculty_id FROM public.list_academic_archive_grantable_faculty())
+    ORDER BY f.name, f.id`);
+}
+
+export async function saveArchiveFacultyGrant(
+  actorId: string,
+  correlationId: string,
+  itemId: string,
+  facultyId: string,
+  granted: boolean,
+  expectedVersion: number,
+) {
+  await rows(sql`SELECT public.set_academic_archive_faculty_grant(${actorId}::uuid,
+    ${correlationId}::uuid, ${itemId}::uuid, ${facultyId}::uuid, ${granted}::boolean,
+    ${expectedVersion}::integer)`);
+}
+
 export function selectArchiveCohorts() {
   return rows<{ cohort: number }>(sql`
     SELECT DISTINCT cohort FROM public.academic_archive_items

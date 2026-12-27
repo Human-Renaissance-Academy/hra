@@ -1,5 +1,7 @@
--- #164 과거 과제 Drive 아카이브의 메타데이터·학적 연결·감사 추가형 SQL입니다(기능 비활성 검토 후보).
--- 선행: 웹 기본 표(users·cohorts)와 G1 학적(scripts/migrate-academic-students.sql).
+-- #164 과거 과제 Drive 아카이브의 메타데이터·학적 연결·교수 열람 허용·감사 추가형 SQL입니다(기능 비활성 검토 후보).
+-- 선행: 웹 기본 표(users·cohorts·faculty)와 G1 학적(scripts/migrate-academic-students.sql).
+-- 교수 열람은 #161 교수 계정 연결 SQL(scripts/migrate-academic-faculty-reviewers.sql)이 있을 때만 성립하며,
+-- 없으면 허용 목록은 항상 비고 열람 허용 기록도 거부합니다.
 -- G1 과제·제출 표·상태는 참조하지도 바꾸지도 않습니다. 원본 파일은 DB에 저장하지 않습니다.
 -- 지정 승인자(ACADEMIC_APPROVER_USER_ID) 판정은 서버가 매 요청 수행하며, 함수는 계정 상태를 다시 확인합니다.
 -- 운영 적용은 docs/developer/database-change-procedure.md 절차와 별도 승인이 선행합니다.
@@ -15,7 +17,7 @@ SELECT pg_advisory_xact_lock(hashtextextended('hra:academic-archive:v1', 0));
 DO $prerequisites$
 BEGIN
   IF to_regclass('public.users') IS NULL OR to_regclass('public.cohorts') IS NULL
-    OR to_regclass('public.cohort_enrollments') IS NULL THEN
+    OR to_regclass('public.cohort_enrollments') IS NULL OR to_regclass('public.faculty') IS NULL THEN
     RAISE EXCEPTION 'archive_migration_prerequisite_missing';
   END IF;
 END;
@@ -97,6 +99,22 @@ CREATE TABLE IF NOT EXISTS public.academic_archive_links (
 CREATE UNIQUE INDEX IF NOT EXISTS academic_archive_links_active_unique
   ON public.academic_archive_links (item_id, enrollment_id) WHERE revoked_at IS NULL;
 
+-- 승인자가 항목별로 직접 허용한 교수 열람. 시트의 교수명이나 FACULTY 역할로는 만들지 않습니다.
+CREATE TABLE IF NOT EXISTS public.academic_archive_faculty_grants (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_id uuid NOT NULL REFERENCES public.academic_archive_items(id) ON DELETE RESTRICT,
+  faculty_id uuid NOT NULL REFERENCES public.faculty(id) ON DELETE RESTRICT,
+  granted_by uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+  granted_at timestamptz NOT NULL DEFAULT now(),
+  revoked_by uuid REFERENCES public.users(id) ON DELETE RESTRICT,
+  revoked_at timestamptz,
+  -- 허용 뒤 원본이 바뀌면 다시 허용받기 전까지 열람할 수 없습니다.
+  needs_recheck boolean NOT NULL DEFAULT false,
+  CONSTRAINT academic_archive_faculty_grants_revoke_check CHECK ((revoked_by IS NULL) = (revoked_at IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS academic_archive_faculty_grants_active_unique
+  ON public.academic_archive_faculty_grants (item_id, faculty_id) WHERE revoked_at IS NULL;
+
 -- 추가 전용 감사. 파일명·이메일·Drive ID·URL은 저장하지 않습니다.
 CREATE TABLE IF NOT EXISTS public.academic_archive_access_log (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -107,7 +125,8 @@ CREATE TABLE IF NOT EXISTS public.academic_archive_access_log (
   correlation_id uuid NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT academic_archive_access_log_action_check CHECK (action IN
-    ('SYNC_APPLY', 'SYNC_INSERT', 'SYNC_UPDATE', 'LINK', 'UNLINK', 'CONFIRM_UNIT', 'VIEW', 'DOWNLOAD')),
+    ('SYNC_APPLY', 'SYNC_INSERT', 'SYNC_UPDATE', 'LINK', 'UNLINK', 'CONFIRM_UNIT', 'VIEW', 'DOWNLOAD',
+     'GRANT', 'UNGRANT', 'STUDENT_DOWNLOAD', 'FACULTY_DOWNLOAD')),
   CONSTRAINT academic_archive_access_log_result_check CHECK (result ~ '^[A-Z_]{1,40}$')
 );
 
@@ -119,6 +138,7 @@ BEGIN
   FOR expected IN SELECT * FROM (VALUES
     ('academic_archive_items', 'id:uuid:t,source_type:text:t,source_scope:text:t,source_key:text:t,drive_file_id:text:f,head_revision_id:text:f,md5:text:f,sha256:text:f,mime_type:text:f,size_bytes:bigint:f,file_name:text:t,cohort:integer:f,class_date:date:f,submitted_date:date:f,submitted_time:text:f,professor:text:t,field:text:t,assignment_title:text:t,group_label:text:t,unit:text:t,unit_confirmed_by:uuid:f,unit_confirmed_at:timestamp with time zone:f,submitters:jsonb:t,version_status:text:t,availability:text:t,has_mail_reference:boolean:t,issues:jsonb:t,content_hash:text:t,access_status:text:t,source_status:text:t,link_status:text:t,row_version:integer:t,registered_at:timestamp with time zone:t,updated_at:timestamp with time zone:t', 14),
     ('academic_archive_links', 'id:uuid:t,item_id:uuid:t,enrollment_id:uuid:t,linked_by:uuid:t,linked_at:timestamp with time zone:t,revoked_by:uuid:f,revoked_at:timestamp with time zone:f,needs_recheck:boolean:t', 6),
+    ('academic_archive_faculty_grants', 'id:uuid:t,item_id:uuid:t,faculty_id:uuid:t,granted_by:uuid:t,granted_at:timestamp with time zone:t,revoked_by:uuid:f,revoked_at:timestamp with time zone:f,needs_recheck:boolean:t', 6),
     ('academic_archive_access_log', 'id:uuid:t,actor_user_id:uuid:t,item_id:uuid:f,action:text:t,result:text:t,correlation_id:uuid:t,created_at:timestamp with time zone:t', 5)
   ) AS shape(name, columns, constraints) LOOP
     IF (SELECT string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':' ||
@@ -134,7 +154,8 @@ BEGIN
   END LOOP;
   IF (SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
       WHERE i.indisunique AND i.indisvalid
-        AND c.relname IN ('academic_archive_items_source_unique', 'academic_archive_links_active_unique')) <> 2 THEN
+        AND c.relname IN ('academic_archive_items_source_unique', 'academic_archive_links_active_unique',
+          'academic_archive_faculty_grants_active_unique')) <> 3 THEN
     RAISE EXCEPTION 'archive_migration_index_mismatch';
   END IF;
 END;
@@ -158,6 +179,12 @@ CREATE TRIGGER academic_archive_links_guard BEFORE DELETE ON public.academic_arc
   FOR EACH ROW EXECUTE FUNCTION public.guard_academic_archive_history();
 DROP TRIGGER IF EXISTS academic_archive_links_truncate_guard ON public.academic_archive_links;
 CREATE TRIGGER academic_archive_links_truncate_guard BEFORE TRUNCATE ON public.academic_archive_links
+  FOR EACH STATEMENT EXECUTE FUNCTION public.guard_academic_archive_history();
+DROP TRIGGER IF EXISTS academic_archive_faculty_grants_guard ON public.academic_archive_faculty_grants;
+CREATE TRIGGER academic_archive_faculty_grants_guard BEFORE DELETE ON public.academic_archive_faculty_grants
+  FOR EACH ROW EXECUTE FUNCTION public.guard_academic_archive_history();
+DROP TRIGGER IF EXISTS academic_archive_faculty_grants_truncate_guard ON public.academic_archive_faculty_grants;
+CREATE TRIGGER academic_archive_faculty_grants_truncate_guard BEFORE TRUNCATE ON public.academic_archive_faculty_grants
   FOR EACH STATEMENT EXECUTE FUNCTION public.guard_academic_archive_history();
 DROP TRIGGER IF EXISTS academic_archive_access_log_guard ON public.academic_archive_access_log;
 CREATE TRIGGER academic_archive_access_log_guard BEFORE UPDATE OR DELETE ON public.academic_archive_access_log
@@ -202,6 +229,8 @@ BEGIN
       IF FOUND THEN
         UPDATE public.academic_archive_items SET link_status = 'RECHECK' WHERE id = (entry->>'id')::uuid;
       END IF;
+      UPDATE public.academic_archive_faculty_grants g SET needs_recheck = true
+        WHERE g.item_id = (entry->>'id')::uuid AND g.revoked_at IS NULL;
     END IF;
     UPDATE public.academic_archive_items AS t SET
       drive_file_id = item.drive_file_id, head_revision_id = item.head_revision_id, md5 = item.md5,
@@ -334,7 +363,124 @@ BEGIN
 END;
 $log$;
 
+-- 학생이 지금 열람할 수 있는 항목. 목록·다운로드·감사가 모두 이 판정 하나를 씁니다.
+-- 본인 계정의 유효 학적에 직접 연결되고 재확인이 필요 없는 최종본만이며, 이름·이메일·조 표기는 보지 않습니다.
+CREATE OR REPLACE FUNCTION public.list_academic_archive_student_items(p_user uuid)
+RETURNS SETOF uuid LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $student$
+  SELECT i.id FROM public.academic_archive_items i
+  WHERE i.source_status = 'PRESENT' AND i.version_status = 'FINAL' AND EXISTS (
+    SELECT 1 FROM public.academic_archive_links l
+    JOIN public.cohort_enrollments e ON e.id = l.enrollment_id
+    JOIN public.cohorts c ON c.id = e.cohort_id
+    JOIN public.academic_students s ON s.id = e.student_id
+    JOIN public.users u ON u.id = s.user_id
+    WHERE l.item_id = i.id AND l.revoked_at IS NULL AND NOT l.needs_recheck
+      AND s.user_id = p_user AND u.role::text = 'MEMBER'
+      AND e.status::text = 'ENROLLED' AND e.ended_at IS NULL AND e.enrolled_at <= now()
+      AND i.cohort IS NOT NULL AND c.name ~ ('^\s*' || i.cohort::text || '\s*기'));
+$student$;
+
+-- 교수는 지금 유효한 #161 계정 연결과 항목별 명시 허용이 모두 있어야 합니다. 이전 버전은 승인자만 봅니다.
+CREATE OR REPLACE FUNCTION public.list_academic_archive_faculty_items(p_user uuid)
+RETURNS SETOF uuid LANGUAGE plpgsql STABLE SET search_path = pg_catalog, public AS $faculty$
+BEGIN
+  IF to_regclass('public.academic_faculty_account_links') IS NULL THEN RETURN; END IF;
+  RETURN QUERY SELECT i.id FROM public.academic_archive_items i
+    WHERE i.source_status = 'PRESENT' AND i.version_status <> 'PREVIOUS' AND EXISTS (
+      SELECT 1 FROM public.academic_archive_faculty_grants g
+      JOIN public.academic_faculty_account_links l ON l.faculty_id = g.faculty_id
+      JOIN public.users u ON u.id = l.user_id
+      WHERE g.item_id = i.id AND g.revoked_at IS NULL AND NOT g.needs_recheck AND l.user_id = p_user
+        AND l.valid_from <= now() AND (l.valid_to IS NULL OR now() < l.valid_to)
+        AND u.role::text IN ('ADMIN', 'FACULTY', 'MEMBER'));
+END;
+$faculty$;
+
+-- 승인자가 허용 대상을 고를 때 쓰는 목록. 지금 유효한 계정 연결이 있는 교수만 나옵니다.
+CREATE OR REPLACE FUNCTION public.list_academic_archive_grantable_faculty()
+RETURNS TABLE (faculty_id uuid) LANGUAGE plpgsql STABLE SET search_path = pg_catalog, public AS $grantable$
+BEGIN
+  IF to_regclass('public.academic_faculty_account_links') IS NULL THEN RETURN; END IF;
+  RETURN QUERY SELECT DISTINCT l.faculty_id FROM public.academic_faculty_account_links l
+    JOIN public.users u ON u.id = l.user_id
+    WHERE l.valid_from <= now() AND (l.valid_to IS NULL OR now() < l.valid_to)
+      AND u.role::text IN ('ADMIN', 'FACULTY', 'MEMBER');
+END;
+$grantable$;
+
+-- 교수 열람 허용·철회. 학적 연결과 같이 승인자가 본 버전에서만 기록합니다.
+CREATE OR REPLACE FUNCTION public.set_academic_archive_faculty_grant(
+  p_actor uuid, p_correlation uuid, p_item uuid, p_faculty uuid, p_granted boolean, p_expected integer)
+RETURNS text LANGUAGE plpgsql SET search_path = pg_catalog, public AS $grant$
+DECLARE
+  item public.academic_archive_items;
+  outcome text := 'OK';
+BEGIN
+  PERFORM public.require_academic_archive_actor(p_actor);
+  SELECT * INTO item FROM public.academic_archive_items WHERE id = p_item FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'archive_not_found'; END IF;
+  IF item.row_version IS DISTINCT FROM p_expected THEN RAISE EXCEPTION 'archive_item_stale'; END IF;
+  IF p_granted THEN
+    IF item.version_status = 'PREVIOUS' THEN RAISE EXCEPTION 'archive_not_grantable'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.list_academic_archive_grantable_faculty() f
+        WHERE f.faculty_id = p_faculty) THEN
+      RAISE EXCEPTION 'archive_faculty_unlinked';
+    END IF;
+    INSERT INTO public.academic_archive_faculty_grants(item_id, faculty_id, granted_by)
+      VALUES (p_item, p_faculty, p_actor)
+      ON CONFLICT (item_id, faculty_id) WHERE revoked_at IS NULL DO NOTHING;
+    IF NOT FOUND THEN
+      UPDATE public.academic_archive_faculty_grants SET needs_recheck = false
+        WHERE item_id = p_item AND faculty_id = p_faculty AND revoked_at IS NULL AND needs_recheck;
+      IF NOT FOUND THEN outcome := 'UNCHANGED'; END IF;
+    END IF;
+  ELSE
+    UPDATE public.academic_archive_faculty_grants SET revoked_by = p_actor, revoked_at = now()
+      WHERE item_id = p_item AND faculty_id = p_faculty AND revoked_at IS NULL;
+    IF NOT FOUND THEN RAISE EXCEPTION 'archive_not_found'; END IF;
+  END IF;
+  UPDATE public.academic_archive_items SET row_version = row_version + 1, updated_at = now() WHERE id = p_item;
+  INSERT INTO public.academic_archive_access_log(actor_user_id, item_id, action, result, correlation_id)
+    VALUES (p_actor, p_item, CASE WHEN p_granted THEN 'GRANT' ELSE 'UNGRANT' END, outcome, p_correlation);
+  RETURN outcome;
+END;
+$grant$;
+
+-- 학생·교수 다운로드 감사. 승인자용 함수와 달리 연결·허용을 기록 시점에 다시 판정합니다.
+-- 'FAILED'는 같은 상관 ID로 이미 인가된 요청의 실패만 남기며, 그사이 철회돼도 기록합니다.
+CREATE OR REPLACE FUNCTION public.log_academic_archive_portal_download(
+  p_user uuid, p_audience text, p_correlation uuid, p_item uuid, p_result text)
+RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog, public AS $portal$
+BEGIN
+  IF p_audience IS NULL OR p_audience NOT IN ('STUDENT', 'FACULTY') OR p_result IS NULL
+    OR p_result NOT IN ('AUTHORIZED', 'NOT_DOWNLOADABLE', 'FAILED') THEN
+    RAISE EXCEPTION 'archive_invalid_action';
+  END IF;
+  IF p_result = 'FAILED' THEN
+    IF NOT EXISTS (SELECT 1 FROM public.academic_archive_access_log
+        WHERE correlation_id = p_correlation AND actor_user_id = p_user AND item_id = p_item
+          AND action = p_audience || '_DOWNLOAD') THEN
+      RAISE EXCEPTION 'archive_forbidden';
+    END IF;
+  ELSIF NOT EXISTS (
+    SELECT 1 FROM public.list_academic_archive_student_items(p_user) AS s(id)
+      WHERE p_audience = 'STUDENT' AND s.id = p_item
+    UNION ALL
+    SELECT 1 FROM public.list_academic_archive_faculty_items(p_user) AS f(id)
+      WHERE p_audience = 'FACULTY' AND f.id = p_item) THEN
+    RAISE EXCEPTION 'archive_forbidden';
+  END IF;
+  INSERT INTO public.academic_archive_access_log(actor_user_id, item_id, action, result, correlation_id)
+    VALUES (p_user, p_item, p_audience || '_DOWNLOAD', p_result, p_correlation);
+END;
+$portal$;
+
 REVOKE ALL ON FUNCTION public.guard_academic_archive_history() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.list_academic_archive_student_items(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.list_academic_archive_faculty_items(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.list_academic_archive_grantable_faculty() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.set_academic_archive_faculty_grant(uuid, uuid, uuid, uuid, boolean, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.log_academic_archive_portal_download(uuid, text, uuid, uuid, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.require_academic_archive_actor(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.apply_academic_archive_sync(uuid, uuid, jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.set_academic_archive_link(uuid, uuid, uuid, uuid, boolean, integer) FROM PUBLIC;

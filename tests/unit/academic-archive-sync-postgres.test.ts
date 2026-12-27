@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * #164 아카이브 동기화·연결·인가의 실제 PostgreSQL 회귀입니다.
- * 소유 임시 클러스터(HRA_TEST_PG_BIN)에 최소 users·cohorts 표, G1 학적 SQL, 아카이브 SQL만 설치합니다.
+ * 소유 임시 클러스터(HRA_TEST_PG_BIN)에 최소 기본 표, G1 학적·#165 운영 인력·#161 교수 검토 SQL, 아카이브 SQL을 설치합니다.
  * 원본은 가짜 공급자의 합성 데이터이며 실제 Google·운영 DB에 접속하지 않습니다.
  */
 import { neon, neonConfig } from "@neondatabase/serverless";
@@ -25,6 +25,8 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/request-session", () => ({ getRequestSession: async () => mocks.session }));
+vi.mock("@/lib/auth", () => ({ auth: async () => mocks.session }));
+vi.mock("@/lib/api-v1-principal", () => ({ freshMobilePrincipalIdentity: async () => undefined }));
 vi.mock("@/lib/db", () => ({
   get db() {
     if (!mocks.database) throw new Error("격리 DB 준비 전 호출");
@@ -41,9 +43,11 @@ import {
   getArchiveFilterOptions,
   listArchiveItems,
   previewArchiveSync,
+  setArchiveFacultyGrant,
   unlinkArchiveItem,
 } from "@/features/academics/archive/application-service";
-import { downloadArchiveFile } from "@/features/academics/archive/download-service";
+import { downloadArchiveFile, portalAccess } from "@/features/academics/archive/download-service";
+import { listPortalArchive } from "@/features/academics/archive/portal-service";
 import { ArchiveError, type ArchiveErrorCode } from "@/features/academics/archive/contracts";
 import { createFakeArchiveProvider } from "@/features/academics/archive/fake-provider";
 
@@ -57,7 +61,10 @@ const ids = {
   faculty: "16400000-0000-4000-8000-000000000003",
   pending: "16400000-0000-4000-8000-000000000004",
   student: "16400000-0000-4000-8000-000000000005",
+  studentTwo: "16400000-0000-4000-8000-000000000006",
+  studentOther: "16400000-0000-4000-8000-000000000007",
 };
+const professor = "16400000-0000-4000-8000-0000000000f1";
 const cohort18 = "16400000-0000-4000-8000-0000000000c8";
 const cohort19 = "16400000-0000-4000-8000-0000000000c9";
 const enrollment = {
@@ -129,7 +136,8 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     cluster = createQaPostgres(bin!);
     value(`CREATE TYPE user_role AS ENUM ('ADMIN','FACULTY','MEMBER','PENDING');
       CREATE TABLE users(id uuid PRIMARY KEY, role user_role NOT NULL);
-      CREATE TABLE cohorts(id uuid PRIMARY KEY, name varchar(100) NOT NULL);`);
+      CREATE TABLE cohorts(id uuid PRIMARY KEY, name varchar(100) NOT NULL);
+      CREATE TABLE faculty(id uuid PRIMARY KEY, name text NOT NULL);`);
     value(source("migrate-academic-students.sql"));
     value(source("migrate-academic-archive.sql"));
     value(`INSERT INTO users VALUES ('${ids.approver}','MEMBER'),('${ids.admin}','ADMIN'),
@@ -140,7 +148,12 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       INSERT INTO cohort_enrollments(id,student_id,cohort_id) VALUES
         ('${enrollment.one}','${enrollment.one}','${cohort18}'),
         ('${enrollment.two}','${enrollment.two}','${cohort18}'),
-        ('${enrollment.other}','${enrollment.other}','${cohort19}');`);
+        ('${enrollment.other}','${enrollment.other}','${cohort19}');
+      INSERT INTO users VALUES ('${ids.studentTwo}','MEMBER'),('${ids.studentOther}','MEMBER');
+      UPDATE academic_students SET user_id='${ids.student}' WHERE id='${enrollment.one}';
+      UPDATE academic_students SET user_id='${ids.studentTwo}' WHERE id='${enrollment.two}';
+      UPDATE academic_students SET user_id='${ids.studentOther}' WHERE id='${enrollment.other}';
+      INSERT INTO faculty VALUES ('${professor}','합성 교수');`);
     const transport = createPsqlTransport(cluster.environment);
     neonConfig.fetchEndpoint = qaNeonEndpoint;
     neonConfig.fetchFunction = async (address: unknown, options: RequestInit) => {
@@ -169,10 +182,12 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     login("approver");
     value(`ALTER TABLE academic_archive_items DISABLE TRIGGER USER;
       ALTER TABLE academic_archive_links DISABLE TRIGGER USER;
+      ALTER TABLE academic_archive_faculty_grants DISABLE TRIGGER USER;
       ALTER TABLE academic_archive_access_log DISABLE TRIGGER USER;
-      TRUNCATE academic_archive_items, academic_archive_links, academic_archive_access_log;
+      TRUNCATE academic_archive_items, academic_archive_links, academic_archive_faculty_grants, academic_archive_access_log;
       ALTER TABLE academic_archive_items ENABLE TRIGGER USER;
       ALTER TABLE academic_archive_links ENABLE TRIGGER USER;
+      ALTER TABLE academic_archive_faculty_grants ENABLE TRIGGER USER;
       ALTER TABLE academic_archive_access_log ENABLE TRIGGER USER;`);
   });
 
@@ -682,5 +697,243 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       coalesce(head_revision_id, '') FROM academic_archive_items WHERE id='${id}';`).split(",");
     const { expected } = await authorizeArchiveDownload(id);
     expect([expected.md5, expected.sha256 ?? "", expected.headRevisionId ?? ""]).toEqual(stored);
+  });
+
+  describe("학생·교수 읽기 전용 열람", () => {
+    const threeFiles = () => {
+      const archive = world();
+      archive.provider.rows.splice(
+        0,
+        2,
+        row(),
+        row(
+          {
+            assignmentTitle: "합성 조별 과제",
+            group: "1조",
+            fileLink: { text: "열기", links: [driveUrl(FILE_B)] },
+          },
+          3,
+        ),
+        row(
+          {
+            assignmentTitle: "합성 초안 과제",
+            versionStatus: "이전",
+            fileLink: { text: "열기", links: [driveUrl(FILE_C)] },
+          },
+          4,
+        ),
+      );
+      archive.provider.files.set(FILE_C, { name: "synthetic.pdf", content: "c" });
+      return archive;
+    };
+    const titles = async (audience: "STUDENT" | "FACULTY", filter = {}) =>
+      (await listPortalArchive(audience, filter)).items.map((item) => item.assignmentTitle).sort();
+    const link = (title: string, enrollmentId = enrollment.one) =>
+      linkArchiveItem({ ...at(itemId(title)), enrollmentId });
+    const grant = (title: string, granted = true) =>
+      setArchiveFacultyGrant({ ...at(itemId(title)), facultyId: professor, granted });
+    const download = (audience: "STUDENT" | "FACULTY", id: string, archive = threeFiles()) =>
+      downloadArchiveFile(Promise.resolve({ id }), undefined, archive, portalAccess(audience));
+    const portalAudits = () =>
+      value(`SELECT coalesce(string_agg(action || ':' || result, ',' ORDER BY action, result), '')
+        FROM academic_archive_access_log WHERE action LIKE '%\\_DOWNLOAD';`);
+    const asApprover = async (work: () => Promise<unknown>) => {
+      const before = mocks.session;
+      login("approver");
+      await work();
+      mocks.session = before;
+    };
+
+    beforeEach(() => vi.stubEnv("ACADEMIC_ARCHIVE_PORTAL_ENABLED", "true"));
+
+    it("#161 SQL이 없으면 교수 허용은 거부되고 교수 목록은 비어 있다", async () => {
+      await sync(threeFiles());
+      await expect(grant("합성 과제")).rejects.toMatchObject({ code: "FACULTY_UNLINKED" });
+      expect((await getArchiveItem(itemId("합성 과제"))).faculty).toEqual({
+        grants: [],
+        candidates: [],
+      });
+      login("faculty", "FACULTY");
+      await expect(titles("FACULTY")).resolves.toEqual([]);
+    });
+
+    it("학생은 본인에게 직접 연결된 최종본만 보고 내려받는다", async () => {
+      await sync(threeFiles());
+      await link("합성 과제");
+      await link("합성 조별 과제", enrollment.two);
+      await link("합성 초안 과제");
+      const id = itemId("합성 과제");
+
+      login("student");
+      const { items } = await listPortalArchive("STUDENT");
+      // 이전 버전과 다른 조원에게만 연결한 조 과제는 보이지 않습니다.
+      expect(items.map((item) => item.assignmentTitle)).toEqual(["합성 과제"]);
+      expect(Object.keys(items[0]).sort()).toEqual(
+        [
+          "id",
+          "cohort",
+          "classDate",
+          "submittedDate",
+          "professor",
+          "field",
+          "assignmentTitle",
+          "unit",
+          "versionStatus",
+          "fileName",
+          "sizeBytes",
+          "unavailable",
+        ].sort(),
+      );
+      expect(JSON.stringify(items)).not.toMatch(/가상학생|synthetic-file|[0-9a-f]{64}/);
+      await expect(
+        titles("STUDENT", { cohort: 18, field: "고전", title: "과제" }),
+      ).resolves.toEqual(["합성 과제"]);
+      await expect(titles("STUDENT", { classDate: "2025-03-09" })).resolves.toEqual([]);
+      const response = await download("STUDENT", id);
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("a");
+      for (const title of ["합성 조별 과제", "합성 초안 과제"]) {
+        expect((await download("STUDENT", itemId(title))).status).toBe(404);
+      }
+
+      for (const who of ["studentTwo", "studentOther"] as const) {
+        login(who);
+        expect((await download("STUDENT", id)).status, who).toBe(404);
+      }
+      login("studentOther");
+      await expect(titles("STUDENT")).resolves.toEqual([]);
+      for (const [who, role, status] of [
+        [null, "", 401],
+        ["admin", "ADMIN", 403],
+        ["faculty", "FACULTY", 403],
+        ["pending", "PENDING", 403],
+      ] as const) {
+        login(who, role);
+        expect((await download("STUDENT", id)).status).toBe(status);
+        await expect(titles("STUDENT")).rejects.toMatchObject({ code: "FORBIDDEN" });
+      }
+      // 세션이 MEMBER여도 DB에서 철회된 계정·종료한 학적은 거부합니다.
+      login("student");
+      for (const [revoke, restore] of [
+        ["users SET role='PENDING'", "users SET role='MEMBER'"],
+        ["cohort_enrollments SET ended_at=now()", "cohort_enrollments SET ended_at=NULL"],
+      ]) {
+        const where = revoke.startsWith("users")
+          ? `WHERE id='${ids.student}'`
+          : `WHERE id='${enrollment.one}'`;
+        value(`UPDATE ${revoke} ${where};`);
+        await expect(titles("STUDENT")).resolves.toEqual([]);
+        expect((await download("STUDENT", id)).status).toBe(404);
+        value(`UPDATE ${restore} ${where};`);
+      }
+      expect(portalAudits()).toBe("STUDENT_DOWNLOAD:AUTHORIZED");
+    });
+
+    it("연결 해제·재확인·플래그 비활성은 곧바로 학생 열람을 막는다", async () => {
+      const archive = threeFiles();
+      await sync(archive);
+      await link("합성 과제");
+      const id = itemId("합성 과제");
+      archive.provider.files.set(FILE_A, { name: "synthetic.pdf", content: "a2", revision: "2" });
+      login("student");
+      // 동기화 전에는 저장한 해시와 달라 전달하지 않습니다.
+      expect((await download("STUDENT", id, archive)).status).toBe(409);
+      await asApprover(() => sync(archive));
+      await expect(titles("STUDENT")).resolves.toEqual([]);
+      expect((await download("STUDENT", id, archive)).status).toBe(404);
+
+      await asApprover(() => link("합성 과제"));
+      await expect(titles("STUDENT")).resolves.toEqual(["합성 과제"]);
+      await asApprover(() => unlinkArchiveItem({ ...at(id), enrollmentId: enrollment.one }));
+      await expect(titles("STUDENT")).resolves.toEqual([]);
+      expect((await download("STUDENT", id, archive)).status).toBe(404);
+
+      await asApprover(() => link("합성 과제"));
+      vi.stubEnv("ACADEMIC_ARCHIVE_PORTAL_ENABLED", "false");
+      await expect(titles("STUDENT")).rejects.toMatchObject({ code: "DISABLED" });
+      expect((await download("STUDENT", id, archive)).status).toBe(404);
+      login("approver");
+      await expect(grant("합성 과제")).rejects.toMatchObject({ code: "DISABLED" });
+      expect((await getArchiveItem(id)).faculty).toBeNull();
+      // 감사 함수는 서버 인가를 건너뛰어도 연결이 없으면 기록을 거부합니다.
+      expect(
+        run(`SELECT log_academic_archive_portal_download('${ids.studentTwo}','STUDENT',
+          gen_random_uuid(),'${id}','AUTHORIZED');`).stderr,
+      ).toContain("archive_forbidden");
+    });
+
+    it("교수는 유효한 계정 연결과 항목별 허용이 모두 있어야 본다", async () => {
+      value(`CREATE TABLE schedule_events(id uuid PRIMARY KEY, cohort_id uuid REFERENCES cohorts(id));
+        CREATE TABLE schedule_sessions(id uuid PRIMARY KEY,
+          schedule_event_id uuid NOT NULL REFERENCES schedule_events(id), faculty_id uuid REFERENCES faculty(id));
+        CREATE TABLE assignments(id uuid PRIMARY KEY, cohort_id uuid NOT NULL REFERENCES cohorts(id),
+          schedule_event_id uuid REFERENCES schedule_events(id), schedule_session_id uuid,
+          title text NOT NULL, status text NOT NULL, due_at timestamptz);`);
+      value(source("migrate-academic-staff-assignments.sql"));
+      value(source("migrate-academic-faculty-reviewers.sql"));
+      const archive = threeFiles();
+      await sync(archive);
+      const id = itemId("합성 과제");
+      // 계정 연결 전에는 허용할 수 없습니다.
+      await expect(grant("합성 과제")).rejects.toMatchObject({ code: "FACULTY_UNLINKED" });
+      value(`INSERT INTO academic_faculty_account_links(faculty_id,user_id,valid_from,
+        verification_method,evidence_reference,verified_by_user_id) VALUES ('${professor}',
+        '${ids.faculty}',now() - interval '1 hour','IN_PERSON',gen_random_uuid(),'${ids.approver}');`);
+
+      login("faculty", "FACULTY");
+      // 시트 교수 표기·FACULTY 역할·계정 연결만으로는 아무것도 보이지 않습니다.
+      await expect(titles("FACULTY")).resolves.toEqual([]);
+      expect((await download("FACULTY", id)).status).toBe(404);
+      await expect(grant("합성 과제")).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+      login("approver");
+      expect((await getArchiveItem(id)).faculty?.candidates).toEqual([
+        { facultyId: professor, name: "합성 교수" },
+      ]);
+      await expect(grant("합성 초안 과제")).rejects.toMatchObject({ code: "NOT_GRANTABLE" });
+      await grant("합성 과제");
+      login("faculty", "FACULTY");
+      await expect(titles("FACULTY")).resolves.toEqual(["합성 과제"]);
+      await expect(titles("FACULTY", { version: "UNKNOWN" })).resolves.toEqual([]);
+      expect((await download("FACULTY", id)).status).toBe(200);
+      expect((await download("FACULTY", itemId("합성 조별 과제"))).status).toBe(404);
+      login("admin", "ADMIN");
+      await expect(titles("FACULTY")).resolves.toEqual([]);
+      expect((await download("FACULTY", id)).status).toBe(404);
+
+      // 원본이 바뀌면 다시 허용해야 합니다.
+      archive.provider.files.set(FILE_A, { name: "synthetic.pdf", content: "a2", revision: "2" });
+      login("approver");
+      await sync(archive);
+      expect((await getArchiveItem(id)).faculty?.grants).toEqual([
+        { facultyId: professor, name: "합성 교수", needsRecheck: true, linked: true },
+      ]);
+      login("faculty", "FACULTY");
+      await expect(titles("FACULTY")).resolves.toEqual([]);
+      login("approver");
+      await grant("합성 과제");
+      login("faculty", "FACULTY");
+      await expect(titles("FACULTY")).resolves.toEqual(["합성 과제"]);
+
+      login("approver");
+      await grant("합성 과제", false);
+      login("faculty", "FACULTY");
+      await expect(titles("FACULTY")).resolves.toEqual([]);
+      expect((await download("FACULTY", id, archive)).status).toBe(404);
+
+      login("approver");
+      await grant("합성 과제");
+      value(`UPDATE academic_faculty_account_links SET valid_to=now(), ended_at=now(),
+        ended_by_user_id='${ids.approver}', end_reason='합성 종료';`);
+      login("faculty", "FACULTY");
+      await expect(titles("FACULTY")).resolves.toEqual([]);
+      expect((await download("FACULTY", id, archive)).status).toBe(404);
+      login("approver");
+      expect((await getArchiveItem(id)).faculty?.grants[0].linked).toBe(false);
+      expect(
+        run(`SELECT log_academic_archive_portal_download('${ids.faculty}','FACULTY',
+          gen_random_uuid(),'${id}','FAILED');`).stderr,
+      ).toContain("archive_forbidden");
+    });
   });
 });
