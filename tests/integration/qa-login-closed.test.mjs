@@ -3,7 +3,7 @@
  *
  * - QA preload 없이 일반 `next start`로 띄운 production 빌드는 404입니다.
  * - 격리 조건이 없는 실행에서는 preload와 실행기가 시작을 거부합니다.
- * - DB 주소는 연결할 수 없는 합성 값이며 운영 자원·환경 파일을 읽지 않습니다.
+ * - DB 주소는 연결할 수 없는 합성 값이며, `next start`가 읽는 환경 파일이 있으면 시험을 실패시킵니다.
  *
  * 실행: 환경을 제거한 `npm run build` 뒤
  *   node --test tests/integration/qa-login-closed.test.mjs
@@ -23,6 +23,7 @@ import {
   stopChild,
   waitForApp,
 } from "../support/mobile-bearer-runtime.mjs";
+import { qaLoginPath } from "../support/qa/login-page.mjs";
 
 const repository = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const unreachableDatabase = "postgresql://ci:ci@127.0.0.1:1/isolated";
@@ -40,6 +41,13 @@ describe("일반 next start", () => {
   let app, port;
 
   before(async () => {
+    // next start는 환경 파일을 자동으로 읽으므로, 운영 값이 섞일 수 있는 체크아웃에서는 띄우지 않습니다.
+    assert.ok(
+      ![".env", ".env.local", ".env.production", ".env.production.local"].some((name) =>
+        existsSync(join(repository, name)),
+      ),
+      "환경 파일이 없는 체크아웃에서 실행해야 합니다.",
+    );
     assert.ok(existsSync(join(repository, ".next/BUILD_ID")), "production 빌드가 필요합니다.");
     port = await freePort();
     const origin = `http://127.0.0.1:${port}`;
@@ -75,8 +83,8 @@ describe("일반 next start", () => {
   it("앱은 응답하지만 QA 로그인 경로는 404다", async () => {
     for (const host of [`localhost:${port}`, `127.0.0.1:${port}`]) {
       assert.equal(await status(port, "/api/auth/csrf", host), 200);
-      assert.equal(await status(port, "/__qa/login", host), 404);
-      assert.equal(await status(port, "/__qa/login?callbackUrl=%2Fmypage", host), 404);
+      assert.equal(await status(port, qaLoginPath, host), 404);
+      assert.equal(await status(port, `${qaLoginPath}?callbackUrl=%2Fmypage`, host), 404);
     }
   });
 });
@@ -96,6 +104,8 @@ describe("격리 조건이 없는 실행", () => {
       HRA_G1_APP_ORIGIN: "http://127.0.0.1:3000",
     });
     assert.equal(result.status, 1);
+    // 다른 이유(모듈 누락 등)의 실패를 거부로 오인하지 않도록 격리 조건 오류를 확인합니다.
+    assert.match(result.stderr, /Error: 격리 PostgreSQL 실행 범위가 아닙니다\./);
     assert.ok(!result.stdout.includes("UP"));
   });
 

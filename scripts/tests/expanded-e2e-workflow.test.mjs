@@ -82,7 +82,7 @@ test("실패 보고서도 사전 검사를 통과한 JSON 한 파일만 짧게 �
 test("QA job은 빌드 후 실행하고 skip을 성공으로 끝내지 않는다", () => {
   for (const name of ["qa-web", "qa-cross"]) {
     const job = workflow.jobs[name];
-    // 웹 매트릭스 시험 단계(25분)에 준비·빌드 약 3분을 더한 상한입니다. 교차 여정은 30분 안입니다.
+    // 웹 매트릭스 job(35분)은 시험 단계 상한 25분에 준비·빌드 여유를 둔 값이며, 교차 여정 job은 25분입니다.
     assert.ok(job["timeout-minutes"] <= 35);
     assert.equal(job.if, undefined);
     assert.equal(job.permissions, undefined);
