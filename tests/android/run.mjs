@@ -381,9 +381,31 @@ try {
     }
     await tap(containing(pdfName), "합성 PDF");
     await waitFor(containing(`파일 이름: ${pdfName}`), "선택 파일 확인", { scroll: true });
-    await tap(testId("submit-primary-action-button"), "제출 실행", { scroll: true });
+    // 업로드 중계만 차단해 전송 실패를 만들고, 복구한 뒤 같은 의도로 이어서 제출합니다(#696).
+    const uploadRule = "OUTPUT -p tcp -d 10.0.2.2 --dport 3100 -j REJECT";
+    shell(`iptables ${uploadRule.replace("OUTPUT", "-I OUTPUT 1")}`);
+    try {
+      await tap(testId("submit-primary-action-button"), "제출 실행", { scroll: true });
+      await waitFor(containing("네트워크 연결을 확인한 후 다시 시도해 주세요"), "전송 실패 안내", {
+        scroll: true,
+        timeout: 120_000,
+      });
+      check(submissions() === "0", "전송 실패 뒤 제출 없음");
+      saveScreenshot("submission-interrupted.png");
+    } finally {
+      shell(`iptables -D ${uploadRule}`);
+    }
+    // 토큰·검증 합산 예산(60초 4회)은 사용자가 기다린 것으로 보고 초기화합니다.
+    cluster.sql("TRUNCATE rate_limit_events");
+    await tap(testId("submit-primary-action-button"), "이어서 제출", { scroll: true });
     await waitFor(containing("제출이 완료되었습니다"), "제출 완료", { timeout: 120_000 });
     check(submissions() === "1", "서버 제출 1건");
+    check(
+      cluster.sql(
+        `SELECT count(*) FROM assignment_upload_intents i JOIN assignment_targets t ON t.id=i.assignment_target_id WHERE t.assignment_id='${academicG1Ids.active}'`,
+      ) === "1",
+      "업로드 의도 1건",
+    );
     saveScreenshot("submission-done.png");
   });
 
