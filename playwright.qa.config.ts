@@ -21,13 +21,15 @@ process.env.HRA_PUBLIC_E2E_ORIGIN = baseURL;
 
 // 합성 DB를 함께 쓰므로 기존 공개 spec은 데이터에 의존하지 않는 것만 다시 실행합니다.
 const desktopSpecs = [
-  "**/qa-web-pc.spec.mts",
+  "**/qa-web-{pc,submission,screens}.spec.mts",
   "**/{home,keyboard-navigation,notice-search-history,home-calendar-responsive}.spec.ts",
   "**/faq-accordion.spec.ts",
 ];
 
 // 이 사례는 Chromium 전용 접근성 트리 API(CDP)를 사용해 다른 엔진에서는 실행할 수 없습니다.
 const chromiumOnly = /\[PUBLIC:FAQ_COLLAPSED\]/;
+// WebKit 시험 도구는 업로드 본문을 로컬 저장소로 전달하지 못합니다(qa-web-submission.spec 설명).
+const webkitExcluded = /\[PUBLIC:FAQ_COLLAPSED\]|\[UPLOAD\]/;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -53,7 +55,7 @@ export default defineConfig({
     {
       name: "qa-pc-webkit",
       testMatch: desktopSpecs,
-      grepInvert: chromiumOnly,
+      grepInvert: webkitExcluded,
       use: devices["Desktop Safari"],
     },
     ...(process.env.HRA_QA_EDGE === "1"
@@ -65,7 +67,16 @@ export default defineConfig({
           },
         ]
       : []),
-    { name: "qa-mobile-chromium", testMatch: "**/qa-web-mobile.spec.mts", use: devices["Pixel 7"] },
-    { name: "qa-mobile-webkit", testMatch: "**/qa-web-mobile.spec.mts", use: devices["iPhone 13"] },
+    {
+      name: "qa-mobile-chromium",
+      testMatch: "**/qa-web-{mobile,submission,screens}.spec.mts",
+      use: devices["Pixel 7"],
+    },
+    {
+      name: "qa-mobile-webkit",
+      testMatch: "**/qa-web-{mobile,submission,screens}.spec.mts",
+      use: devices["iPhone 13"],
+      grepInvert: webkitExcluded,
+    },
   ],
 });

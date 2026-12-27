@@ -4,6 +4,7 @@
  * 저장소에 없는 객체(fixture의 고정 행)는 기존 고정 합성 PDF 응답으로 되돌립니다.
  */
 import { Agent, Dispatcher, getGlobalDispatcher, setGlobalDispatcher } from "undici";
+import { allowLoopbackPort } from "./qa/loopback-guard.mjs";
 
 // 저장소 주소는 실행기가 이 모듈의 import URL에 붙여 넘깁니다(환경변수 계약을 늘리지 않습니다).
 const store = new URL(import.meta.url).searchParams.get("store");
@@ -11,6 +12,7 @@ const host = process.env.RESOURCE_PRIVATE_BLOB_HOST;
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(store ?? "") || !host?.startsWith("qaresource.")) {
   throw new Error("QA_CROSS_SCOPE");
 }
+allowLoopbackPort(new URL(store).port);
 const previous = getGlobalDispatcher();
 const agent = new Agent();
 const resourceToken = /Bearer vercel_blob_(?:rw|client)_qaresource_/;

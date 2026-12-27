@@ -8,6 +8,12 @@ on:
     paths:
       - ".github/workflows/android-emulator-e2e.yml"
       - "tests/android/**"
+      # 앱 화면·전송 코드만 바꾼 PR에서도 기기 검증이 빠지지 않게 합니다.
+      - "apps/mobile/app/**"
+      - "apps/mobile/src/**"
+      - "apps/mobile/plugins/**"
+      - "apps/mobile/app.config.ts"
+      - "apps/mobile/package-lock.json"
   workflow_dispatch:
 
 permissions:

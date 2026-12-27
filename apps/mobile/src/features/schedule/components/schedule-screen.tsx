@@ -121,7 +121,7 @@ export function ScheduleScreen({
     query.isError && Boolean(query.data) && !query.isPlaceholderData;
 
   return (
-    <Screen scroll={false} padding="none" testID="schedule-screen">
+    <Screen scroll={false} padding="none" edges={['left', 'right']} testID="schedule-screen">
       <ScheduleMonthHeader
         visibleMonth={visibleMonth}
         isShowingPlaceholder={isShowingPlaceholder}

@@ -2,7 +2,7 @@
  * 모바일 웹 터치 여정(Chromium·WebKit 기기 에뮬레이션). 실기기·iOS Safari 검증이 아닙니다.
  * 자료실 목록·필터의 폭별 회귀는 기존 resources-responsive spec(#601)이 담당하므로 반복하지 않습니다.
  */
-import type { Locator, Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 import {
   apiLogin,
   createTodayLesson,
@@ -15,56 +15,16 @@ import {
   qaIds,
   resetRateLimit,
   test,
+  tinyTargets,
   unnamedElements,
 } from "../support/qa-web-test.mjs";
 
-const widths = [320, 375, 390, 430, 768] as const;
+const widths = [320, 375, 390, 414, 430, 768] as const;
 const height = (width: number) => (width === 768 ? 1024 : 800);
 
 test.beforeEach(async () => {
   await resetRateLimit();
 });
-
-/**
- * WCAG 2.2 AA 2.5.8(최소 24px)을 어기는 버튼·입력. 24px보다 작아도 중심의 24px 원이 다른 조작과
- * 겹치지 않으면 간격 예외로 통과합니다. 문장 속 링크는 검사하지 않습니다.
- */
-function tinyTargets(page: Page) {
-  return page.evaluate(() => {
-    const all = [
-      ...document.querySelectorAll("main a, main button, main input, header button, header a"),
-    ]
-      .map((element) => ({ element, box: element.getBoundingClientRect() }))
-      .filter(
-        ({ element, box }) =>
-          box.width > 0 &&
-          box.height > 0 &&
-          getComputedStyle(element).visibility !== "hidden" &&
-          !element.closest("[aria-hidden=true],[contenteditable]"),
-      );
-    return all
-      .filter(({ element, box }) => {
-        const inSentence =
-          element.tagName === "A" &&
-          getComputedStyle(element).display === "inline" &&
-          [...element.parentElement!.childNodes].some(
-            (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
-          );
-        if (inSentence || (element as HTMLInputElement).type === "checkbox") return false;
-        if (box.width >= 24 && box.height >= 24) return false;
-        const x = box.x + box.width / 2;
-        const y = box.y + box.height / 2;
-        return all.some((other) => {
-          if (other.element === element) return false;
-          if (element.contains(other.element) || other.element.contains(element)) return false;
-          const dx = Math.max(other.box.left - x, 0, x - other.box.right);
-          const dy = Math.max(other.box.top - y, 0, y - other.box.bottom);
-          return Math.hypot(dx, dy) < 12;
-        });
-      })
-      .map(({ element }) => element.outerHTML.slice(0, 100));
-  });
-}
 
 async function tapUntil(target: Locator, done: () => Promise<unknown>) {
   // hydration 전에 누른 입력은 버려질 수 있어 결과가 보일 때까지 다시 누릅니다.

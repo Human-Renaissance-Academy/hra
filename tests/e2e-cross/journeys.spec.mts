@@ -31,6 +31,8 @@ import { personas, qaIds } from "../support/qa/personas.mjs";
 import {
   anonymousWeb,
   blockedBrowserHosts,
+  browserBoundary,
+  closeBrowserBoundary,
   digest,
   installMobileNetwork,
   memoryResumeStore,
@@ -52,11 +54,14 @@ test.beforeAll(() => {
 test.beforeEach(async () => {
   await sql("DELETE FROM rate_limit_events");
 });
-test.afterEach(() => {
+test.afterEach(async () => {
   expect([...blockedBrowserHosts], "브라우저 외부 요청").toEqual([]);
+  // route를 거치지 않는 리디렉션·WebSocket·API 요청은 프록시 경계가 기록합니다.
+  expect((await browserBoundary()).denied, "브라우저 경계 밖 연결").toEqual([]);
 });
 test.afterAll(async () => {
   await network?.close();
+  await closeBrowserBoundary();
 });
 
 /** 모바일 보호 다운로드를 임시 폴더에 받아 해시를 돌려줍니다. */
@@ -214,6 +219,13 @@ test("J2 교수 웹 강의자료 업로드를 학생이 웹과 모바일 API로 
   expect(download.status()).toBe(200);
   expect(digest(await download.body())).toBe(digest(original));
 
+  // 홈페이지 관리자도 교수가 올린 같은 원본을 확인합니다.
+  const admin = await web(browser, "admin");
+  const reviewed = await admin.request.get(`/api/resources/class-materials/${id}/download`);
+  expect(reviewed.status()).toBe(200);
+  expect(digest(await reviewed.body())).toBe(digest(original));
+  await admin.close();
+
   // 모바일 앱에는 강의자료 화면이 없습니다. 여기서는 공개 API 계약만 확인합니다.
   const phone = await mobile("studentA");
   const list = await phone.client.GET("/api/v1/resources/class-materials");
@@ -288,11 +300,14 @@ test("J3 승인자 공개 과제를 모바일·웹에서 제출하고 반대편�
     }),
   ).toBe(digest(pdf));
 
+  // 학사 승인자가 모바일·웹 제출을 모두 확인합니다.
   const staff = await manager.newPage();
-  await staff.goto(`/admin/academics/assignments/${byMobile}/submissions`);
-  await expect(
-    staff.locator("tbody tr").filter({ hasText: "시험 학생 가" }).locator("td").nth(2),
-  ).toHaveText("제출");
+  for (const assignmentId of [byMobile, byWeb]) {
+    await staff.goto(`/admin/academics/assignments/${assignmentId}/submissions`);
+    await expect(
+      staff.locator("tbody tr").filter({ hasText: "시험 학생 가" }).locator("td").nth(2),
+    ).toHaveText("제출");
+  }
 
   // 파일 열람: 본인과 지정 승인자만
   const { submissionId, file } = result.submission;
