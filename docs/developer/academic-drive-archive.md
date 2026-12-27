@@ -1,0 +1,98 @@
+# 과거 과제 Drive 아카이브 설계 (비활성)
+
+[#164](https://github.com/Human-Renaissance-Academy/hra/issues/164)의 2026-12-27 운영자 결정에 따라, 비공개 Drive와 관리 시트에 정리된 16~20기 과거 과제를 **읽기 전용**으로 활용합니다. 원본을 Blob으로 복제하지 않습니다.
+
+**현재 상태:** 계약·정규화·공급자 코드와 합성 시험만 있습니다. DB 표, 화면, API 경로, 환경변수 읽기, 실제 Google 접속은 없습니다. 운영에서 사용하는 기능이 아닙니다.
+
+## 모듈 경계
+
+위치는 `src/features/academics/archive/`입니다. G1 제출 표·상태·의미는 바꾸지 않습니다.
+
+| 파일 | 책임 | 단계 |
+| --- | --- | --- |
+| `contracts.ts` | 셀·파일·레코드 타입, 고정 오류 코드 | 1 |
+| `metadata-normalizer.ts` | 시트 행 정규화, 예외 표시, 출처 키 (순수 함수) | 1 |
+| `archive-provider.ts` | 읽기 전용 공급자 계약 | 1 |
+| `google-http.ts`, `google-auth.ts` | 고정 호스트 요청, timeout·재시도, 서비스 계정 토큰 | 1 |
+| `google-sheets-provider.ts`, `google-drive-provider.ts` | 실제 REST 공급자 (전송 계층 주입) | 1 |
+| `fake-provider.ts` | 합성 환경용 메모리 공급자 | 1 |
+| repository, application-service, authorization, dry-run planner | 저장, 동기화, 인가 | 2 |
+| download-service, 승인자 화면·경로 | 다운로드와 조회 | 3 |
+
+## 시트 해석 규칙
+
+- 열: 기수, 수업일, 담당교수, 분야, 과제명, 조, 제출자, 제출일, 버전상태, 비고, 이메일제목, 메일링크, 드라이브_파일명, 드라이브_링크. 하나라도 없거나 중복이면 전체를 거부합니다.
+- 사용자 칩은 [`CellData.chipRuns`](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/cells)의 `personProperties.email`, 표시명은 셀 메모(`note`)에서 읽습니다. 메모와 표시값이 다르면 검토 대상으로 표시합니다.
+- 수업일과 제출일은 별도 값입니다. '조'가 비었거나 불명확하면 `UNKNOWN`이며 조 제출을 조원 전원의 실적으로 보지 않습니다.
+- Drive 파일이 없으면 `SEPARATE_STORAGE`(대용량 별도 관리)·`MAIL_ONLY`·`EXTERNAL_LINK`·`MISSING`으로 구분합니다. 외부 링크는 수집하지 않습니다.
+- 출처 키는 행 번호·버전상태·파일 ID를 쓰지 않습니다. 저장 유일성은 `(sourceKey, driveFileId)`로 하고, 파일이 나중에 연결되면 새 항목이 아니라 변경으로 봅니다. 기수·과제명·제출자 등 키 재료를 시트에서 고치면 새 키가 되므로 dry-run에서 원본 누락과 새 항목으로 검토합니다.
+- 완전 중복 행, 키 충돌(같은 메타데이터·다른 내용), 한 파일을 여러 행이 가리키는 경우를 각각 표시합니다. 내용 동일성은 이름·크기가 아니라 파일 ID와 MD5/SHA-256으로 판정합니다.
+
+## 2단계 데이터 모델 제안
+
+아직 만들지 않습니다. 적용은 [DB 변경 절차](database-change-procedure.md)를 따르며 운영 적용은 별도 승인입니다.
+
+| 표 | 주요 열 | 제약 |
+| --- | --- | --- |
+| `archive_items` | ID, 출처 유형, `source_key`, `drive_file_id`, revision, MD5/SHA-256, 형식·크기, 기수, 수업일, 과제명, 원 제출일, 등록 시각, 개인/조 구분·확인 상태, 최종/이전, 접근 가능 상태, `content_hash`, 연결 승인 상태 | `(source_key, drive_file_id)` 유일, NULL도 같은 값으로 취급 |
+| `archive_item_students` | 항목, 학적(`cohort_enrollments`), 확인한 승인자·시각 | 승인자의 명시 입력만. 이메일·이름 자동 연결 금지 |
+| `archive_access_log` | 승인자, 항목 ID, 행위, 결과, 시각 | 추가 전용. 파일명·이메일·Drive ID·URL 저장 금지 |
+
+- 제출자 이메일·표시명은 미연결 검토에 필요한 동안만 두며 보존 기간은 [#142](https://github.com/Human-Renaissance-Academy/hra/issues/142)에서 정합니다. 메일 제목·링크 원문은 저장하지 않고 존재 여부만 남깁니다.
+- 동기화는 승인자의 수동 실행이며 dry-run은 쓰기 0건입니다. 결과는 새 항목·변경·중복·이전 버전·미연결·원본 누락·권한 철회·검토 필요로 분류합니다. 반복 실행은 중복을 만들지 않고 시트에서 사라진 행의 이력을 자동 삭제하지 않습니다.
+- Drive는 삭제와 권한 철회를 모두 404로 돌려줄 수 있습니다. 둘을 단정하지 않고 '접근 불가'로 기록합니다.
+- apply는 합성 환경에서만 검증합니다. 운영은 별도 승인과 검토된 연결 계획이 없으면 거부합니다.
+
+## 인가 규칙 (2·3단계)
+
+- 1차 범위는 `ACADEMIC_APPROVER_USER_ID`로 지정한 학사 승인자의 읽기 전용입니다(기존 `requireAcademicApprover` 재사용, 요청마다 확인).
+- 홈페이지 `ADMIN`, `FACULTY` 역할, 어드바이저·조교 배정([#143](https://github.com/Human-Renaissance-Academy/hra/issues/143))만으로는 권한이 생기지 않습니다. 비로그인·`PENDING`·철회 계정은 거부합니다.
+- 학생·교수 공개는 기본 비활성이며 별도 정책 결정 전에는 구현하지 않습니다.
+- 다운로드는 인증 → 내부 ID 검증 → 객체 인가 → 감사 → 공급자 재확인 → 스트리밍 순서입니다. 클라이언트에게 Drive ID·URL을 받지도 보내지도 않습니다. 응답은 [제출 파일 다운로드](academic-submission-files.md)와 같은 `attachment`, `private, no-store`, `nosniff` 원칙을 씁니다.
+- 기능 플래그는 `ACADEMIC_ARCHIVE_ENABLED`(제안, 기본 비활성)입니다.
+
+## 위협 모델
+
+| 위협 | 대응 |
+| --- | --- |
+| 임의 파일 ID·URL 요청 | 내부 ID만 입력. ID 형식 검사, 매 요청 상위 폴더가 승인 폴더인지 확인 |
+| 바로가기·외부 링크·redirect·SSRF | 바로가기 거부, Google 고정 호스트, `redirect: "manual"`, 외부 링크 미수집 |
+| 승인 후 파일 교체·이동·삭제·철회 | 메타데이터 재조회, revision·MD5 기대값 대조, 스트림 크기·MD5 확인 |
+| 과도한 용량·느린 응답·할당량 소진 | 크기 상한, 헤더·청크 timeout, 중단 신호, 최대 3회 backoff, 행·항목·깊이 상한 |
+| 자격증명·개인정보 노출 | 오류는 고정 코드, URL·토큰·응답 본문 미기록, 키는 서버 비밀 설정만 |
+| 시트 조작·정렬 | 행 번호를 식별자로 쓰지 않음, 자동 연결·자동 삭제 없음, 사람이 검토 |
+| 악성 원본 | 실행·렌더링하지 않고 첨부로만 전달. 악성코드 검사는 하지 않음(남은 위험) |
+
+남은 위험: 읽기 계정 키가 유출되면 그 계정에 공유된 모든 파일을 읽을 수 있습니다. 승인 폴더 검사는 앱의 방어일 뿐이므로 **공유 범위 자체를 최소화**해야 합니다. 부분 전송 뒤의 해시 불일치는 응답 중단으로만 알릴 수 있습니다.
+
+## 인증 방식 비교
+
+`drive.file`은 앱으로 만들었거나 사용자가 선택해 연 파일만 다루므로([Drive scope 안내](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)) 이미 쌓인 폴더 전체를 서버에서 읽는 용도에 맞지 않습니다. 다운로드에는 내용 읽기 scope가 필요하고 메타데이터 전용 scope로는 부족합니다([다운로드 안내](https://developers.google.com/workspace/drive/api/guides/manage-downloads)). `drive.readonly`는 [`spreadsheets.get`](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get)에도 허용되므로 scope 하나로 충분합니다.
+
+| 방식 | 접근 범위 | 장점 | 단점 |
+| --- | --- | --- | --- |
+| **전용 서비스 계정 + 폴더·시트만 뷰어 공유 (권장)** | 공유한 항목만 | 사용자 동의·갱신 토큰 없음, 공유 해제로 즉시 회수 | 장기 키 관리 필요 |
+| 전용 읽기 계정 + OAuth 갱신 토큰 | 그 계정이 볼 수 있는 항목 | 조직이 외부 서비스 계정 공유를 막을 때의 대안 | `drive.readonly`는 restricted scope로 검증 대상, 토큰 만료·폐기 가능 |
+| 운영자 개인 OAuth | 운영자 Drive 전체 | 설정 간단 | 과도한 범위. 채택하지 않음 |
+| 도메인 전체 위임 | 조직 사용자 가장 | 없음(이 용도) | 과도한 범위. 채택하지 않음 |
+
+- 서비스 계정 이메일을 사용자처럼 파일·폴더 공유에 추가할 수 있습니다([자격증명 만들기](https://developers.google.com/workspace/guides/create-credentials)). 도메인 전체 위임은 필요하지 않습니다.
+- `drive.readonly`라는 이름은 '모든 파일'이지만 서비스 계정이 실제로 읽는 범위는 그 계정에 공유된 항목입니다. 전용 계정에 다른 자료를 공유하지 않아야 합니다.
+- 토큰은 [서비스 계정 JWT 방식](https://developers.google.com/identity/protocols/oauth2/service-account)(RS256, 최대 1시간)입니다. 사용자 자격증명을 서버 간 작업에 쓰지 말라는 안내와, 외부 유형·Testing 상태 앱의 갱신 토큰이 7일 만에 만료되는 조건은 [OAuth 2.0 개요](https://developers.google.com/identity/protocols/oauth2)를 참고합니다.
+- Google은 가능하면 키 대신 Workload Identity Federation을 권합니다([키 관리 권장사항](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)). Vercel 연동은 확인하지 않았으며, 키를 쓰면 저장소에 넣지 않고 회전·폐기 담당자를 정합니다.
+- 로그인용 Google OAuth 자격증명은 재사용하지 않습니다.
+- [할당량·오류 안내](https://developers.google.com/workspace/drive/api/guides/handle-errors)에 따라 429와 403 rate limit만 backoff 재시도합니다.
+
+## 운영자 승인 목록
+
+아래는 모두 미승인·미실행입니다.
+
+1. 전용 Google Cloud 프로젝트·서비스 계정·키 발급과 키 보관·회전·폐기 담당자
+2. 아카이브 폴더와 관리 시트를 그 계정에 **뷰어로만** 공유(조직의 외부 공유 정책 확인 포함)
+3. 비공개 설정 입력: 폴더 ID, 시트 ID, 시트 탭 이름, 계정 이메일·개인 키 (공개 저장소·이슈에 기록 금지)
+4. 보존·파기와 제출자 식별 정보의 보관 범위(#142), 열람 역할 확대 여부(#143)
+5. DB 표 추가의 운영 적용(백업·복구 확인 포함, [#280](https://github.com/Human-Renaissance-Academy/hra/issues/280)의 변경 게이트)
+6. 운영 첫 dry-run 실행, 연결 계획 검토, apply, 기능 활성화
+7. 실제 환경 확인: `alt=media` 응답이 redirect 없이 오는지, 시트의 칩·메모·날짜·버전상태 표기가 위 규칙과 맞는지, 대용량 상한(현재 200MiB)
+
+[#268](https://github.com/Human-Renaissance-Academy/hra/issues/268)의 Private Blob 검증은 별도 범위이며 이 기능은 Blob을 쓰지 않습니다. [#621](https://github.com/Human-Renaissance-Academy/hra/issues/621)의 20기 주차별 수업 안내와도 저장·인가·상태를 섞지 않습니다.
