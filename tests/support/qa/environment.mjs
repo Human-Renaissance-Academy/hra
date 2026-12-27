@@ -98,10 +98,13 @@ export async function stopServer(app, { graceMs } = {}) {
 }
 
 /**
+ * resourceStore를 주면 자료실 저장소 요청을 받을 loopback 저장소를 함께 띄웁니다.
+ * create({host, token})는 {origin, browserOrigin, close}를, preload(store)는 서버에 더 로드할 URL을 돌려줍니다.
+ *
  * 환경을 시작합니다. 반환한 stop()은 여러 번 호출해도 안전하며,
  * 정리 실패·비밀 값 로그 노출·외부 연결 시도가 있으면 예외를 던집니다.
  */
-export async function startQaEnvironment({ dev = false, port, flags = {} } = {}) {
+export async function startQaEnvironment({ dev = false, port, flags = {}, resourceStore } = {}) {
   // 설정 거부는 체크아웃·PostgreSQL 조건보다 먼저 확인합니다.
   for (const [name, value] of Object.entries(flags)) {
     if (!Object.hasOwn(defaultFlags, name) || !["true", "false"].includes(value)) {
@@ -117,7 +120,7 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
   const resourceToken = token(resourceBlobHost);
   const authSecret = randomBytes(48).toString("hex");
   const cronSecret = randomBytes(32).toString("hex");
-  let cluster, store, app, stopped;
+  let cluster, store, resources, app, stopped;
 
   const redact = (text) =>
     [academicToken, resourceToken, authSecret, cronSecret]
@@ -130,6 +133,7 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
     const { failures, output } = await stopServer(app);
     for (const [name, step] of [
       ["파일 저장소", () => store?.close()],
+      ["자료 저장소", () => resources?.close()],
       ["PostgreSQL", () => cluster?.close()],
     ]) {
       try {
@@ -158,6 +162,9 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
       token: academicToken,
       browserTls: true,
     });
+    resources = await resourceStore?.create({ host: resourceBlobHost, token: resourceToken });
+    const imports = [join(repository, "tests/support/qa/preload.mjs")];
+    if (resources) imports.push(resourceStore.preload(resources).href);
     // 서버와 시험 프로세스가 함께 쓰는 값입니다. 모두 이번 실행에서만 유효한 합성 값입니다.
     const shared = {
       ...safeEnvironment(),
@@ -194,7 +201,7 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
       ACADEMIC_UPLOAD_CLEANUP_DELETE_ENABLED: "false",
       VERCEL_BLOB_CALLBACK_URL: origin,
       VERCEL_BLOB_RETRIES: "0",
-      NODE_OPTIONS: `--import=${JSON.stringify(join(repository, "tests/support/qa/preload.mjs"))}`,
+      NODE_OPTIONS: imports.map((path) => `--import=${JSON.stringify(path)}`).join(" "),
     };
     app = childProcess(
       process.execPath,
@@ -219,6 +226,7 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
       storeOrigin: store.origin,
       browserStoreOrigin: store.browserOrigin,
       blobHost: academicBlobHost,
+      resourceBrowserOrigin: resources?.browserOrigin,
       flags: { ...defaultFlags, ...flags },
     };
     // 시험 도구가 만드는 임시 파일은 실행 폴더에 두어 환경과 함께 지웁니다.
