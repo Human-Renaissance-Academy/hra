@@ -118,6 +118,7 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `HRA_ACADEMIC_UI_QA` | 학생 화면 격리 QA 시나리오 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 전용 학생 UI 실행기가 true로 전달 | true가 아니면 학생 UI QA skip; 통과 증거 아님 | 앱 예시에 넣지 않음 |
 | `HRA_ACADEMIC_UI_REPLACEMENT_ID` | 합성 교체 제출 과제 ID | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 공급자 교체 제출 QA | 없으면 교체 검사 불가 | 앱 예시에 넣지 않음 |
 | `HRA_ACADEMIC_UI_UPLOAD_ID` | 합성 공급자 업로드 과제 ID | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 공급자 학생 UI QA | 없으면 공급자 업로드 검사 불가 | 앱 예시에 넣지 않음 |
+| `HRA_ARCHIVE_SCREENS` | 아카이브 E2E의 합성 화면 저장 폴더 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 아카이브 E2E를 로컬에서 실행할 때만 선택 | 미설정이면 화면을 저장하지 않음 | 앱 예시에 넣지 않음 |
 | `HRA_ATTENDANCE_ADMIN_EMAIL` | 이번 실행의 합성 관리자 이메일 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 전용 출결 UI 로그인 | 없으면 합성 계정 로그인 불가; 실제 계정 사용 금지 | 앱 예시에 넣지 않음 |
 | `HRA_ATTENDANCE_ADMIN_PASSWORD` | 이번 실행의 합성 관리자 비밀번호 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 예 | 전용 출결 UI 로그인 | 없으면 합성 계정 로그인 불가; 운영 비밀번호 재사용 금지 | 앱 예시에 넣지 않음 |
 | `HRA_ATTENDANCE_FACULTY_EMAIL` | 이번 실행의 합성 교수 이메일 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 전용 출결 UI 로그인 | 없으면 합성 계정 로그인 불가; 실제 계정 사용 금지 | 앱 예시에 넣지 않음 |
@@ -191,6 +192,8 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `scripts/practice.mjs` | 다섯 시스템 값만 합성 실습 서버의 자식 환경으로 복사 | `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP` |
 | `tests/support/qa/preload.mjs` | 직접 만든 격리 PG 설정을 받는 QA 환경 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
 | `tests/support/qa/preload.mjs` | 직접 만든 격리 PG 설정을 받는 QA 환경 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
+| `tests/support/qa-archive-preload.mjs` | 직접 만든 격리 PG 설정을 받는 QA 환경 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
+| `tests/support/qa-archive-preload.mjs` | 격리 QA 서버에 합성 Google 설정 다섯 값만 주입 | `ACADEMIC_ARCHIVE_GOOGLE_CLIENT_EMAIL`, `ACADEMIC_ARCHIVE_GOOGLE_PRIVATE_KEY`, `ACADEMIC_ARCHIVE_DRIVE_FOLDER_ID`, `ACADEMIC_ARCHIVE_SHEET_ID`, `ACADEMIC_ARCHIVE_SHEET_TITLE` |
 | `tests/support/practice-preload.mjs` | 직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
 | `tests/support/practice-preload.mjs` | 직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
 | `tests/e2e/academic-g1.spec.mts` | 검증된 격리 PG 설정을 받는 기존 QA 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |

@@ -858,6 +858,14 @@ export const environmentInventory = {
       "없으면 합성 계정 로그인 불가; 운영 비밀번호 재사용 금지",
     ),
     variable(
+      "HRA_ARCHIVE_SCREENS",
+      "qa",
+      "아카이브 E2E의 합성 화면 저장 폴더",
+      false,
+      "아카이브 E2E를 로컬에서 실행할 때만 선택",
+      "미설정이면 화면을 저장하지 않음",
+    ),
+    variable(
       "HRA_G1_APP_ORIGIN",
       "qa",
       "G1 격리 앱 origin",
@@ -1047,6 +1055,25 @@ export const environmentInventory = {
       expression: "createPsqlBatchTransport(process.env)",
       reason: "직접 만든 격리 PG 설정을 받는 QA 환경 어댑터 진입점; 일반 별칭 허용이 아님",
       names: [],
+    },
+    {
+      path: "tests/support/qa-archive-preload.mjs",
+      expression: "createPsqlTransport(process.env)",
+      reason: "직접 만든 격리 PG 설정을 받는 QA 환경 어댑터 진입점; 일반 별칭 허용이 아님",
+      names: [],
+    },
+    {
+      path: "tests/support/qa-archive-preload.mjs",
+      expression:
+        'Object.assign(process.env, {ACADEMIC_ARCHIVE_GOOGLE_CLIENT_EMAIL: "archive@qa.invalid", ACADEMIC_ARCHIVE_GOOGLE_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }), ACADEMIC_ARCHIVE_DRIVE_FOLDER_ID: ARCHIVE_ROOT, ACADEMIC_ARCHIVE_SHEET_ID: "synthetic-sheet-0000", ACADEMIC_ARCHIVE_SHEET_TITLE: "synthetic",})',
+      reason: "격리 QA 서버에 합성 Google 설정 다섯 값만 주입",
+      names: [
+        "ACADEMIC_ARCHIVE_GOOGLE_CLIENT_EMAIL",
+        "ACADEMIC_ARCHIVE_GOOGLE_PRIVATE_KEY",
+        "ACADEMIC_ARCHIVE_DRIVE_FOLDER_ID",
+        "ACADEMIC_ARCHIVE_SHEET_ID",
+        "ACADEMIC_ARCHIVE_SHEET_TITLE",
+      ],
     },
     {
       path: "tests/support/practice-preload.mjs",
