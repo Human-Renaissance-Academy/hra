@@ -17,6 +17,13 @@ import {
 
 const mobileWidths = [320, 375, 390, 414, 768];
 
+// 이전 경로는 통합 화면으로 넘어갑니다. 그 밖의 화면은 요청한 경로에 머물러야 합니다.
+const redirects: Record<string, string> = {
+  "/admin/templates": "/admin/resources/templates",
+  "/admin/templates/new": "/admin/resources/templates/new",
+  "/member/templates": "/resources",
+};
+
 test.beforeEach(async () => {
   await resetRateLimit();
 });
@@ -28,6 +35,8 @@ async function sweep(page: Page, paths: string[], mobile: boolean) {
     const response = await page.goto(path);
     if (response?.status() !== 200) problems.push(`${path}: HTTP ${response?.status()}`);
     await page.waitForLoadState("networkidle");
+    const arrived = new URL(page.url()).pathname;
+    if (arrived !== (redirects[path] ?? path)) problems.push(`${path}: 도착 경로 ${arrived}`);
     for (const width of mobile ? mobileWidths : [page.viewportSize()!.width]) {
       if (mobile) await page.setViewportSize({ width, height: width === 768 ? 1024 : 800 });
       const overflow = await page.evaluate(

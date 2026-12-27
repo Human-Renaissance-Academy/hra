@@ -9,13 +9,20 @@ import { writeJunit } from "./qa-junit.mjs";
 
 const desktopFiles = [
   "qa-web-pc.spec.mts",
+  "qa-web-screens.spec.mts",
+  "qa-web-submission.spec.mts",
+  "qa-browser-boundary.spec.ts",
   "home.spec.ts",
   "keyboard-navigation.spec.ts",
   "notice-search-history.spec.ts",
   "home-calendar-responsive.spec.ts",
   "faq-accordion.spec.ts",
 ];
-const mobileFiles = ["qa-web-mobile.spec.mts"];
+const mobileFiles = [
+  "qa-web-mobile.spec.mts",
+  "qa-web-screens.spec.mts",
+  "qa-web-submission.spec.mts",
+];
 
 /**
  * 설정 파일별 필수 프로젝트와 spec입니다. 파일을 옮기거나 testMatch를 바꾸면 여기도 고쳐야 합니다.
@@ -62,7 +69,11 @@ export default class QaStrictReporter {
     const collected = new Set(
       tests.map((item) => `${item.parent.project().name}:${basename(item.location.file)}`),
     );
-    return Object.entries(requiredSuites[this.name]).flatMap(([project, files]) =>
+    const required = { ...requiredSuites[this.name] };
+    // Edge는 설치된 곳에서 HRA_QA_EDGE=1로 켠 실행에만 프로젝트가 생깁니다.
+    if (this.name === "qa-web" && process.env.HRA_QA_EDGE === "1")
+      required["qa-pc-edge"] = desktopFiles;
+    return Object.entries(required).flatMap(([project, files]) =>
       files.map((file) => `${project}:${file}`).filter((key) => !collected.has(key)),
     );
   }

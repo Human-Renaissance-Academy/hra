@@ -61,7 +61,7 @@ PC는 Chromium·Firefox·WebKit·Edge, 모바일은 Chromium·WebKit 에뮬레�
 | 공동 자료의 쿠키·Bearer 권한 일치 | 비로그인·PENDING·MEMBER·기수 미배정·FACULTY·ADMIN | Web·API | HTTP | VERIFIED | CI-EXP `qa-cross`, L-API | |
 | 모바일 Bearer 세션 발급·만료·회전·재사용 거부 | 역할별 | API | HTTP | VERIFIED | CI-PR | |
 | 계정 전환 시 이전 사용자 데이터·파일·재개 기록 격리 | MEMBER A→B | 모바일 클라이언트 | HTTP | VERIFIED | CI-EXP `qa-cross` | SecureStore·파일 시스템은 대체 구현 |
-| 전송·확정 중 연결 끊김 후 재시도, 중복 제출 0 | MEMBER | Web·모바일 클라이언트 | browser+HTTP | VERIFIED | CI-EXP `qa-cross` | 모바일 "이어서 제출" 동작은 #696에서 변경 예정 |
+| 전송·확정 중 연결 끊김 후 재시도, 중복 제출 0 | MEMBER | Web·모바일 클라이언트 | browser+HTTP | VERIFIED | CI-EXP `qa-cross` | 모바일 "이어서 제출"은 같은 PDF를 고른 경우 다시 전송(#696), 고르지 않으면 검증만 함 |
 | 수업일지 문서 API(플래그 on) | MEMBER | 모바일 클라이언트 | HTTP | PARTIAL | CI-EXP `qa-cross` | 격리 서버에서만 on, 합성 HWP·HWPX |
 | 강의자료·주차 텍스트 화면 | MEMBER | 모바일 앱 | - | NOT_APPLICABLE | - | 앱에 화면 없음(API 목록·파일만 확인) |
 

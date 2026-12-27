@@ -162,6 +162,19 @@ test("strict reporter는 필수 프로젝트·spec 수집 누락을 실패로 �
   assert.equal(run(all), "passed");
   assert.equal(run(all.slice(1)), "failed");
   assert.equal(run(all.filter(([project]) => project !== "qa-mobile-webkit")), "failed");
+  for (const file of ["qa-web-screens.spec.mts", "qa-web-submission.spec.mts"]) {
+    assert.equal(run(all.filter((pair) => pair[1] !== file)), "failed");
+  }
+  const previous = process.env.HRA_QA_EDGE;
+  process.env.HRA_QA_EDGE = "1";
+  try {
+    assert.equal(run(all), "failed");
+    const edge = requiredSuites["qa-web"]["qa-pc-chromium"].map((file) => ["qa-pc-edge", file]);
+    assert.equal(run([...all, ...edge]), "passed");
+  } finally {
+    if (previous === undefined) delete process.env.HRA_QA_EDGE;
+    else process.env.HRA_QA_EDGE = previous;
+  }
 });
 
 test("strict reporter는 skip·0건을 실패로 바꾼다", async () => {

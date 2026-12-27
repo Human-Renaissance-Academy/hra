@@ -34,6 +34,7 @@ on:
       - tests/support/resource-qa-*
       - tests/support/site-route-fixture.mjs
       - tests/e2e/qa-web-*.spec.mts
+      - tests/e2e/qa-browser-boundary.spec.ts
       - tests/e2e-cross/**
       - tests/integration/qa-resource-transport-parity.test.mjs
       - apps/mobile/e2e/**
