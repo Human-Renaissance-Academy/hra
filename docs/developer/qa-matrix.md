@@ -24,6 +24,7 @@
 | L-API | 로컬 실행(Node 24, PostgreSQL 16) | `2e93ad8` (#691) |
 | L-WEB | 로컬 실행 | `713852b` (#694) |
 | L-CROSS | 로컬 실행 | `99d00bd` (#693) |
+| L-697 | 로컬 실행(Node 24, PostgreSQL 16, linux-arm64, Edge 없음). `qa-web` 214/215 뒤 실패한 WebKit 경계 판정을 고쳐 해당 spec 3/3 재실행, 여정 10/10, 계정 2/2, 권한 일치 11/11, skip 0 | `bd1ce44` (#697) |
 
 ## Web (PC · 모바일 에뮬레이션)
 
@@ -32,6 +33,8 @@ PC는 Chromium·Firefox·WebKit·Edge, 모바일은 Chromium·WebKit 에뮬레�
 | 기능 | 역할 | 플랫폼 | 수준 | 상태 | 근거 | 비고 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 공개 화면·검색·페이지 이동 | 비로그인 | PC | browser | VERIFIED | CI-EXP `qa-web` | |
+| 정적 화면 넘침·접근 가능한 이름·도착 경로 | 비로그인·MEMBER·FACULTY·ADMIN·학사 승인자 | PC·모바일 | browser | VERIFIED | L-697 `qa-web` | |
+| 과제 PDF 제출·형식 거절 | MEMBER | PC·모바일 | browser | PARTIAL | L-697 `qa-web` | 대체 저장소. WebKit 실제 업로드는 미실행 |
 | 로그인(키보드·빈 값·오류) | 관리자 | PC | browser | VERIFIED | CI-EXP `qa-web` | |
 | 직접 URL 접근 거부 | 비로그인·PENDING·MEMBER·FACULTY | PC | browser | VERIFIED | CI-EXP `qa-web` | |
 | 자료 PDF 내려받기·교수용 차단 | MEMBER | PC·모바일 | browser | VERIFIED | CI-EXP `qa-web` | |
