@@ -3,27 +3,35 @@
  * G1의 합성 계정과 Neon→PostgreSQL 전송을 재사용하며 운영 환경 파일·비밀값은 읽지 않습니다.
  * CSRF·credentials 로그인·JWT 콜백의 현재 DB 조회·세션 검증·Proxy는 실제 코드를 실행합니다.
  */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { createQaPostgres, qaPassword } from "../tests/support/resource-qa-postgres.mjs";
-import { encode } from "@auth/core/jwt";
 import { academicG1Actors, installAcademicG1Base } from "../tests/support/academic-g1-fixture.mjs";
+import {
+  createActionHarness,
+  verifyConcurrentLogout,
+  verifyExpired,
+  verifyLogout,
+} from "../tests/support/auth-logout-http.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const secret = randomBytes(48).toString("hex");
 const check = (condition, code) => {
   if (!condition) throw new Error(`PROXY_${code}`);
 };
+const nextBin = join(root, "node_modules/next/dist/bin/next");
+/** 서버 액션 로그아웃 시험 앱입니다. 실행 중에만 있고 배포 빌드에는 포함되지 않습니다. */
+const harness = join(root, ".qa-logout-action");
 const failures = [];
 const diagnostics = new Set();
+const apps = [];
 let cluster,
   app,
-  done,
   assertions = 0,
   stage = "SETUP";
 
@@ -36,7 +44,7 @@ function safeEnvironment() {
 }
 
 /** 이 실행만 사용하는 포트와 프로세스 그룹을 할당합니다. */
-async function start() {
+async function start({ cwd = root, scheme = "http" } = {}) {
   const listener = createServer();
   await new Promise((resolve, reject) => {
     listener.once("error", reject);
@@ -44,19 +52,14 @@ async function start() {
   });
   const port = listener.address().port;
   await new Promise((resolve) => listener.close(resolve));
-  const origin = `http://127.0.0.1:${port}`;
+  const address = `http://127.0.0.1:${port}`;
+  // https 는 TLS 종료 프록시(Vercel)처럼 공개 주소만 https 이고 서버는 http 로 받습니다.
+  const origin = `${scheme}://127.0.0.1:${port}`;
   app = spawn(
     process.execPath,
-    [
-      join(root, "node_modules/next/dist/bin/next"),
-      "start",
-      "--hostname",
-      "127.0.0.1",
-      "--port",
-      String(port),
-    ],
+    [nextBin, "start", "--hostname", "127.0.0.1", "--port", String(port)],
     {
-      cwd: root,
+      cwd,
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
       env: {
@@ -79,9 +82,13 @@ async function start() {
       },
     },
   );
-  done = new Promise((resolve) => {
-    app.once("error", () => resolve(-1));
-    app.once("close", resolve);
+  const child = app;
+  apps.push({
+    child,
+    done: new Promise((resolve) => {
+      child.once("error", () => resolve(-1));
+      child.once("close", resolve);
+    }),
   });
   app.stdout.resume();
   app.stderr.on("data", (chunk) => {
@@ -95,11 +102,11 @@ async function start() {
   const deadline = Date.now() + 120_000;
   while (Date.now() < deadline && app.exitCode === null) {
     try {
-      const response = await fetch(`${origin}/api/auth/csrf`, {
+      const response = await fetch(`${address}/api/auth/csrf`, {
         signal: AbortSignal.timeout(5_000),
       });
       await response.body?.cancel();
-      if (response.ok) return origin;
+      if (response.ok) return { address, publicOrigin: origin };
     } catch {
       await delay(200);
       continue;
@@ -183,113 +190,41 @@ async function verify(origin, name, cookie, pathname, expected) {
   if (!valid) failures.push(`${label}_HTTP_${response.status}`);
 }
 
-/**
- * 로그아웃 응답의 실제 Set-Cookie 와, 로그아웃한 세션의 쿠키를 실제 Proxy 가 거절하는지 확인합니다.
- * Next 의 route 런타임이 쿠키 헤더를 다시 직렬화하는지는 production 서버에서만 드러납니다.
- */
-async function verifyLogout(origin) {
-  const session = await sessionCookie(origin, "studentA");
-  const request = (path, cookie, init = {}) =>
-    fetch(`${origin}${path}`, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(10_000),
-      ...init,
-      headers: { ...init.headers, cookie },
-    });
-  const pairs = (lines) =>
-    lines.map((line) => line.split(";")[0]).filter((pair) => !pair.endsWith("="));
-
-  // 로그아웃 전 요청이 받는 갱신 쿠키입니다.
-  const earlier = await request("/mypage/proxy-denial-probe/missing", session);
-  await earlier.body?.cancel();
-  const reused = pairs(earlier.headers.getSetCookie()).find((pair) => /session-token=/.test(pair));
-  check(Boolean(reused), "LOGOUT_ROLLING");
-
-  const csrf = await request("/api/auth/csrf", session);
-  const { csrfToken } = await csrf.json();
-  const signout = await request(
-    "/api/auth/signout",
-    [session, ...pairs(csrf.headers.getSetCookie())].join("; "),
-    {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ csrfToken }).toString(),
-    },
-  );
-  await signout.body?.cancel();
-  const lines = signout.headers.getSetCookie();
-  check(
-    lines.some((line) => /session-token=;/.test(line) && /;\s*Max-Age=0(;|$)/i.test(line)),
-    "LOGOUT_DELETE",
-  );
-  const marker = lines.find((line) => line.startsWith("hra.signed-out="));
-  check(
-    Boolean(marker) && /HttpOnly/i.test(marker) && /Max-Age=[1-9]/i.test(marker),
-    "LOGOUT_MARKER",
-  );
-
-  const rejected = await request(
-    "/mypage/proxy-denial-probe/missing",
-    `${reused}; ${pairs([marker])[0]}`,
-  );
-  await rejected.body?.cancel();
-  check(
-    rejected.status === 302 &&
-      new URL(rejected.headers.get("location") ?? "/missing", origin).pathname === "/login",
-    "LOGOUT_REUSE",
-  );
-  check(
-    rejected.headers.getSetCookie().some((line) => /session-token=;/.test(line)),
-    "LOGOUT_REUSE_CLEAR",
-  );
-
-  // Web 쿠키를 받는 API v1(요청 객체 없는 auth())도 표식이 있으면 거절합니다.
-  const api = async (cookie) => {
-    const response = await request("/api/v1/me", cookie);
-    await response.body?.cancel();
-    return response.status;
-  };
-  check((await api(`${reused}; ${pairs([marker])[0]}`)) === 401, "LOGOUT_API");
-  // 보장 범위의 경계: 서버 폐기가 없으므로 표식 없이 사본만 보내면 만료 전까지 유효합니다.
-  check((await api(reused)) === 200, "LOGOUT_COPY_SCOPE");
-}
-
-/** 만료 시각이 지난 세션 JWT는 서명이 정상이어도 실제 서버가 거절해야 합니다. */
-async function verifyExpired(origin) {
-  const name = "authjs.session-token";
-  const { id } = academicG1Actors.studentA;
-  const token = (maxAge) =>
-    encode({ token: { id, sub: id, sessionVersion: 0 }, secret, salt: name, maxAge });
-  const status = async (value) => {
-    const response = await fetch(`${origin}/api/v1/me`, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(10_000),
-      headers: { cookie: `${name}=${value}` },
-    });
-    await response.body?.cancel();
-    return response.status;
-  };
-  // 같은 방식으로 만든 유효 토큰이 통과해야 아래 거절이 만료 때문임을 알 수 있습니다.
-  check((await status(await token(60))) === 200, "EXPIRED_CONTROL");
-  // Auth.js의 복호화 허용 오차(15초)를 넘겨 만료시킵니다.
-  check((await status(await token(-60))) === 401, "EXPIRED_SESSION");
-}
-
 /** 종료 시 이 실행의 Next 프로세스와 임시 DB만 제거합니다. */
 async function cleanup() {
-  if (app?.pid) {
+  for (const { child, done } of apps.splice(0)) {
     for (const signal of ["SIGTERM", "SIGKILL"]) {
       try {
-        process.kill(-app.pid, signal);
+        process.kill(-child.pid, signal);
       } catch (error) {
         if (error.code !== "ESRCH") throw new Error("PROXY_CLEANUP");
       }
       if (signal === "SIGTERM") await Promise.race([done, delay(5_000)]);
     }
-    app = undefined;
   }
+  app = undefined;
+  rmSync(harness, { recursive: true, force: true });
   cluster?.close();
   cluster = undefined;
+}
+
+/** 실제 인증 설정을 복사한 시험 앱을 production 으로 빌드합니다. */
+function buildHarness() {
+  rmSync(harness, { recursive: true, force: true });
+  createActionHarness(root, harness);
+  const result = spawnSync(process.execPath, [nextBin, "build"], {
+    cwd: harness,
+    stdio: "ignore",
+    timeout: 300_000,
+    env: {
+      ...safeEnvironment(),
+      ...cluster.environment,
+      NODE_ENV: "production",
+      AUTH_SECRET: secret,
+      NEXT_TELEMETRY_DISABLED: "1",
+    },
+  });
+  check(result.status === 0, "HARNESS_BUILD");
 }
 for (const signal of ["SIGTERM", "SIGINT"])
   process.once(signal, () => {
@@ -315,8 +250,11 @@ try {
   check(existsSync(join(root, ".next", "BUILD_ID")), "BUILD_REQUIRED");
   cluster = createQaPostgres(process.env.HRA_TEST_PG_BIN);
   installAcademicG1Base(cluster);
+  // 로그아웃 뒤에도 모바일 bearer 세션이 유지되는지 확인합니다.
+  cluster.sql(readFileSync(join(root, "scripts/migrate-mobile-sessions.sql"), "utf8"));
   stage = "APP_START";
-  const origin = await start();
+  const server = await start();
+  const origin = server.address;
   const sessions = { anonymous: undefined };
   for (const name of ["pending", "studentA", "faculty", "admin", "manager"])
     sessions[name] = await sessionCookie(origin, name);
@@ -367,12 +305,24 @@ try {
   for (const failure of failures) console.error(`FAIL PROXY_${failure}`);
   check(failures.length === 0, "MATRIX");
   console.log(`PASS PROXY_HTTP_MATRIX:${assertions}`);
-  stage = "LOGOUT";
-  await verifyLogout(origin);
+  const route = { kind: "route", ...server };
+  stage = "LOGOUT_ROUTE_HTTP";
+  await verifyLogout(route, secret);
+  await verifyConcurrentLogout(route);
   console.log("PASS PROXY_HTTP_LOGOUT");
   stage = "EXPIRED";
-  await verifyExpired(origin);
+  await verifyExpired(route, secret);
   console.log("PASS PROXY_HTTP_EXPIRED_SESSION");
+  stage = "LOGOUT_ROUTE_HTTPS";
+  await verifyLogout({ kind: "route", ...(await start({ scheme: "https" })) }, secret);
+  console.log("PASS PROXY_HTTPS_LOGOUT");
+  stage = "HARNESS_BUILD";
+  buildHarness();
+  for (const scheme of ["http", "https"]) {
+    stage = `LOGOUT_ACTION_${scheme.toUpperCase()}`;
+    await verifyLogout({ kind: "action", ...(await start({ cwd: harness, scheme })) }, secret);
+    console.log(`PASS PROXY_${scheme.toUpperCase()}_ACTION_LOGOUT`);
+  }
 } catch (error) {
   console.error(
     error instanceof Error && /^PROXY_[A-Z0-9_]+$/.test(error.message)
