@@ -100,7 +100,7 @@ export function AssignmentForm({
       {!writable && (
         <p role="status">현재 과제 변경이 중지되어 있습니다. 조회만 이용할 수 있습니다.</p>
       )}
-      <fieldset disabled={pending || !writable} className="space-y-5 disabled:opacity-60">
+      <fieldset disabled={pending || !writable} className="min-w-0 space-y-5 disabled:opacity-60">
         <div className="space-y-1">
           <label htmlFor="assignment-cohort" className="block">
             대상 기수
