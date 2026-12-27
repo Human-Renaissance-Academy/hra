@@ -120,7 +120,12 @@ async function mobileSubmitter(client: Awaited<ReturnType<typeof mobile>>["clien
     fault,
     submit: (assignmentId: string, override: Partial<typeof deps> = {}) =>
       runSubmitFlow({ ...deps, ...override }, { kind: "new", assignmentId, file }),
-    resume: () => runSubmitFlow(deps, { kind: "resume" }),
+    // 화면에서 같은 과제의 PDF를 골라 둔 상태면 assignmentId를 넘깁니다(앱을 다시 켜면 없음).
+    resume: (assignmentId?: string) =>
+      runSubmitFlow(deps, {
+        kind: "resume",
+        source: assignmentId ? { assignmentId, file } : undefined,
+      }),
     cancel: () => runSubmitFlow(deps, { kind: "cancel" }),
     cleanup: () => rm(folder, { recursive: true, force: true }),
   };
@@ -603,11 +608,10 @@ test("J8 모바일: 전송·확정 중 연결이 끊겨도 재시도 후 최종 
     expect(submitter.fault.puts).toBe(1);
     expect(await submissionCount(lostResponse)).toBe(1);
 
-    // 전송 자체가 실패: 재개는 다시 전송하지 않고 검증만 하므로 실패가 유지되며, 취소 후 새 시도로 성공합니다.
+    // 전송 자체가 실패: 같은 PDF를 고르지 않은 재개는 검증만 하므로 실패가 유지됩니다.
     const lostRequest = await createAcademicG1Assignment(sql);
     submitter.fault.put = "lost-request";
-    const failed = await submitter.submit(lostRequest);
-    expect(failed).toMatchObject({
+    expect(await submitter.submit(lostRequest)).toMatchObject({
       kind: "error",
       canResume: true,
       error: { status: 503, code: "STORAGE_UNAVAILABLE" },
@@ -615,28 +619,32 @@ test("J8 모바일: 전송·확정 중 연결이 끊겨도 재시도 후 최종 
     expect(await submitter.resume()).toMatchObject({ kind: "error", canResume: true });
     expect(submitter.fault.puts).toBe(2);
     expect(await submissionCount(lostRequest)).toBe(0);
-    expect((await submitter.cancel()).kind).toBe("cancelled");
-    // 곧바로 다시 시도하면 대상당 60초 4회(토큰·검증) 상한에 걸려 토큰 발급 전에 멈추고 재개 기록이 남습니다.
-    expect(await submitter.submit(lostRequest)).toMatchObject({
-      kind: "error",
-      canResume: true,
-      error: { status: 429 },
-    });
-    expect(submitter.fault.puts).toBe(2);
-    await sql("DELETE FROM rate_limit_events"); // 60초 경과를 대신합니다.
-    // 현재 동작: 전송 전에 멈춘 기록의 재개는 파일을 보내지 않아 계속 실패하며, 취소해야 다시 올릴 수 있습니다.
-    expect(await submitter.resume()).toMatchObject({
-      kind: "error",
-      canResume: true,
-      error: { status: 503 },
-    });
-    expect((await submitter.cancel()).kind).toBe("cancelled");
+    // 대상당 60초 4회(토큰·검증) 상한이 있어 60초 경과를 대신합니다.
     await sql("DELETE FROM rate_limit_events");
-    expect((await submitter.submit(lostRequest)).kind).toBe("success");
+    // 같은 PDF를 고른 재개는 같은 의도로 파일을 다시 전송해 한 건만 제출합니다.
+    expect((await submitter.resume(lostRequest)).kind).toBe("success");
     expect(submitter.fault.puts).toBe(3);
     expect(await submissionCount(lostRequest)).toBe(1);
 
+    // 전송 전에 멈춤(토큰 발급 429): 같은 PDF로 재개하면 처음 전송해 성공합니다.
+    await sql("DELETE FROM rate_limit_events");
+    const limited = await createAcademicG1Assignment(sql);
+    const stopped = await submitter.submit(limited, {
+      api: {
+        ...submitter.api,
+        clientToken: async () => {
+          throw new ApiError({ status: 429, code: "RATE_LIMITED" });
+        },
+      },
+    });
+    expect(stopped).toMatchObject({ kind: "error", canResume: true, error: { status: 429 } });
+    expect(submitter.fault.puts).toBe(3);
+    expect((await submitter.resume(limited)).kind).toBe("success");
+    expect(submitter.fault.puts).toBe(4);
+    expect(await submissionCount(limited)).toBe(1);
+
     // 확정 응답 유실: 같은 키로 재개하면 replayed이며 중복이 없습니다.
+    await sql("DELETE FROM rate_limit_events"); // 업로드 요청 상한은 과제를 넘어 누적됩니다.
     const lostFinalize = await createAcademicG1Assignment(sql);
     const interrupted = await submitter.submit(lostFinalize, {
       api: {
