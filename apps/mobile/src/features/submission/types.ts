@@ -37,5 +37,6 @@ export type SubmitDependencies = {
 };
 export type SubmitCommand =
   | { readonly kind: 'new'; readonly assignmentId: string; readonly file: SelectedPdf }
-  | { readonly kind: 'resume' }
+  // source는 화면에서 지금 선택한 파일입니다. 서버에 객체가 없을 때만 같은 승인 의도로 다시 전송합니다.
+  | { readonly kind: 'resume'; readonly source?: { readonly assignmentId: string; readonly file: SelectedPdf } }
   | { readonly kind: 'cancel' };

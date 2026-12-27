@@ -2,7 +2,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { createQueryClient } from '../src/query/client';
 import { AuthProvider } from '../src/auth/auth-provider';
@@ -14,7 +14,7 @@ import { AccountLifecycle } from '../src/features/account/account-lifecycle';
 function Navigation() {
   const { status } = useAuth();
   if (status === 'loading') return <SessionLoading />;
-  return <><StatusBar style="dark" /><SafeAreaView edges={['top']}><SessionNotice /></SafeAreaView><Stack screenOptions={{ headerShown: false }}>
+  return <><StatusBar style="dark" /><SessionNotice /><Stack screenOptions={{ headerShown: false }}>
     <Stack.Screen name="(app)" />
     <Stack.Screen name="(auth)" />
     <Stack.Screen name="pending" />

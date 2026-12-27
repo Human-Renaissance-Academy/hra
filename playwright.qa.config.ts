@@ -24,6 +24,8 @@ const desktopSpecs = [
   "**/qa-web-{login,pc,submission,screens}.spec.mts",
   "**/{home,keyboard-navigation,notice-search-history,home-calendar-responsive}.spec.ts",
   "**/faq-accordion.spec.ts",
+  // 시험용 브라우저 경계 자체가 엔진마다 실제로 막는지 확인합니다.
+  "**/qa-browser-boundary.spec.ts",
 ];
 
 // 이 사례는 Chromium 전용 접근성 트리 API(CDP)를 사용해 다른 엔진에서는 실행할 수 없습니다.

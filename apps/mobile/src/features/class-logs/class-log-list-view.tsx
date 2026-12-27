@@ -63,7 +63,7 @@ export function ClassLogListView({ segments }: { readonly segments: ReactNode })
 
   if (query.isPending) {
     return (
-      <Screen padding="md" testID="class-logs-loading">
+      <Screen padding="md" edges={['left', 'right']} testID="class-logs-loading">
         {header}
         <SkeletonList count={4} reduceMotion accessibilityLabel={classLogStrings.loading} />
       </Screen>
@@ -72,7 +72,7 @@ export function ClassLogListView({ segments }: { readonly segments: ReactNode })
 
   if (query.isError && items.length === 0) {
     return (
-      <Screen padding="md" testID="class-logs-error">
+      <Screen padding="md" edges={['left', 'right']} testID="class-logs-error">
         {header}
         <ErrorState
           testID="class-logs-error-state"
@@ -85,7 +85,7 @@ export function ClassLogListView({ segments }: { readonly segments: ReactNode })
   }
 
   return (
-    <Screen scroll={false} padding="none" testID="class-logs-screen">
+    <Screen scroll={false} padding="none" edges={['left', 'right']} testID="class-logs-screen">
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
