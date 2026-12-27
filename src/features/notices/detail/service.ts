@@ -37,8 +37,8 @@ export async function getPublishedNoticeDetail(id: string): Promise<PublishedNot
   const notice = await getPublishedNoticeById(id);
   if (!notice) return null;
 
-  const prevNotice = await noticeRepository.findPreviousPublishedNotice(notice.createdAt);
-  const nextNotice = await noticeRepository.findNextPublishedNotice(notice.createdAt);
+  const prevNotice = await noticeRepository.findPreviousPublishedNotice(notice.id);
+  const nextNotice = await noticeRepository.findNextPublishedNotice(notice.id);
   return {
     notice,
     prevNotice: prevNotice ? { id: prevNotice.id, title: prevNotice.title } : null,

@@ -34,23 +34,31 @@ export async function findPublishedNoticeById(id: string): Promise<PublicNotice 
   };
 }
 
+/**
+ * 기준 공지의 작성 시각은 DB 안에서 읽어 비교합니다.
+ * created_at은 마이크로초까지 저장되지만 JS Date는 밀리초에서 잘리므로, 값을 되넘기면
+ * 자기 자신이 "더 나중 글"로 판정됩니다.
+ */
+const createdAtOf = (id: string) =>
+  sql`(select ${notices.createdAt} from ${notices} where ${notices.id} = ${id})`;
+
 /** 동일 시각의 다른 행은 포함하지 않는 기존 엄격한 이전글 비교를 유지합니다. */
-export async function findPreviousPublishedNotice(createdAt: Date): Promise<NoticeLink | null> {
+export async function findPreviousPublishedNotice(id: string): Promise<NoticeLink | null> {
   const [row] = await db
     .select({ id: notices.id, title: notices.title })
     .from(notices)
-    .where(and(eq(notices.status, "PUBLISHED"), lt(notices.createdAt, createdAt)))
+    .where(and(eq(notices.status, "PUBLISHED"), lt(notices.createdAt, createdAtOf(id))))
     .orderBy(desc(notices.createdAt))
     .limit(1);
   return row ? { id: row.id, title: row.title } : null;
 }
 
 /** 동일 시각의 다른 행은 포함하지 않는 기존 엄격한 다음글 비교를 유지합니다. */
-export async function findNextPublishedNotice(createdAt: Date): Promise<NoticeLink | null> {
+export async function findNextPublishedNotice(id: string): Promise<NoticeLink | null> {
   const [row] = await db
     .select({ id: notices.id, title: notices.title })
     .from(notices)
-    .where(and(eq(notices.status, "PUBLISHED"), gt(notices.createdAt, createdAt)))
+    .where(and(eq(notices.status, "PUBLISHED"), gt(notices.createdAt, createdAtOf(id))))
     .orderBy(asc(notices.createdAt))
     .limit(1);
   return row ? { id: row.id, title: row.title } : null;
