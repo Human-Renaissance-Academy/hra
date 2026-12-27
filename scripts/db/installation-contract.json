@@ -194,7 +194,7 @@
       "objects": ["academic-archive-tables", "academic-archive-functions", "academic-archive-triggers"],
       "requires": ["web-base", "academic-students"],
       "checks": [
-        "소유 PostgreSQL에서 재적용·구조 불일치 롤백, 중복 방지, 반영 실패 전체 롤백, 수동 연결의 기수 일치와 이력 삭제 거부를 확인한다."
+        "소유 PostgreSQL에서 재적용·열 불일치 롤백, 중복 방지, 반영 실패 전체 롤백, 수동 연결의 기수 일치와 이력 삭제 거부를 확인한다."
       ],
       "evidence": [
         { "file": "scripts/migrate-academic-archive.sql", "line": 1, "note": "users·cohorts·cohort_enrollments를 외래키·조회로만 참조하는 추가형 표·함수·트리거의 검토 후보 원문이다. 운영 적용 이력이 아니다." },
@@ -2278,7 +2278,7 @@
         { "source": "scripts/migrate-academic-archive.sql", "relationship": "primary", "reason": "과거 과제 아카이브 항목·수동 학적 연결·추가 전용 감사 표의 검토 후보 정의이다." }
       ],
       "requires": ["web-base", "academic-students"],
-      "checks": ["소유 PostgreSQL에서 재적용·구조 불일치 롤백과 중복 방지·전체 롤백·이력 보존 회귀를 확인한다."],
+      "checks": ["소유 PostgreSQL에서 재적용·열 불일치 롤백과 중복 방지·전체 롤백·이력 보존 회귀를 확인한다."],
       "unresolved": ["운영 catalog 관측과 승인된 upgrade·fresh bundle 편입은 #142·#280 후속 검토 대상이다."],
       "requiredForFresh": true
     },
@@ -2291,7 +2291,7 @@
         { "source": "scripts/migrate-academic-archive.sql", "relationship": "primary", "reason": "동기화 반영·수동 연결·단위 확인·접근 감사 SQL 함수의 검토 후보 정의이다." }
       ],
       "requires": ["web-base", "academic-students"],
-      "checks": ["소유 PostgreSQL에서 재적용·구조 불일치 롤백과 중복 방지·전체 롤백·이력 보존 회귀를 확인한다."],
+      "checks": ["소유 PostgreSQL에서 재적용·열 불일치 롤백과 중복 방지·전체 롤백·이력 보존 회귀를 확인한다."],
       "unresolved": ["운영 catalog 관측과 승인된 upgrade·fresh bundle 편입은 #142·#280 후속 검토 대상이다."],
       "requiredForFresh": true
     },
@@ -2304,7 +2304,7 @@
         { "source": "scripts/migrate-academic-archive.sql", "relationship": "primary", "reason": "항목·연결 삭제 거부와 감사 추가 전용 트리거의 검토 후보 정의이다." }
       ],
       "requires": ["web-base", "academic-students"],
-      "checks": ["소유 PostgreSQL에서 재적용·구조 불일치 롤백과 중복 방지·전체 롤백·이력 보존 회귀를 확인한다."],
+      "checks": ["소유 PostgreSQL에서 재적용·열 불일치 롤백과 중복 방지·전체 롤백·이력 보존 회귀를 확인한다."],
       "unresolved": ["운영 catalog 관측과 승인된 upgrade·fresh bundle 편입은 #142·#280 후속 검토 대상이다."],
       "requiredForFresh": true
     },

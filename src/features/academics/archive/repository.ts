@@ -15,6 +15,7 @@ export interface ArchiveItemRow extends StoredArchiveItem {
 export interface ArchiveLinkRow {
   enrollment_id: string;
   linked_at: string;
+  needs_recheck: boolean;
 }
 
 const COLUMNS = sql.raw(`id, source_key, drive_file_id, head_revision_id, md5, sha256, mime_type,
@@ -57,7 +58,7 @@ export async function selectArchiveItem(id: string) {
 
 export function selectArchiveLinks(itemId: string) {
   return rows<ArchiveLinkRow>(sql`
-    SELECT enrollment_id, linked_at::text AS linked_at FROM public.academic_archive_links
+    SELECT enrollment_id, linked_at::text AS linked_at, needs_recheck FROM public.academic_archive_links
     WHERE item_id = ${itemId}::uuid AND revoked_at IS NULL ORDER BY linked_at, id`);
 }
 
@@ -78,9 +79,11 @@ export async function saveArchiveLink(
   itemId: string,
   enrollmentId: string,
   linked: boolean,
+  expectedVersion: number,
 ) {
   await rows(sql`SELECT public.set_academic_archive_link(${actorId}::uuid, ${correlationId}::uuid,
-    ${itemId}::uuid, ${enrollmentId}::uuid, ${linked}::boolean)`);
+    ${itemId}::uuid, ${enrollmentId}::uuid, ${linked}::boolean,
+    ${expectedVersion}::integer)`);
 }
 
 export async function saveArchiveUnit(
@@ -88,9 +91,11 @@ export async function saveArchiveUnit(
   correlationId: string,
   itemId: string,
   unit: string,
+  expectedVersion: number,
 ) {
   await rows(sql`SELECT public.confirm_academic_archive_unit(${actorId}::uuid, ${correlationId}::uuid,
-    ${itemId}::uuid, ${unit}::text)`);
+    ${itemId}::uuid, ${unit}::text,
+    ${expectedVersion}::integer)`);
 }
 
 export async function insertArchiveAccess(

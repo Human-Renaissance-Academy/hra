@@ -47,7 +47,9 @@ SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절
 - apply(`applyArchiveSync`)는 승인자가 본 `planHash`를 받아 다시 계산한 계획이 같을 때만 SQL 함수 한 번(한 트랜잭션)으로 반영합니다.
 - 가짜 공급자를 쓰는 비운영 실행 밖에서는 `ACADEMIC_ARCHIVE_APPLY_ENABLED=true`와 일치하는 `ACADEMIC_ARCHIVE_APPROVED_PLAN_HASH`가 모두 있어야 합니다.
 - 반복 실행과 행 정렬 변경은 중복을 만들지 않습니다. 시트에서 사라진 항목은 `MISSING`으로만 표시합니다. 시트에서 파일 링크만 지워지거나 여럿이 된 기존 항목은 쓰지 않고 검토 대상으로 둡니다.
-- 연결한 항목의 파일·메타데이터가 바뀌면 `RECHECK`가 되며 승인자가 다시 연결합니다.
+- 연결한 항목의 파일·메타데이터가 바뀌면 `RECHECK`가 됩니다. 연결마다 `needs_recheck`가 표시되며, 승인자가 각 연결을 다시 승인하거나 해제해야 `LINKED`가 됩니다.
+- 연결·해제·단위 확인은 승인자가 본 `rowVersion`(`expectedVersion`)이 현재와 같을 때만 기록합니다(`ITEM_STALE`).
+- 시트에서 과제명·조·수업일·제출일·기수·제출자·파일명·메일 정보를 고치면 출처 키가 바뀌어 **새 항목**이 만들어집니다. 이전 항목은 `MISSING`이 되고 연결은 이전 항목에 남으므로 승인자가 검토해 다시 연결합니다. 자동 병합은 하지 않습니다.
 - Drive는 삭제와 권한 철회를 모두 404로 돌려줄 수 있어 둘을 단정하지 않고 `INACCESSIBLE`로 기록합니다.
 
 ## 서비스 인터페이스
@@ -60,6 +62,7 @@ SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절
 - 홈페이지 `ADMIN`, `FACULTY` 역할, 어드바이저·조교 배정([#143](https://github.com/Human-Renaissance-Academy/hra/issues/143))만으로는 권한이 생기지 않습니다. 비로그인·`PENDING`·철회 계정은 거부합니다.
 - 학생·교수 공개는 기본 비활성이며 별도 정책 결정 전에는 구현하지 않습니다.
 - 다운로드는 인증 → 내부 ID 검증 → 객체 인가 → 감사 → 공급자 재확인 → 스트리밍 순서입니다. 클라이언트에게 Drive ID·URL을 받지도 보내지도 않습니다. 응답은 [제출 파일 다운로드](academic-submission-files.md)와 같은 `attachment`, `private, no-store`, `nosniff` 원칙을 씁니다.
+- 학적 개인정보 저장 게이트 `ACADEMIC_ENROLLMENT_WRITES_ENABLED`([#142](https://github.com/Human-Renaissance-Academy/hra/issues/142))는 아카이브 동기화·연결에 적용되지 않습니다. 활성화 전에 이 쓰기를 같은 게이트에 묶을지 운영자가 결정해야 합니다.
 - 기능 플래그는 `ACADEMIC_ENABLED`와 `ACADEMIC_ARCHIVE_ENABLED`(기본 비활성)입니다.
 
 ## 위협 모델

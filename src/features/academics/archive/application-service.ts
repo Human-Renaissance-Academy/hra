@@ -42,11 +42,13 @@ export interface ArchiveItemSummary {
   mimeType: string | null;
   sizeBytes: number | null;
   registeredAt: string;
+  /** 연결·단위 확인 때 expectedVersion으로 그대로 돌려줍니다. */
+  rowVersion: number;
 }
 export type ArchiveItemDetail = ArchiveItemSummary & {
   submitters: ArchiveSubmitter[];
   issues: ArchiveIssue[];
-  links: { enrollmentId: string; linkedAt: string }[];
+  links: { enrollmentId: string; linkedAt: string; needsRecheck: boolean }[];
 };
 
 /** 서버 전용. 다운로드 서비스가 공급자를 다시 확인할 때 쓰며 응답에 담으면 안 됩니다. */
@@ -61,6 +63,7 @@ export interface ArchiveDownloadGrant {
 }
 
 const uuid = z.uuid();
+const version = z.number().int().min(1);
 const listInput = z.object({
   cohort: z.number().int().min(0).max(999).nullish(),
   linkStatus: z.enum(["UNLINKED", "LINKED", "RECHECK"]).nullish(),
@@ -81,6 +84,7 @@ const DATABASE_ERRORS = new Map([
   ["archive_cohort_mismatch", "COHORT_MISMATCH"],
   ["archive_individual_conflict", "INDIVIDUAL_CONFLICT"],
   ["archive_plan_stale", "PLAN_STALE"],
+  ["archive_item_stale", "ITEM_STALE"],
   ["archive_invalid_unit", "INVALID_INPUT"],
 ] as const);
 
@@ -181,6 +185,7 @@ function summary(row: repository.ArchiveItemRow): ArchiveItemSummary {
     mimeType: row.mime_type,
     sizeBytes: row.size_bytes,
     registeredAt: row.registered_at,
+    rowVersion: row.row_version,
   };
 }
 
@@ -214,34 +219,64 @@ export async function getArchiveItem(itemId: string): Promise<ArchiveItemDetail>
     ...summary(item),
     submitters: item.submitters,
     issues: item.issues,
-    links: links.map((link) => ({ enrollmentId: link.enrollment_id, linkedAt: link.linked_at })),
+    links: links.map((link) => ({
+      enrollmentId: link.enrollment_id,
+      linkedAt: link.linked_at,
+      needsRecheck: link.needs_recheck,
+    })),
   };
 }
 
-async function setLink(input: { itemId: string; enrollmentId: string }, linked: boolean) {
+export interface ArchiveLinkInput {
+  itemId: string;
+  enrollmentId: string;
+  /** 승인자가 화면에서 본 항목의 rowVersion. 그 뒤에 바뀌었으면 ITEM_STALE입니다. */
+  expectedVersion: number;
+}
+
+async function setLink(input: ArchiveLinkInput, linked: boolean) {
   const actorId = await requireArchiveApprover();
-  const { itemId, enrollmentId } = parse(z.object({ itemId: uuid, enrollmentId: uuid }), input);
+  const { itemId, enrollmentId, expectedVersion } = parse(
+    z.object({ itemId: uuid, enrollmentId: uuid, expectedVersion: version }),
+    input,
+  );
   await database(() =>
-    repository.saveArchiveLink(actorId, randomUUID(), itemId, enrollmentId, linked),
+    repository.saveArchiveLink(
+      actorId,
+      randomUUID(),
+      itemId,
+      enrollmentId,
+      linked,
+      expectedVersion,
+    ),
   );
 }
 
-/** 승인자가 직접 고른 학적만 연결합니다. 조 항목의 연결은 그 학생 한 명에게만 적용됩니다. */
-export function linkArchiveItem(input: { itemId: string; enrollmentId: string }) {
+/**
+ * 승인자가 직접 고른 학적만 연결합니다. 조 항목의 연결은 그 학생 한 명에게만 적용됩니다.
+ * RECHECK 항목은 연결마다 다시 호출해 확인(또는 해제)해야 LINKED가 됩니다.
+ */
+export function linkArchiveItem(input: ArchiveLinkInput) {
   return setLink(input, true);
 }
 
-export function unlinkArchiveItem(input: { itemId: string; enrollmentId: string }) {
+export function unlinkArchiveItem(input: ArchiveLinkInput) {
   return setLink(input, false);
 }
 
-export async function confirmArchiveUnit(input: { itemId: string; unit: "INDIVIDUAL" | "GROUP" }) {
+export async function confirmArchiveUnit(input: {
+  itemId: string;
+  unit: "INDIVIDUAL" | "GROUP";
+  expectedVersion: number;
+}) {
   const actorId = await requireArchiveApprover();
-  const { itemId, unit } = parse(
-    z.object({ itemId: uuid, unit: z.enum(["INDIVIDUAL", "GROUP"]) }),
+  const { itemId, unit, expectedVersion } = parse(
+    z.object({ itemId: uuid, unit: z.enum(["INDIVIDUAL", "GROUP"]), expectedVersion: version }),
     input,
   );
-  await database(() => repository.saveArchiveUnit(actorId, randomUUID(), itemId, unit));
+  await database(() =>
+    repository.saveArchiveUnit(actorId, randomUUID(), itemId, unit, expectedVersion),
+  );
 }
 
 /**

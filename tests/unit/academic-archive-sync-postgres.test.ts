@@ -112,6 +112,12 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     const preview = await previewArchiveSync(archive);
     return { preview, result: await applyArchiveSync({ planHash: preview.planHash }, archive) };
   };
+  const at = (id: string) => ({
+    itemId: id,
+    expectedVersion: Number(
+      value(`SELECT row_version FROM academic_archive_items WHERE id='${id}';`),
+    ),
+  });
   const itemId = (title: string) =>
     value(`SELECT id FROM academic_archive_items WHERE assignment_title='${title}';`);
 
@@ -220,7 +226,7 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     archive.provider.rows.push(row({ assignmentTitle: "파일 없는 과제", fileLink: "" }, 4));
     await sync(archive);
     const id = itemId("합성 과제");
-    await linkArchiveItem({ itemId: id, enrollmentId: enrollment.one });
+    await linkArchiveItem({ ...at(id), enrollmentId: enrollment.one });
 
     archive.provider.files.set(FILE_A, { name: "synthetic.pdf", content: "a2", revision: "2" });
     archive.provider.files.get(FILE_B)!.revoked = true;
@@ -299,20 +305,20 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     const personal = itemId("합성 과제");
     const group = itemId("합성 조별 과제");
     await expect(
-      linkArchiveItem({ itemId: personal, enrollmentId: enrollment.other }),
+      linkArchiveItem({ ...at(personal), enrollmentId: enrollment.other }),
     ).rejects.toMatchObject({ code: "COHORT_MISMATCH" });
-    await linkArchiveItem({ itemId: personal, enrollmentId: enrollment.one });
-    await linkArchiveItem({ itemId: personal, enrollmentId: enrollment.one });
+    await linkArchiveItem({ ...at(personal), enrollmentId: enrollment.one });
+    await linkArchiveItem({ ...at(personal), enrollmentId: enrollment.one });
     await expect(
-      linkArchiveItem({ itemId: personal, enrollmentId: enrollment.two }),
+      linkArchiveItem({ ...at(personal), enrollmentId: enrollment.two }),
     ).rejects.toMatchObject({ code: "INDIVIDUAL_CONFLICT" });
-    await linkArchiveItem({ itemId: group, enrollmentId: enrollment.one });
-    await linkArchiveItem({ itemId: group, enrollmentId: enrollment.two });
-    await expect(confirmArchiveUnit({ itemId: group, unit: "INDIVIDUAL" })).rejects.toMatchObject({
+    await linkArchiveItem({ ...at(group), enrollmentId: enrollment.one });
+    await linkArchiveItem({ ...at(group), enrollmentId: enrollment.two });
+    await expect(confirmArchiveUnit({ ...at(group), unit: "INDIVIDUAL" })).rejects.toMatchObject({
       code: "INDIVIDUAL_CONFLICT",
     });
-    await confirmArchiveUnit({ itemId: group, unit: "GROUP" });
-    await unlinkArchiveItem({ itemId: personal, enrollmentId: enrollment.one });
+    await confirmArchiveUnit({ ...at(group), unit: "GROUP" });
+    await unlinkArchiveItem({ ...at(personal), enrollmentId: enrollment.one });
     const detail = await getArchiveItem(personal);
     expect(detail).toMatchObject({ linkStatus: "UNLINKED", links: [] });
     expect(JSON.stringify(detail)).not.toContain(FILE_A);
@@ -321,6 +327,40 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     ]);
     const grant = await authorizeArchiveDownload(personal);
     expect(grant.driveFileId).toBe(FILE_A);
+  });
+
+  it("본 뒤에 바뀐 항목은 거부하고, 내용이 바뀌면 연결마다 다시 확인해야 LINKED가 된다", async () => {
+    const archive = world();
+    await sync(archive);
+    const group = itemId("합성 조별 과제");
+    const seen = at(group);
+    await linkArchiveItem({ ...seen, enrollmentId: enrollment.one });
+    await expect(linkArchiveItem({ ...seen, enrollmentId: enrollment.two })).rejects.toMatchObject({
+      code: "ITEM_STALE",
+    });
+    await expect(
+      unlinkArchiveItem({ ...seen, enrollmentId: enrollment.one }),
+    ).rejects.toMatchObject({ code: "ITEM_STALE" });
+    await expect(confirmArchiveUnit({ ...seen, unit: "GROUP" })).rejects.toMatchObject({
+      code: "ITEM_STALE",
+    });
+    await linkArchiveItem({ ...at(group), enrollmentId: enrollment.two });
+
+    archive.provider.files.set(FILE_B, { name: "synthetic.pdf", content: "b2", revision: "2" });
+    await sync(archive);
+    await linkArchiveItem({ ...at(group), enrollmentId: enrollment.one });
+    const partly = await getArchiveItem(group);
+    expect(partly.linkStatus).toBe("RECHECK");
+    expect(partly.links.map((link) => link.needsRecheck).sort()).toEqual([false, true]);
+    await linkArchiveItem({ ...at(group), enrollmentId: enrollment.two });
+    await expect(getArchiveItem(group)).resolves.toMatchObject({ linkStatus: "LINKED" });
+
+    // 다시 바뀌면 모두 재확인이며, 확인하지 않은 연결을 해제하면 남은 상태로 다시 계산합니다.
+    archive.provider.files.set(FILE_B, { name: "synthetic.pdf", content: "b3", revision: "3" });
+    await sync(archive);
+    await linkArchiveItem({ ...at(group), enrollmentId: enrollment.one });
+    await unlinkArchiveItem({ ...at(group), enrollmentId: enrollment.two });
+    await expect(getArchiveItem(group)).resolves.toMatchObject({ linkStatus: "LINKED" });
   });
 
   it("지정 승인자만 허용하고 플래그가 꺼지면 거부한다", async () => {

@@ -3,7 +3,9 @@
 -- G1 과제·제출 표·상태는 참조하지도 바꾸지도 않습니다. 원본 파일은 DB에 저장하지 않습니다.
 -- 지정 승인자(ACADEMIC_APPROVER_USER_ID) 판정은 서버가 매 요청 수행하며, 함수는 계정 상태를 다시 확인합니다.
 -- 운영 적용은 docs/developer/database-change-procedure.md 절차와 별도 승인이 선행합니다.
--- 이 파일은 같은 DB에 두 번 적용해도 같은 결과가 되며, 구조가 다른 기존 표는 수용하지 않고 전체를 롤백합니다.
+-- 이 파일은 같은 DB에 두 번 적용할 수 있습니다. 기존 표는 열(이름·형식·NOT NULL), 검증된 제약의 개수,
+-- 두 유일 인덱스의 이름·유효성만 대조해 다르면 롤백합니다. 제약·인덱스의 정의 내용까지 비교하지는 않으므로
+-- 전체 구조 일치의 증명이 아닙니다(함수·트리거는 이 원문으로 다시 만듭니다).
 BEGIN;
 SET LOCAL search_path = pg_catalog, public;
 SET LOCAL lock_timeout = '5s';
@@ -85,6 +87,8 @@ CREATE TABLE IF NOT EXISTS public.academic_archive_links (
   linked_at timestamptz NOT NULL DEFAULT now(),
   revoked_by uuid REFERENCES public.users(id) ON DELETE RESTRICT,
   revoked_at timestamptz,
+  -- 승인 뒤 파일·메타데이터가 바뀌면 연결마다 다시 확인받습니다.
+  needs_recheck boolean NOT NULL DEFAULT false,
   CONSTRAINT academic_archive_links_revoke_check CHECK ((revoked_by IS NULL) = (revoked_at IS NULL))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS academic_archive_links_active_unique
@@ -104,14 +108,14 @@ CREATE TABLE IF NOT EXISTS public.academic_archive_access_log (
   CONSTRAINT academic_archive_access_log_result_check CHECK (result ~ '^[A-Z_]{1,40}$')
 );
 
--- 이름만 같은 다른 구조를 조용히 쓰지 않도록 커밋 전에 열·제약·인덱스를 대조합니다.
+-- 다른 모양의 같은 이름 표를 조용히 쓰지 않도록 커밋 전에 열·제약 개수·인덱스 존재를 확인합니다.
 DO $verification$
 DECLARE
   expected record;
 BEGIN
   FOR expected IN SELECT * FROM (VALUES
     ('academic_archive_items', 'id:uuid:t,source_type:text:t,source_key:text:t,drive_file_id:text:f,head_revision_id:text:f,md5:text:f,sha256:text:f,mime_type:text:f,size_bytes:bigint:f,file_name:text:t,cohort:integer:f,class_date:date:f,submitted_date:date:f,submitted_time:text:f,professor:text:t,field:text:t,assignment_title:text:t,group_label:text:t,unit:text:t,unit_confirmed_by:uuid:f,unit_confirmed_at:timestamp with time zone:f,submitters:jsonb:t,version_status:text:t,availability:text:t,has_mail_reference:boolean:t,issues:jsonb:t,content_hash:text:t,access_status:text:t,source_status:text:t,link_status:text:t,row_version:integer:t,registered_at:timestamp with time zone:t,updated_at:timestamp with time zone:t', 13),
-    ('academic_archive_links', 'id:uuid:t,item_id:uuid:t,enrollment_id:uuid:t,linked_by:uuid:t,linked_at:timestamp with time zone:t,revoked_by:uuid:f,revoked_at:timestamp with time zone:f', 6),
+    ('academic_archive_links', 'id:uuid:t,item_id:uuid:t,enrollment_id:uuid:t,linked_by:uuid:t,linked_at:timestamp with time zone:t,revoked_by:uuid:f,revoked_at:timestamp with time zone:f,needs_recheck:boolean:t', 6),
     ('academic_archive_access_log', 'id:uuid:t,actor_user_id:uuid:t,item_id:uuid:f,action:text:t,result:text:t,correlation_id:uuid:t,created_at:timestamp with time zone:t', 5)
   ) AS shape(name, columns, constraints) LOOP
     IF (SELECT string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':' ||
@@ -183,6 +187,17 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('hra:academic-archive:apply', 0));
   FOR entry IN SELECT * FROM jsonb_array_elements(p_plan->'updates') LOOP
     item := jsonb_populate_record(NULL::public.academic_archive_items, entry->'row');
+    -- 연결 승인 뒤 내용·메타데이터·파일이 달라지면 모든 활성 연결을 다시 확인받습니다.
+    IF EXISTS (SELECT 1 FROM public.academic_archive_items t WHERE t.id = (entry->>'id')::uuid
+        AND (t.content_hash IS DISTINCT FROM item.content_hash OR t.md5 IS DISTINCT FROM item.md5
+          OR t.head_revision_id IS DISTINCT FROM item.head_revision_id
+          OR t.drive_file_id IS DISTINCT FROM item.drive_file_id)) THEN
+      UPDATE public.academic_archive_links l SET needs_recheck = true
+        WHERE l.item_id = (entry->>'id')::uuid AND l.revoked_at IS NULL;
+      IF FOUND THEN
+        UPDATE public.academic_archive_items SET link_status = 'RECHECK' WHERE id = (entry->>'id')::uuid;
+      END IF;
+    END IF;
     UPDATE public.academic_archive_items AS t SET
       drive_file_id = item.drive_file_id, head_revision_id = item.head_revision_id, md5 = item.md5,
       sha256 = item.sha256, mime_type = item.mime_type, size_bytes = item.size_bytes,
@@ -198,10 +213,6 @@ BEGIN
         THEN t.unit ELSE item.unit END,
       unit_confirmed_by = CASE WHEN t.group_label = item.group_label THEN t.unit_confirmed_by END,
       unit_confirmed_at = CASE WHEN t.group_label = item.group_label THEN t.unit_confirmed_at END,
-      -- 연결 승인 뒤 내용·메타데이터·파일이 달라지면 다시 확인받습니다.
-      link_status = CASE WHEN t.link_status = 'LINKED' AND (t.content_hash IS DISTINCT FROM item.content_hash
-          OR t.md5 IS DISTINCT FROM item.md5 OR t.head_revision_id IS DISTINCT FROM item.head_revision_id
-          OR t.drive_file_id IS DISTINCT FROM item.drive_file_id) THEN 'RECHECK' ELSE t.link_status END,
       row_version = t.row_version + 1, updated_at = now()
     WHERE t.id = (entry->>'id')::uuid AND t.row_version = (entry->>'expectedVersion')::integer;
     IF NOT FOUND THEN RAISE EXCEPTION 'archive_plan_stale'; END IF;
@@ -233,7 +244,7 @@ $apply$;
 
 -- 수동 연결·해제. 이메일·이름으로 찾지 않고 승인자가 고른 학적만 받으며 기수가 같아야 합니다.
 CREATE OR REPLACE FUNCTION public.set_academic_archive_link(
-  p_actor uuid, p_correlation uuid, p_item uuid, p_enrollment uuid, p_linked boolean)
+  p_actor uuid, p_correlation uuid, p_item uuid, p_enrollment uuid, p_linked boolean, p_expected integer)
 RETURNS text LANGUAGE plpgsql SET search_path = pg_catalog, public AS $link$
 DECLARE
   item public.academic_archive_items;
@@ -242,6 +253,8 @@ BEGIN
   PERFORM public.require_academic_archive_actor(p_actor);
   SELECT * INTO item FROM public.academic_archive_items WHERE id = p_item FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'archive_not_found'; END IF;
+  -- 승인자가 본 뒤에 바뀐 항목에는 연결을 기록하지 않습니다.
+  IF item.row_version IS DISTINCT FROM p_expected THEN RAISE EXCEPTION 'archive_item_stale'; END IF;
   IF p_linked THEN
     IF NOT EXISTS (SELECT 1 FROM public.cohort_enrollments e JOIN public.cohorts c ON c.id = e.cohort_id
         WHERE e.id = p_enrollment AND item.cohort IS NOT NULL
@@ -255,17 +268,25 @@ BEGIN
     INSERT INTO public.academic_archive_links(item_id, enrollment_id, linked_by)
       VALUES (p_item, p_enrollment, p_actor)
       ON CONFLICT (item_id, enrollment_id) WHERE revoked_at IS NULL DO NOTHING;
-    IF NOT FOUND THEN outcome := 'UNCHANGED'; END IF;
+    IF NOT FOUND THEN
+      -- 기존 연결의 재승인은 그 연결 하나만 확인 처리합니다.
+      UPDATE public.academic_archive_links SET needs_recheck = false
+        WHERE item_id = p_item AND enrollment_id = p_enrollment AND revoked_at IS NULL AND needs_recheck;
+      IF NOT FOUND THEN outcome := 'UNCHANGED'; END IF;
+    END IF;
   ELSE
     UPDATE public.academic_archive_links SET revoked_by = p_actor, revoked_at = now()
       WHERE item_id = p_item AND enrollment_id = p_enrollment AND revoked_at IS NULL;
     IF NOT FOUND THEN RAISE EXCEPTION 'archive_not_found'; END IF;
   END IF;
-  -- 연결을 다시 승인하면 재확인 상태가 풀립니다.
+  -- 확인되지 않은 연결이 하나라도 남으면 항목은 LINKED가 아닙니다.
   UPDATE public.academic_archive_items SET
-    link_status = CASE WHEN NOT EXISTS (SELECT 1 FROM public.academic_archive_links
+    link_status = CASE
+      WHEN NOT EXISTS (SELECT 1 FROM public.academic_archive_links
         WHERE item_id = p_item AND revoked_at IS NULL) THEN 'UNLINKED'
-      WHEN p_linked THEN 'LINKED' ELSE link_status END,
+      WHEN EXISTS (SELECT 1 FROM public.academic_archive_links
+        WHERE item_id = p_item AND revoked_at IS NULL AND needs_recheck) THEN 'RECHECK'
+      ELSE 'LINKED' END,
     row_version = row_version + 1, updated_at = now()
   WHERE id = p_item;
   INSERT INTO public.academic_archive_access_log(actor_user_id, item_id, action, result, correlation_id)
@@ -275,12 +296,15 @@ END;
 $link$;
 
 CREATE OR REPLACE FUNCTION public.confirm_academic_archive_unit(
-  p_actor uuid, p_correlation uuid, p_item uuid, p_unit text)
+  p_actor uuid, p_correlation uuid, p_item uuid, p_unit text, p_expected integer)
 RETURNS text LANGUAGE plpgsql SET search_path = pg_catalog, public AS $unit$
 BEGIN
   PERFORM public.require_academic_archive_actor(p_actor);
   PERFORM 1 FROM public.academic_archive_items WHERE id = p_item FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'archive_not_found'; END IF;
+  IF (SELECT row_version FROM public.academic_archive_items WHERE id = p_item) IS DISTINCT FROM p_expected THEN
+    RAISE EXCEPTION 'archive_item_stale';
+  END IF;
   IF p_unit IS NULL OR p_unit NOT IN ('INDIVIDUAL', 'GROUP') THEN RAISE EXCEPTION 'archive_invalid_unit'; END IF;
   IF p_unit = 'INDIVIDUAL' AND (SELECT count(*) FROM public.academic_archive_links
       WHERE item_id = p_item AND revoked_at IS NULL) > 1 THEN
@@ -308,7 +332,7 @@ $log$;
 REVOKE ALL ON FUNCTION public.guard_academic_archive_history() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.require_academic_archive_actor(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.apply_academic_archive_sync(uuid, uuid, jsonb) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.set_academic_archive_link(uuid, uuid, uuid, uuid, boolean) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.confirm_academic_archive_unit(uuid, uuid, uuid, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.set_academic_archive_link(uuid, uuid, uuid, uuid, boolean, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.confirm_academic_archive_unit(uuid, uuid, uuid, text, integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.log_academic_archive_access(uuid, uuid, uuid, text, text) FROM PUBLIC;
 COMMIT;
