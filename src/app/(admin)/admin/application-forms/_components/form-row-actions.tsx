@@ -75,30 +75,31 @@ export function FormRowActions({ id, isPublished }: FormRowActionsProps) {
         질문 편집
       </Button>
 
-      <Button variant="outline" size="sm" render={<Link href={`/admin/application-forms/${id}/submissions`} />}>
+      <Button
+        variant="outline"
+        size="sm"
+        render={<Link href={`/admin/application-forms/${id}/submissions`} />}
+      >
         제출 내역
       </Button>
 
       <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
-        <DialogTrigger render={<Button variant="destructive" size="sm" />}>
+        <DialogTrigger aria-label="양식 삭제" render={<Button variant="destructive" size="sm" />}>
           <Trash2 className="size-3.5" />
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>지원서 양식을 삭제할까요?</DialogTitle>
             <DialogDescription>
-              제출된 지원서가 있는 양식은 삭제할 수 없습니다. 제출이 없는 양식의 질문은 함께 삭제됩니다.
+              제출된 지원서가 있는 양식은 삭제할 수 없습니다. 제출이 없는 양식의 질문은 함께
+              삭제됩니다.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDeleteOpen(false)}>
               취소
             </Button>
-            <Button
-              variant="destructive"
-              disabled={isPending}
-              onClick={handleDelete}
-            >
+            <Button variant="destructive" disabled={isPending} onClick={handleDelete}>
               삭제
             </Button>
           </DialogFooter>

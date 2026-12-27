@@ -21,11 +21,13 @@ export default async function AdminPressPage() {
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a]">언론보도 관리</h1>
-        <Button className="bg-[#1a1a1a] text-white hover:bg-[#333333]" render={<Link href="/admin/press/new" />}>
-          <Plus className="mr-1 size-4" />
-          새 언론보도 추가
+        <Button
+          className="bg-[#1a1a1a] text-white hover:bg-[#333333]"
+          render={<Link href="/admin/press/new" />}
+        >
+          <Plus className="mr-1 size-4" />새 언론보도 추가
         </Button>
       </div>
 

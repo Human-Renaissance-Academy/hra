@@ -182,3 +182,45 @@ export function unnamedElements(page: Page) {
     ].map((element) => element.outerHTML.slice(0, 120));
   });
 }
+
+/**
+ * WCAG 2.2 AA 2.5.8(최소 24px)을 어기는 버튼·입력. 24px보다 작아도 중심의 24px 원이 다른 조작과
+ * 겹치지 않으면 간격 예외로 통과합니다. 문장 속 링크는 검사하지 않습니다.
+ */
+export function tinyTargets(page: Page) {
+  return page.evaluate(() => {
+    const all = [
+      ...document.querySelectorAll("main a, main button, main input, header button, header a"),
+    ]
+      .map((element) => ({ element, box: element.getBoundingClientRect() }))
+      .filter(
+        ({ element, box }) =>
+          box.width > 0 &&
+          box.height > 0 &&
+          getComputedStyle(element).visibility !== "hidden" &&
+          // 화면에서 숨긴(sr-only) 파일 입력은 옆의 버튼이 터치 대상입니다.
+          !element.closest("[aria-hidden=true],[contenteditable],.sr-only"),
+      );
+    return all
+      .filter(({ element, box }) => {
+        const inSentence =
+          element.tagName === "A" &&
+          getComputedStyle(element).display === "inline" &&
+          [...element.parentElement!.childNodes].some(
+            (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+          );
+        if (inSentence || (element as HTMLInputElement).type === "checkbox") return false;
+        if (box.width >= 24 && box.height >= 24) return false;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        return all.some((other) => {
+          if (other.element === element) return false;
+          if (element.contains(other.element) || other.element.contains(element)) return false;
+          const dx = Math.max(other.box.left - x, 0, x - other.box.right);
+          const dy = Math.max(other.box.top - y, 0, y - other.box.bottom);
+          return Math.hypot(dx, dy) < 12;
+        });
+      })
+      .map(({ element }) => element.outerHTML.slice(0, 100));
+  });
+}

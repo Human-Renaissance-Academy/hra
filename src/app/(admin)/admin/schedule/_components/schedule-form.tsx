@@ -63,7 +63,7 @@ type SessionSlot = {
   facultyId: string | null;
   content: string;
   reportCategory: string; // 케이스스터디 분야 (경영서/고전명작/기업실무·한국경제사)
-  subTitle: string;       // 케이스스터디 제목
+  subTitle: string; // 케이스스터디 제목
   subDescription: string; // 케이스스터디 설명
   order: number;
 };
@@ -81,9 +81,9 @@ type DefaultSession = {
 };
 
 type DefaultValues = {
-  eventDate?: string;       // "YYYY-MM-DD" 형식 (날짜만)
-  startTime?: string;       // "HH:MM" 형식 (시작 시간)
-  endTime?: string | null;  // "HH:MM" 형식 (종료 시간, 선택)
+  eventDate?: string; // "YYYY-MM-DD" 형식 (날짜만)
+  startTime?: string; // "HH:MM" 형식 (시작 시간)
+  endTime?: string | null; // "HH:MM" 형식 (종료 시간, 선택)
   eventType?: "CLASS" | "EVENT";
   title?: string;
   cohortId?: string | null;
@@ -137,7 +137,7 @@ export function ScheduleForm({
 
   // 이벤트 유형 상태 (CLASS이면 세션 섹션 표시)
   const [eventType, setEventType] = useState<"CLASS" | "EVENT">(
-    defaultValues?.eventType ?? "CLASS"
+    defaultValues?.eventType ?? "CLASS",
   );
 
   // 세션 슬롯 목록 상태
@@ -166,9 +166,7 @@ export function ScheduleForm({
 
   // 세션 필드 업데이트
   function updateSession(id: string, field: keyof SessionSlot, value: string | null | number) {
-    setSessions((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, [field]: value } : s))
-    );
+    setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, [field]: value } : s)));
   }
 
   // 세션 추가
@@ -218,11 +216,7 @@ export function ScheduleForm({
             ) : null}
 
             {/* sessionsJson hidden input — 세션 배열을 JSON으로 직렬화해서 서버에 전달 */}
-            <input
-              type="hidden"
-              name="sessionsJson"
-              value={JSON.stringify(sessions)}
-            />
+            <input type="hidden" name="sessionsJson" value={JSON.stringify(sessions)} />
 
             {/* ── 기본 정보 섹션 ─────────────────────────────── */}
             <div className="space-y-5">
@@ -276,6 +270,7 @@ export function ScheduleForm({
                   <div className="flex items-center gap-2">
                     <Input
                       name="startTime"
+                      aria-label="시작 시간"
                       type="time"
                       required
                       defaultValue={defaultValues?.startTime ?? ""}
@@ -284,6 +279,7 @@ export function ScheduleForm({
                     <span className="text-[#666666] shrink-0">~</span>
                     <Input
                       name="endTime"
+                      aria-label="종료 시간"
                       type="time"
                       defaultValue={defaultValues?.endTime ?? ""}
                       className="h-10 border-[#D9D9D9] flex-1"
@@ -315,12 +311,16 @@ export function ScheduleForm({
                 {/* 관련 기수 */}
                 <div className="space-y-2">
                   <Label htmlFor="cohortId" className="text-[#1a1a1a]">
-                    관련 기수{eventType === "CLASS" ? <span className="text-red-500"> *</span> : null}
+                    관련 기수
+                    {eventType === "CLASS" ? <span className="text-red-500"> *</span> : null}
                   </Label>
                   <Select
                     name="cohortId"
                     defaultValue={defaultValues?.cohortId ?? ""}
-                    items={[{ value: "", label: "선택 안 함" }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))]}
+                    items={[
+                      { value: "", label: "선택 안 함" },
+                      ...cohorts.map((c) => ({ value: c.id, label: c.name })),
+                    ]}
                   >
                     <SelectTrigger id="cohortId" className="h-10 w-full border-[#D9D9D9] bg-white">
                       <SelectValue placeholder="기수 선택 (선택사항)" />
@@ -339,7 +339,9 @@ export function ScheduleForm({
                 {/* 주차 (CLASS일 때만 표시) */}
                 {eventType === "CLASS" ? (
                   <div className="space-y-2">
-                    <Label htmlFor="weekNumber" className="text-[#1a1a1a]">주차</Label>
+                    <Label htmlFor="weekNumber" className="text-[#1a1a1a]">
+                      주차
+                    </Label>
                     <Input
                       id="weekNumber"
                       name="weekNumber"
@@ -354,7 +356,9 @@ export function ScheduleForm({
 
                 {/* 비고 */}
                 <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="description" className="text-[#1a1a1a]">비고</Label>
+                  <Label htmlFor="description" className="text-[#1a1a1a]">
+                    비고
+                  </Label>
                   <Textarea
                     id="description"
                     name="description"
@@ -384,7 +388,10 @@ export function ScheduleForm({
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-t border-[#D9D9D9] pt-6">
                   <h2 className="text-base font-semibold text-[#1a1a1a]">
-                    수업 세션 <span className="text-sm font-normal text-[#666666]">({sessions.length}개)</span>
+                    수업 세션{" "}
+                    <span className="text-sm font-normal text-[#666666]">
+                      ({sessions.length}개)
+                    </span>
                   </h2>
                   <Button
                     type="button"
@@ -418,7 +425,9 @@ export function ScheduleForm({
                             onValueChange={(v) => {
                               const newCat = v as SessionCategory;
                               const newFacultyCat = sessionToFacultyCategory[newCat];
-                              const currentFaculty = faculties.find((f) => f.id === session.facultyId);
+                              const currentFaculty = faculties.find(
+                                (f) => f.id === session.facultyId,
+                              );
                               setSessions((prev) =>
                                 prev.map((s) =>
                                   s.id === session.id
@@ -426,12 +435,13 @@ export function ScheduleForm({
                                         ...s,
                                         category: newCat,
                                         facultyId:
-                                          currentFaculty && currentFaculty.category !== newFacultyCat
+                                          currentFaculty &&
+                                          currentFaculty.category !== newFacultyCat
                                             ? null
                                             : s.facultyId,
                                       }
-                                    : s
-                                )
+                                    : s,
+                                ),
                               );
                             }}
                             items={categoryOptions}
@@ -451,7 +461,7 @@ export function ScheduleForm({
                           {/* 담당 교수/강사 선택 — 세션 카테고리에 맞는 교수진만 표시 */}
                           {(() => {
                             const filteredFaculties = faculties.filter(
-                              (f) => f.category === sessionToFacultyCategory[session.category]
+                              (f) => f.category === sessionToFacultyCategory[session.category],
                             );
                             return (
                               <Select
@@ -459,7 +469,10 @@ export function ScheduleForm({
                                 onValueChange={(v) =>
                                   updateSession(session.id, "facultyId", v === "" ? null : v)
                                 }
-                                items={[{ value: "", label: "선택 안 함" }, ...filteredFaculties.map((f) => ({ value: f.id, label: f.name }))]}
+                                items={[
+                                  { value: "", label: "선택 안 함" },
+                                  ...filteredFaculties.map((f) => ({ value: f.id, label: f.name })),
+                                ]}
                               >
                                 <SelectTrigger className="h-9 flex-1 border-[#D9D9D9] bg-white text-sm">
                                   <SelectValue placeholder="교수/강사 선택" />
@@ -484,6 +497,7 @@ export function ScheduleForm({
                               size="icon"
                               className="size-8"
                               disabled={index === 0}
+                              aria-label={`${index + 1}번 세션 위로 이동`}
                               onClick={() => moveSessionUp(index)}
                             >
                               <ChevronUp className="size-4" />
@@ -494,6 +508,7 @@ export function ScheduleForm({
                               size="icon"
                               className="size-8"
                               disabled={index === sessions.length - 1}
+                              aria-label={`${index + 1}번 세션 아래로 이동`}
                               onClick={() => moveSessionDown(index)}
                             >
                               <ChevronDown className="size-4" />
@@ -506,6 +521,7 @@ export function ScheduleForm({
                             variant="ghost"
                             size="icon"
                             className="size-8 text-red-500 hover:bg-red-50 hover:text-red-600"
+                            aria-label={`${index + 1}번 세션 삭제`}
                             onClick={() => removeSession(session.id)}
                           >
                             <Trash2 className="size-4" />
@@ -544,7 +560,9 @@ export function ScheduleForm({
                                 <Label className="text-xs text-[#666666]">케이스스터디 제목</Label>
                                 <Input
                                   value={session.subTitle}
-                                  onChange={(e) => updateSession(session.id, "subTitle", e.target.value)}
+                                  onChange={(e) =>
+                                    updateSession(session.id, "subTitle", e.target.value)
+                                  }
                                   placeholder="예: 제주 상권 조사 및 임대차계약"
                                   className="h-9 border-[#D9D9D9] bg-white text-sm"
                                 />
@@ -553,7 +571,9 @@ export function ScheduleForm({
                                 <Label className="text-xs text-[#666666]">케이스스터디 설명</Label>
                                 <Textarea
                                   value={session.subDescription}
-                                  onChange={(e) => updateSession(session.id, "subDescription", e.target.value)}
+                                  onChange={(e) =>
+                                    updateSession(session.id, "subDescription", e.target.value)
+                                  }
                                   rows={3}
                                   placeholder="과제 설명, 조건, 주의사항 등을 자세히 입력하세요."
                                   className="border-[#D9D9D9] bg-white text-sm resize-none"
@@ -571,10 +591,7 @@ export function ScheduleForm({
 
             {/* 버튼 영역 */}
             <div className="flex items-center justify-end gap-2 border-t border-[#D9D9D9] pt-4">
-              <Link
-                href="/admin/schedule"
-                className={buttonVariants({ variant: "outline" })}
-              >
+              <Link href="/admin/schedule" className={buttonVariants({ variant: "outline" })}>
                 취소
               </Link>
               <Button
