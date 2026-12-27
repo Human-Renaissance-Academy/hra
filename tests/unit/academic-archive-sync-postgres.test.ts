@@ -570,4 +570,29 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     login("student", "MEMBER");
     await expect(getArchiveFilterOptions()).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
+
+  it("수업일·기수가 비어 있어도 같은 과제의 다른 버전을 묶는다", async () => {
+    const archive = world();
+    const blank = { cohort: "", classDate: "" };
+    archive.provider.rows.splice(
+      0,
+      2,
+      row(blank),
+      row(
+        {
+          ...blank,
+          versionStatus: "이전",
+          fileLink: { text: "열기", links: [driveUrl(FILE_B)] },
+        },
+        3,
+      ),
+    );
+    await sync(archive);
+    const final = value("SELECT id FROM academic_archive_items WHERE version_status='FINAL';");
+    await expect(getArchiveItem(final)).resolves.toMatchObject({
+      cohort: null,
+      classDate: null,
+      versions: [{ versionStatus: "PREVIOUS" }],
+    });
+  });
 });

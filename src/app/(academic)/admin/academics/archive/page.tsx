@@ -9,10 +9,13 @@ import {
   listArchiveItems,
 } from "@/features/academics/archive/application-service";
 import {
+  DUPLICATE_NAME_NOTICE,
   LINK_LABELS,
   UNIT_LABELS,
   VERSION_LABELS,
   formatSize,
+  hasDuplicateNames,
+  studentLabel,
   unavailableReason,
 } from "@/features/academics/archive/labels";
 
@@ -149,7 +152,7 @@ export default async function ArchivePage({
             <option value="">전체(학생 선택 안 함)</option>
             {options.students.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.displayName}
+                {studentLabel(option.displayName, option.id)}
               </option>
             ))}
           </select>
@@ -164,10 +167,14 @@ export default async function ArchivePage({
         </div>
       </form>
 
+      {hasDuplicateNames(options.students) && (
+        <p className="text-sm text-amber-800">{DUPLICATE_NAME_NOTICE}</p>
+      )}
+
       {student && (
         <p className="rounded border border-[#D9D9D9] p-3 text-sm">
-          <strong>{student.displayName}</strong> 학생에게 승인자가 직접 연결한 자료만 보입니다. 조별
-          자료는 연결된 본인의 기록일 뿐 조원 전원의 실적이 아닙니다.
+          <strong>{studentLabel(student.displayName, student.id)}</strong> 학생에게 승인자가 직접
+          연결한 자료만 보입니다. 조별 자료는 연결된 본인의 기록일 뿐 조원 전원의 실적이 아닙니다.
         </p>
       )}
 

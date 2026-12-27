@@ -1,7 +1,10 @@
 /** 지정 승인자가 원본을 미리 보고(쓰기 없음) 허용된 경우에만 반영하는 화면입니다. */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { isArchiveEnabled, requireArchiveApprover } from "@/features/academics/archive/authorization";
+import {
+  isArchiveEnabled,
+  requireArchiveApprover,
+} from "@/features/academics/archive/authorization";
 import { SOURCE_KEY_NOTICE } from "@/features/academics/archive/labels";
 import { SyncPanel } from "../_components/sync-panel";
 

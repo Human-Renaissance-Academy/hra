@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { academicG1Sql } from "../support/academic-g1-fixture.mjs";
+import { academicG1Ids, academicG1Sql } from "../support/academic-g1-fixture.mjs";
 import { archiveFiles } from "../support/qa-archive-data.mjs";
 import { startBrowserBoundary } from "../support/qa/browser-boundary.mjs";
 import { webCookie } from "../support/qa/check.mjs";
@@ -15,6 +15,8 @@ const origin = process.env.HRA_G1_APP_ORIGIN ?? "";
 const screens = process.env.HRA_ARCHIVE_SCREENS;
 const sql = academicG1Sql(process.env) as (query: string) => Promise<string>;
 const title = "합성 고전 서평 — 아주 긴 과제명이 좁은 화면에서도 넘치지 않는지 확인하는 항목";
+const studentA = `시험 학생 가 (20기) · 식별자 끝 ${academicG1Ids.studentA.slice(-8)}`;
+const unlinked = `시험 미연결 학생 (20기) · 식별자 끝 ${academicG1Ids.unlinked.slice(-8)}`;
 const BASE = "/admin/academics/archive";
 const viewports = { pc: { width: 1280, height: 900 }, mobile: { width: 375, height: 812 } };
 
@@ -178,19 +180,21 @@ test("조건 검색, 버전, 수동 연결과 학생별 이력", async () => {
   await page.getByRole("button", { name: "구분 확인" }).click();
   await expect(page.getByText("과제 구분을 확인했습니다.")).toBeVisible();
   await expect(page.getByText("개인 (확인함)")).toBeVisible();
-  await student.selectOption({ label: "시험 학생 가 (20기)" });
+  await student.selectOption({ label: studentA });
   await page.getByLabel("근거를 확인했으며").check();
   await page.getByRole("button", { name: "연결 승인" }).click();
   await expect(page.getByRole("button", { name: "시험 학생 가 연결 해제" })).toBeVisible();
   // 개인 과제의 두 번째 연결은 거부합니다.
-  await student.selectOption({ label: "시험 미연결 학생 (20기)" });
+  await student.selectOption({ label: unlinked });
   await page.getByLabel("근거를 확인했으며").check();
   await page.getByRole("button", { name: "연결 승인" }).click();
   await expect(page.getByRole("alert").getByText("개인 과제에는 한 명만")).toBeVisible();
   await shot("05-detail-linked");
 
   await page.goto(`${origin}${BASE}`);
-  await page.getByLabel("학생별 이력").selectOption({ label: "시험 학생 가" });
+  await page
+    .getByLabel("학생별 이력")
+    .selectOption({ label: `시험 학생 가 · 식별자 끝 ${academicG1Ids.studentA.slice(-8)}` });
   await page.getByRole("button", { name: "조회" }).click();
   await expect(list).toHaveCount(1);
   await expect(page.getByText("조원 전원의 실적이 아닙니다.")).toBeVisible();
@@ -207,14 +211,14 @@ test("낡은 화면의 저장은 거부하고 새로고침을 안내한다", asy
   await expect(other.getByText("과제 구분을 확인했습니다.")).toBeVisible();
   await other.close();
 
-  await page.getByLabel("연결할 학생").selectOption({ label: "시험 학생 가 (20기)" });
+  await page.getByLabel("연결할 학생").selectOption({ label: studentA });
   await page.getByLabel("근거를 확인했으며").check();
   await page.getByRole("button", { name: "연결 승인" }).click();
   await expect(page.getByRole("alert").getByText("화면을 연 뒤 이 항목이 바뀌어")).toBeVisible();
   expect(await count()).toBe("4/1");
   await shot("07-stale");
   // 최신 버전을 다시 읽었으므로 곧바로 다시 승인할 수 있습니다.
-  await page.getByLabel("연결할 학생").selectOption({ label: "시험 학생 가 (20기)" });
+  await page.getByLabel("연결할 학생").selectOption({ label: studentA });
   await page.getByLabel("근거를 확인했으며").check();
   await page.getByRole("button", { name: "연결 승인" }).click();
   await expect(page.getByRole("button", { name: "시험 학생 가 연결 해제" })).toBeVisible();

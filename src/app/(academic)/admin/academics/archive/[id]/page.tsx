@@ -17,6 +17,7 @@ import {
   formatSize,
   unavailableReason,
 } from "@/features/academics/archive/labels";
+import { formatKstDateTime } from "@/lib/date-time";
 import { LinkForms } from "../_components/link-forms";
 
 export const metadata: Metadata = { title: "과거 과제 상세" };
@@ -55,7 +56,7 @@ export default async function ArchiveItemPage({ params }: { params: Promise<{ id
     ["파일", item.fileName || "파일 이름 없음"],
     ["크기", formatSize(item.sizeBytes)],
     ["형식", item.mimeType ?? "미확인"],
-    ["등록 시각", item.registeredAt.slice(0, 16)],
+    ["등록 시각(한국 시간)", formatKstDateTime(new Date(item.registeredAt))],
   ];
 
   return (

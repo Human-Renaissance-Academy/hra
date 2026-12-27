@@ -1,6 +1,11 @@
 "use client";
 /** 승인자가 직접 고른 학적만 연결·재승인·해제하고 개인/조 구분을 확인합니다. */
 import { useActionState } from "react";
+import {
+  DUPLICATE_NAME_NOTICE,
+  hasDuplicateNames,
+  studentLabel,
+} from "@/features/academics/archive/labels";
 import { updateArchiveItem, type ArchiveFormState } from "@/features/academics/archive/actions";
 import type {
   ArchiveEnrollmentOption,
@@ -83,9 +88,7 @@ export function LinkForms({ itemId, rowVersion, unit, links, candidates }: Props
       <ul aria-label="연결된 학적" className="space-y-2">
         {links.map((link) => (
           <li key={link.enrollmentId} className="flex flex-wrap items-center gap-3">
-            <span>
-              {link.displayName} ({link.cohortName})
-            </span>
+            <span>{studentLabel(link.displayName, link.studentId, link.cohortName)}</span>
             {link.needsRecheck && (
               <>
                 <span className="text-sm text-amber-800">재확인 필요</span>
@@ -123,15 +126,23 @@ export function LinkForms({ itemId, rowVersion, unit, links, candidates }: Props
       ) : (
         <form action={action} className="space-y-3 rounded border border-[#D9D9D9] p-4">
           {hidden("link")}
-          <label className="flex flex-col gap-1">
+          {hasDuplicateNames(candidates) && (
+            <p className="text-sm text-amber-800">{DUPLICATE_NAME_NOTICE}</p>
+          )}
+          <label className="flex min-w-0 flex-col gap-1">
             연결할 학생
-            <select name="enrollmentId" required defaultValue="" className={control}>
+            <select
+              name="enrollmentId"
+              required
+              defaultValue=""
+              className={`${control} w-full min-w-0`}
+            >
               <option value="" disabled>
                 학생을 직접 선택하세요
               </option>
               {selectable.map((candidate) => (
                 <option key={candidate.enrollmentId} value={candidate.enrollmentId}>
-                  {candidate.displayName} ({candidate.cohortName})
+                  {studentLabel(candidate.displayName, candidate.studentId, candidate.cohortName)}
                 </option>
               ))}
             </select>

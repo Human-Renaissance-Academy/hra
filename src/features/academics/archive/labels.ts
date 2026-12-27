@@ -77,3 +77,15 @@ export function formatSize(bytes: number | null): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 }
+
+/** 같은 이름을 구분하도록 명부의 학생 식별자 끝 8자리만 덧붙입니다. */
+export function studentLabel(displayName: string, studentId: string, cohortName?: string): string {
+  return `${displayName}${cohortName ? ` (${cohortName})` : ""} · 식별자 끝 ${studentId.slice(-8)}`;
+}
+
+export function hasDuplicateNames(students: { displayName: string }[]): boolean {
+  return new Set(students.map((student) => student.displayName)).size < students.length;
+}
+
+export const DUPLICATE_NAME_NOTICE =
+  "같은 이름의 학생이 있습니다. 학생 명부의 학생 식별자를 확인한 뒤 선택하세요.";

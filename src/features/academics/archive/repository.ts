@@ -111,10 +111,12 @@ export function selectArchiveEnrollments(cohort: number) {
 export function selectArchiveVersions(itemId: string) {
   return rows<ArchiveItemRow>(sql`
     SELECT ${COLUMNS}, unit_confirmed_by IS NOT NULL AS unit_confirmed, registered_at::text AS registered_at
-    FROM public.academic_archive_items
-    WHERE id <> ${itemId}::uuid AND (cohort, class_date, assignment_title, group_label, submitters) IN (
-      SELECT cohort, class_date, assignment_title, group_label, submitters
-      FROM public.academic_archive_items WHERE id = ${itemId}::uuid)
+    FROM public.academic_archive_items AS i
+    WHERE id <> ${itemId}::uuid AND EXISTS (
+      SELECT 1 FROM public.academic_archive_items AS o WHERE o.id = ${itemId}::uuid
+        AND o.cohort IS NOT DISTINCT FROM i.cohort AND o.class_date IS NOT DISTINCT FROM i.class_date
+        AND o.assignment_title = i.assignment_title AND o.group_label = i.group_label
+        AND o.submitters = i.submitters)
     ORDER BY submitted_date DESC NULLS LAST, submitted_time DESC NULLS LAST, id`);
 }
 
