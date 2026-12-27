@@ -2,35 +2,29 @@
  * QA 격리 서버에만 NODE_OPTIONS --import로 로드합니다(운영 코드에서 import하지 않습니다).
  * - DB: 기존 QA 전송기(단일·배치)로 임시 PostgreSQL에만 보냅니다.
  * - 파일: 학사 업로드는 loopback private 저장소, 자료 다운로드는 고정 합성 PDF로 응답합니다.
- * - 네트워크: loopback과 유닉스 소켓 밖의 연결은 fetch·undici·소켓 모두에서 차단합니다.
+ * - 네트워크: 앱·저장소 loopback 포트 밖의 연결은 fetch·undici·소켓에서 차단합니다(UDP·직접 DNS 조회 제외).
  */
-import { Socket } from "node:net";
 import { installAcademicGateNetwork } from "../academic-g1-network.mjs";
 import { createPsqlBatchTransport } from "../neon-psql-batch-transport.mjs";
 import { createPsqlTransport, qaDatabaseUrl, qaNeonEndpoint } from "../neon-psql-transport.mjs";
 import { resourceQaPdfBytes } from "../resource-qa-pdf.mjs";
+import { installLoopbackSocketGuard } from "./loopback-guard.mjs";
 
 // 격리 클러스터 표식·소켓이 없으면 여기서 실패하므로 다른 대상에는 로드할 수 없습니다.
 const execute = createPsqlTransport(process.env);
 const executeBatch = createPsqlBatchTransport(process.env);
 const nativeFetch = globalThis.fetch;
 const blocked = (code) => console.error(`QA_G1_NETWORK_BLOCKED:${code}`);
-const loopback = new Set(["127.0.0.1", "localhost", "::1"]);
 
-const connect = Socket.prototype.connect;
-Socket.prototype.connect = function (...args) {
-  const values = Array.isArray(args[0]) ? args[0] : args;
-  const first = values[0];
-  let options;
-  if (first !== null && typeof first === "object") options = first;
-  else if (typeof first === "string" && !/^\d+$/.test(first)) options = { path: first };
-  else options = { host: typeof values[1] === "string" ? values[1] : "localhost" };
-  if (options.path === undefined && !loopback.has(options.host ?? "localhost")) {
-    blocked("SOCKET");
-    throw new Error("QA_NETWORK_BLOCKED");
-  }
-  return connect.apply(this, args);
-};
+// 서버 프로세스는 자신과 loopback 저장소 포트에만 연결합니다. DB는 psql 자식 프로세스가 담당하므로
+// 유닉스 소켓도 열지 않습니다.
+installLoopbackSocketGuard({
+  ports: [process.env.HRA_G1_APP_ORIGIN, process.env.HRA_G1_STORE_ORIGIN].map(
+    (origin) => new URL(origin).port,
+  ),
+  unix: false,
+  onBlocked: blocked,
+});
 
 installAcademicGateNetwork({
   appOrigin: process.env.HRA_G1_APP_ORIGIN,
