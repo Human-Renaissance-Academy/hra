@@ -9,6 +9,7 @@ import {
 } from "./academic-g1-fixture.mjs";
 import { resourceQaPdfBytes } from "./resource-qa-pdf.mjs";
 import { check, expectStatus, hash, pass } from "./mobile-bearer-http.mjs";
+import { verifyAcademicParity } from "./mobile-bearer-parity.mjs";
 
 /** Next 정적 헤더가 route 보안 정책을 덮어쓰는 회귀까지 실제 응답에서 검사한다. */
 function assertFileHeaders(response) {
@@ -153,7 +154,7 @@ async function verifyInterruptedUpload({ h, cluster, store, input, pdf }) {
   pass("INTERRUPTED_UPLOAD_RETRY_IDEMPOTENT");
 }
 
-export async function verifyMobileSubmission({ http: h, cluster, store, cookie }) {
+export async function verifyMobileSubmission({ http: h, cluster, store, cookie, origin }) {
   const session = await h.login(),
     headers = h.bearer(session),
     pdf = resourceQaPdfBytes();
@@ -271,6 +272,7 @@ export async function verifyMobileSubmission({ http: h, cluster, store, cookie }
     "PEER_FILE_DENIED",
   );
   pass("BEARER_FILE_HEADERS_PEER_DENIED");
+  await verifyAcademicParity({ http: h, cluster, origin }, result);
   await verifyInterruptedUpload({ h, cluster, store, input, pdf });
   // 가이드북 목록은 Bearer 승인 회원에게 200, 역할이 PENDING으로 바뀐 세션에는 403이다.
   // 파일 다운로드 경로(#272 후속 묶음)는 이 서버 인증 범위에 포함하지 않는다.

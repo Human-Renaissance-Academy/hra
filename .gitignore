@@ -66,3 +66,6 @@ backups/
 .omc/
 .omo/
 .omx/
+
+# verify:auth-proxy 가 실행 중에만 만드는 서버 액션 로그아웃 시험 앱
+/.qa-logout-action/
