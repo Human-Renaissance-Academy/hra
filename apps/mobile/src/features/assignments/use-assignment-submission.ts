@@ -216,7 +216,11 @@ export function useAssignmentSubmissionController({
   const handlePrimarySubmit = useCallback(() => {
     if (runningRef.current || effectiveRemainingSeconds > 0) return;
     if (viewState.canResume || viewState.primaryActionMode === 'resume') {
-      void executeCommand({ kind: 'resume' });
+      void executeCommand(
+        selectedFile
+          ? { kind: 'resume', source: { assignmentId, file: selectedFile } }
+          : { kind: 'resume' },
+      );
       return;
     }
     if (!selectedFile) {

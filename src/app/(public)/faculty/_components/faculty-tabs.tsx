@@ -47,6 +47,8 @@ export function FacultyTabs({
             <button
               key={category.id}
               type="button"
+              // 색·밑줄로만 보이는 선택 상태를 보조기술에도 알립니다.
+              aria-pressed={isActive}
               onClick={() => setActiveTab(category.id)}
               className={`flex items-center gap-2 pb-4 whitespace-nowrap transition-colors ${
                 isActive
@@ -97,7 +99,7 @@ export function FacultyTabs({
                     member.name.charAt(0)
                   )}
                 </div>
-                
+
                 {/* 교수진 정보 */}
                 <div className="flex flex-col justify-center">
                   <h3 className="mb-1 text-lg font-bold text-blue-600">{member.name}</h3>

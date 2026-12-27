@@ -161,6 +161,8 @@ export default function HomeScreen() {
     <Screen
       scroll
       padding="md"
+      // 상단·하단 여백은 탭 헤더와 탭 바가 처리합니다.
+      edges={['left', 'right']}
       refreshing={refreshing}
       onRefresh={() => void onRefresh()}
       testID="home-screen"

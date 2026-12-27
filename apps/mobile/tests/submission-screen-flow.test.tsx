@@ -9,6 +9,7 @@
 import type { ReactNode } from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ApiError } from '../src/api/errors';
 import { AuthContext } from '../src/auth/auth-context';
 import { getApiClient } from '../src/auth/runtime';
 import {
@@ -255,5 +256,60 @@ describe('AssignmentSubmitScreen — 파일 선택·검증·확인 카드·제�
     expect(view.getByTestId('submit-completion-description')).toHaveTextContent(
       assignmentsStrings.submit.steps.replayedDescription,
     );
+  });
+
+  test('앱을 다시 켠 뒤 같은 PDF를 선택해 이어서 제출하면 파일을 전송하고 제출을 완료한다', async () => {
+    // Given: 전송 전에 멈춘 재개 기록만 남아 있고 서버에는 객체가 없습니다.
+    const f = createSubmissionFixture();
+    const store = createFakeStore(saved);
+    jest.mocked(getResumeStore).mockReturnValue(store);
+    let stored = false;
+    const upload = jest.fn(async () => { stored = true; });
+    const finalize = jest.fn(async () => submitted);
+    const runner = createSubmitRunner({
+      ...f.deps,
+      store,
+      upload,
+      api: {
+        ...f.api,
+        finalize,
+        verify: async () => {
+          if (!stored) throw new ApiError({ status: 503, code: 'STORAGE_UNAVAILABLE' });
+        },
+      },
+    });
+    const pickPdf = jest.fn(async () => [
+      { uri: 'file:///cache/again.pdf', name: '기말보고서.pdf', size: 2048, mimeType: 'application/pdf' },
+    ]);
+    const { Wrapper } = createTestWrapper();
+    const view = await render(
+      <Wrapper>
+        <AssignmentSubmitScreen
+          assignmentId={assignmentId}
+          initialMode="resume"
+          runner={runner}
+          pickPdf={pickPdf}
+          cleanupPickedFile={jest.fn()}
+        />
+      </Wrapper>,
+    );
+    await waitFor(() => {
+      expect(view.getByTestId('submit-resume-ready-box')).toBeTruthy();
+    });
+
+    // When
+    await fireEvent.press(view.getByTestId('submit-pick-pdf-button'));
+    await waitFor(() => {
+      expect(view.getByTestId('submit-confirmation-card')).toBeTruthy();
+    });
+    await fireEvent.press(view.getByRole('button', { name: '이어서 제출' }));
+
+    // Then
+    await waitFor(() => {
+      expect(view.getByTestId('submit-success-card')).toBeTruthy();
+    });
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(finalize).toHaveBeenCalledTimes(1);
+    expect(store.current()).toBeNull();
   });
 });

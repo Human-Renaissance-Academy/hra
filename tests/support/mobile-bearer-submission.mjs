@@ -41,6 +41,119 @@ function assertFileHeaders(response) {
   check(vary?.includes("cookie") && vary.includes("authorization"), "FILE_VARY");
 }
 
+/**
+ * 앱이 중간에 멈춘 뒤 이어서 제출하는 실제 서버 계약입니다.
+ * 객체 없음 503, 같은 요청 식별자의 의도 재사용, 다른 파일 409, 저장 1개·제출 1건을 확인합니다.
+ */
+async function verifyInterruptedUpload({ h, cluster, store, input, pdf }) {
+  cluster.sql("TRUNCATE rate_limit_events");
+  const assignmentId = await createAcademicG1Assignment(academicG1Sql(cluster.environment));
+  const headers = h.bearer(await h.login());
+  const intentInput = { ...input, assignmentId, requestId: randomUUID() };
+  const issue = (value = intentInput) => h.json("/api/v1/uploads/intents", value, headers);
+  const tokenFor = async (grant) => {
+    const response = await h.json(
+      "/api/v1/uploads",
+      {
+        type: "blob.generate-client-token",
+        payload: {
+          pathname: grant.pathname,
+          multipart: false,
+          clientPayload: JSON.stringify({ assignmentId, uploadIntentId: grant.uploadIntentId }),
+        },
+      },
+      headers,
+    );
+    check(response.status === 200, "RETRY_TOKEN");
+    return (await response.json()).clientToken;
+  };
+  const send = (grant, token) =>
+    put(grant.pathname, pdf, {
+      access: "private",
+      token,
+      contentType: "application/pdf",
+      multipart: false,
+      abortSignal: AbortSignal.timeout(30_000),
+    }).then(
+      () => true,
+      () => false,
+    );
+  const issued = await issue();
+  check(issued.status === 200, "RETRY_INTENT");
+  const grant = await issued.json();
+  const verify = () =>
+    h.json(`/api/v1/uploads/${grant.uploadIntentId}/verify`, { assignmentId }, headers);
+  const before = store.snapshot().objects;
+  // 서버는 과제 대상마다 60초에 의도 4회, 토큰·검증 합산 4회만 허용하므로 사용자가 기다린 구간을 초기화로 대신합니다.
+  const nextWindow = () => cluster.sql("TRUNCATE rate_limit_events");
+  // 토큰만 받고 전송 전에 멈춘 경우와 전송이 거부된 경우 모두 검증은 저장소 오류입니다.
+  await tokenFor(grant);
+  const missing = await expectStatus(await verify(), 503, "RETRY_MISSING_OBJECT");
+  check(missing.error.code === "STORAGE_UNAVAILABLE", "RETRY_MISSING_CODE");
+  nextWindow();
+  store.failNext("PUT", "forbidden");
+  check(!(await send(grant, await tokenFor(grant))), "RETRY_PUT_FAILED");
+  await expectStatus(await verify(), 503, "RETRY_AFTER_FAILED_PUT");
+  nextWindow();
+  // 처음과 다른 파일(이름 또는 크기)이나 새 요청 식별자는 기존 의도를 바꾸지 못합니다.
+  for (const other of [
+    { originalName: "다른 파일.pdf" },
+    { sizeBytes: pdf.length + 1 },
+    { requestId: randomUUID() },
+  ])
+    await expectStatus(await issue({ ...intentInput, ...other }), 409, "RETRY_OTHER_FILE");
+  nextWindow();
+  const again = await issue();
+  check(again.status === 200, "RETRY_REISSUE");
+  check((await again.json()).uploadIntentId === grant.uploadIntentId, "RETRY_SAME_INTENT");
+  const token = await tokenFor(grant);
+  check(await send(grant, token), "RETRY_PUT");
+  check(!(await send(grant, token)), "RETRY_NO_OVERWRITE");
+  check(store.snapshot().objects === before + 1, "RETRY_ONE_OBJECT");
+  nextWindow();
+  store.failNext("GET", "unavailable");
+  await expectStatus(await verify(), 503, "RETRY_STORAGE_503");
+  await expectStatus(await verify(), 200, "RETRY_VERIFY");
+  nextWindow();
+  const command = {
+    assignmentId,
+    uploadIntentId: grant.uploadIntentId,
+    submissionKey: randomUUID(),
+  };
+  // 동시 요청의 늦은 쪽은 재생 조회 뒤에 앞 요청이 커밋되면 409일 수 있습니다. 중복 저장은 없어야 합니다.
+  const submit = () => h.json("/api/v1/submissions", command, headers);
+  const responses = await Promise.all([submit(), submit()]);
+  const statuses = responses.map((response) => response.status).sort();
+  check(statuses[0] === 200 && [200, 409].includes(statuses[1]), "RETRY_CONCURRENT_SUBMIT");
+  const accepted = responses.find((response) => response.status === 200);
+  const { submissionId } = (await accepted.json()).submission;
+  for (const response of responses) if (response !== accepted) await response.body.cancel();
+  // 앱은 같은 키를 다시 보내 이미 접수된 같은 제출을 돌려받습니다.
+  nextWindow();
+  const resent = await submit();
+  check(resent.status === 200, "RETRY_RESEND");
+  const replayed = (await resent.json()).submission;
+  check(replayed.replayed && replayed.submissionId === submissionId, "RETRY_ONE_SUBMISSION");
+  await expectStatus(
+    await h.json("/api/v1/submissions", { ...command, submissionKey: randomUUID() }, headers),
+    409,
+    "RETRY_NEW_KEY",
+  );
+  await expectStatus(
+    await issue({ ...intentInput, requestId: randomUUID() }),
+    409,
+    "RETRY_AFTER_SUBMIT",
+  );
+  check(
+    cluster.sql(
+      `SELECT count(*) FROM assignment_submissions WHERE upload_intent_id='${grant.uploadIntentId}'`,
+    ) === "1",
+    "RETRY_DB_ONE",
+  );
+  check(store.snapshot().objects === before + 1, "RETRY_STILL_ONE_OBJECT");
+  pass("INTERRUPTED_UPLOAD_RETRY_IDEMPOTENT");
+}
+
 export async function verifyMobileSubmission({ http: h, cluster, store, cookie, origin }) {
   const session = await h.login(),
     headers = h.bearer(session),
@@ -160,6 +273,7 @@ export async function verifyMobileSubmission({ http: h, cluster, store, cookie, 
   );
   pass("BEARER_FILE_HEADERS_PEER_DENIED");
   await verifyAcademicParity({ http: h, cluster, origin }, result);
+  await verifyInterruptedUpload({ h, cluster, store, input, pdf });
   // 가이드북 목록은 Bearer 승인 회원에게 200, 역할이 PENDING으로 바뀐 세션에는 403이다.
   // 파일 다운로드 경로(#272 후속 묶음)는 이 서버 인증 범위에 포함하지 않는다.
   await expectStatus(

@@ -7,6 +7,7 @@
  */
 import { useState } from 'react';
 import { View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError, toKoreanMessage } from '../api/errors';
 import { ko } from '../i18n/ko';
 import { InlineBanner } from '../ui';
@@ -30,20 +31,23 @@ export function SessionNotice() {
   }
 
   return (
-    <View style={styles.noticeWrapper}>
-      <InlineBanner
-        tone="warning"
-        message={toKoreanMessage(error)}
-        actionLabel={ko.auth.retry}
-        actionDisabled={busy}
-        onActionPress={() => {
-          void check();
-        }}
-        secondaryActionLabel={ko.auth.logout}
-        onSecondaryActionPress={() => {
-          void logout();
-        }}
-      />
-    </View>
+    // 배너가 있을 때만 상단 안전 영역을 차지합니다. 항상 감싸면 화면 헤더의 여백과 겹칩니다.
+    <SafeAreaView edges={['top']}>
+      <View style={styles.noticeWrapper}>
+        <InlineBanner
+          tone="warning"
+          message={toKoreanMessage(error)}
+          actionLabel={ko.auth.retry}
+          actionDisabled={busy}
+          onActionPress={() => {
+            void check();
+          }}
+          secondaryActionLabel={ko.auth.logout}
+          onSecondaryActionPress={() => {
+            void logout();
+          }}
+        />
+      </View>
+    </SafeAreaView>
   );
 }
