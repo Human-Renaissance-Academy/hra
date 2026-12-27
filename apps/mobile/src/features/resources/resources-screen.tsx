@@ -130,7 +130,7 @@ function GuidebookListView({ segments }: { readonly segments: ReactNode }) {
 
   if (isRolePending || (query.isError && isForbiddenError(query.error))) {
     return (
-      <Screen padding="md" testID="resources-screen-forbidden">
+      <Screen padding="md" edges={['left', 'right']} testID="resources-screen-forbidden">
         {headerBlock}
         <View style={styles.centerFill}>
           <EmptyState
@@ -146,7 +146,7 @@ function GuidebookListView({ segments }: { readonly segments: ReactNode }) {
 
   if (query.isPending) {
     return (
-      <Screen padding="md" testID="resources-screen-loading">
+      <Screen padding="md" edges={['left', 'right']} testID="resources-screen-loading">
         {headerBlock}
         <SkeletonList
           testID="resources-skeleton-list"
@@ -161,7 +161,7 @@ function GuidebookListView({ segments }: { readonly segments: ReactNode }) {
   if (query.isError && guidebooks.length === 0) {
     const { message } = mapResourceErrorToKorean(query.error, 'list');
     return (
-      <Screen padding="md" testID="resources-screen-error">
+      <Screen padding="md" edges={['left', 'right']} testID="resources-screen-error">
         {headerBlock}
         <View style={styles.centerFill}>
           <ErrorState
@@ -176,7 +176,7 @@ function GuidebookListView({ segments }: { readonly segments: ReactNode }) {
   }
 
   return (
-    <Screen scroll={false} padding="none" testID="resources-screen">
+    <Screen scroll={false} padding="none" edges={['left', 'right']} testID="resources-screen">
       <FlatList
         testID="resources-guidebook-list"
         data={guidebooks}
