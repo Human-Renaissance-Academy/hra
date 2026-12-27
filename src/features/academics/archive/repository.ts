@@ -14,6 +14,9 @@ export interface ArchiveItemRow extends StoredArchiveItem {
 
 export interface ArchiveLinkRow {
   enrollment_id: string;
+  student_id: string;
+  display_name: string;
+  cohort_name: string;
   linked_at: string;
   needs_recheck: boolean;
 }
@@ -34,19 +37,85 @@ export function selectArchiveSnapshot() {
   return rows<StoredArchiveItem>(sql`SELECT ${COLUMNS} FROM public.academic_archive_items`);
 }
 
-export function selectArchiveItems(filter: {
+export interface ArchiveItemFilter {
   cohort: number | null;
+  classDate: string | null;
+  field: string | null;
+  title: string | null;
+  versionStatus: string | null;
   linkStatus: string | null;
+  /** 이 학생의 유효한 연결이 있는 항목만(학생별 이력) */
+  studentId: string | null;
   limit: number;
   offset: number;
-}) {
+}
+
+export function selectArchiveItems(filter: ArchiveItemFilter) {
+  return rows<ArchiveItemRow>(sql`
+    SELECT ${COLUMNS}, unit_confirmed_by IS NOT NULL AS unit_confirmed, registered_at::text AS registered_at
+    FROM public.academic_archive_items AS i
+    WHERE (${filter.cohort}::integer IS NULL OR cohort = ${filter.cohort}::integer)
+      AND (${filter.classDate}::date IS NULL OR class_date = ${filter.classDate}::date)
+      AND (${filter.field}::text IS NULL OR field = ${filter.field}::text)
+      AND (${filter.title}::text IS NULL
+        OR position(lower(${filter.title}::text) IN lower(assignment_title)) > 0)
+      AND (${filter.versionStatus}::text IS NULL OR version_status = ${filter.versionStatus}::text)
+      AND (${filter.linkStatus}::text IS NULL OR link_status = ${filter.linkStatus}::text)
+      AND (${filter.studentId}::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM public.academic_archive_links l
+        JOIN public.cohort_enrollments e ON e.id = l.enrollment_id
+        WHERE l.item_id = i.id AND l.revoked_at IS NULL AND e.student_id = ${filter.studentId}::uuid))
+    ORDER BY cohort DESC NULLS LAST, class_date DESC NULLS LAST, assignment_title, id
+    LIMIT ${filter.limit} OFFSET ${filter.offset}`);
+}
+
+export function selectArchiveCohorts() {
+  return rows<{ cohort: number }>(sql`
+    SELECT DISTINCT cohort FROM public.academic_archive_items
+    WHERE cohort IS NOT NULL ORDER BY cohort DESC`);
+}
+
+export function selectArchiveFields() {
+  return rows<{ field: string }>(sql`
+    SELECT DISTINCT field FROM public.academic_archive_items WHERE field <> '' ORDER BY field`);
+}
+
+/** 연결 이력이 있는 학생만 이력 조회 대상으로 보여 줍니다. */
+export function selectArchiveStudents() {
+  return rows<{ student_id: string; display_name: string }>(sql`
+    SELECT DISTINCT s.id AS student_id, s.display_name FROM public.academic_archive_links l
+    JOIN public.cohort_enrollments e ON e.id = l.enrollment_id
+    JOIN public.academic_students s ON s.id = e.student_id
+    WHERE l.revoked_at IS NULL ORDER BY s.display_name, s.id`);
+}
+
+export interface ArchiveEnrollmentRow {
+  enrollment_id: string;
+  student_id: string;
+  display_name: string;
+  cohort_name: string;
+}
+
+/** 연결 후보는 같은 기수의 학적 전부입니다. 제출자 표기와의 유사도로 고르거나 정렬하지 않습니다. */
+export function selectArchiveEnrollments(cohort: number) {
+  return rows<ArchiveEnrollmentRow>(sql`
+    SELECT e.id AS enrollment_id, s.id AS student_id, s.display_name, c.name AS cohort_name
+    FROM public.cohort_enrollments e
+    JOIN public.cohorts c ON c.id = e.cohort_id
+    JOIN public.academic_students s ON s.id = e.student_id
+    WHERE c.name ~ ('^\\s*' || ${cohort}::integer || '\\s*기')
+    ORDER BY s.display_name, s.id`);
+}
+
+/** 같은 과제·조·제출자 표기의 다른 파일(이전 버전 ↔ 최종본). 자동 병합은 하지 않습니다. */
+export function selectArchiveVersions(itemId: string) {
   return rows<ArchiveItemRow>(sql`
     SELECT ${COLUMNS}, unit_confirmed_by IS NOT NULL AS unit_confirmed, registered_at::text AS registered_at
     FROM public.academic_archive_items
-    WHERE (${filter.cohort}::integer IS NULL OR cohort = ${filter.cohort}::integer)
-      AND (${filter.linkStatus}::text IS NULL OR link_status = ${filter.linkStatus}::text)
-    ORDER BY cohort DESC NULLS LAST, class_date DESC NULLS LAST, assignment_title, id
-    LIMIT ${filter.limit} OFFSET ${filter.offset}`);
+    WHERE id <> ${itemId}::uuid AND (cohort, class_date, assignment_title, group_label, submitters) IN (
+      SELECT cohort, class_date, assignment_title, group_label, submitters
+      FROM public.academic_archive_items WHERE id = ${itemId}::uuid)
+    ORDER BY submitted_date DESC NULLS LAST, submitted_time DESC NULLS LAST, id`);
 }
 
 export async function selectArchiveItem(id: string) {
@@ -58,8 +127,13 @@ export async function selectArchiveItem(id: string) {
 
 export function selectArchiveLinks(itemId: string) {
   return rows<ArchiveLinkRow>(sql`
-    SELECT enrollment_id, linked_at::text AS linked_at, needs_recheck FROM public.academic_archive_links
-    WHERE item_id = ${itemId}::uuid AND revoked_at IS NULL ORDER BY linked_at, id`);
+    SELECT l.enrollment_id, l.linked_at::text AS linked_at, l.needs_recheck, s.id AS student_id,
+      s.display_name, c.name AS cohort_name
+    FROM public.academic_archive_links l
+    JOIN public.cohort_enrollments e ON e.id = l.enrollment_id
+    JOIN public.cohorts c ON c.id = e.cohort_id
+    JOIN public.academic_students s ON s.id = e.student_id
+    WHERE l.item_id = ${itemId}::uuid AND l.revoked_at IS NULL ORDER BY l.linked_at, l.id`);
 }
 
 export async function applyArchivePlan(

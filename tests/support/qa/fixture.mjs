@@ -18,6 +18,7 @@ export function installQaEnvironmentFixture(cluster, repository) {
     "migrate-mobile-sessions.sql",
     "migrate-class-log-documents.sql",
     "migrate-class-log-document-requests.sql",
+    "migrate-academic-archive.sql",
   ]) {
     cluster.sql(readFileSync(`${repository}/scripts/${file}`, "utf8"));
   }

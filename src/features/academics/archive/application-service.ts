@@ -18,6 +18,8 @@ export type { ArchiveSource } from "./provider-config";
 
 export type ArchiveSyncPreview = Pick<ArchiveSyncPlan, "entries" | "summary" | "planHash"> & {
   writes: { inserts: number; updates: number };
+  /** 지금 이 계획을 반영할 수 있는지(합성 환경 또는 서버 설정의 검토 해시 일치) */
+  applyAllowed: boolean;
 };
 
 /** 목록·상세 DTO. Drive 파일 ID·URL·해시는 내보내지 않습니다. */
@@ -48,11 +50,28 @@ export interface ArchiveItemSummary {
 export type ArchiveItemDetail = ArchiveItemSummary & {
   submitters: ArchiveSubmitter[];
   issues: ArchiveIssue[];
-  links: { enrollmentId: string; linkedAt: string; needsRecheck: boolean }[];
+  links: ArchiveLinkDetail[];
+  /** 같은 과제·제출자의 다른 버전 */
+  versions: ArchiveItemSummary[];
+  /** 같은 기수의 연결 후보. 자동 선택·유사도 정렬을 하지 않습니다. */
+  candidates: ArchiveEnrollmentOption[];
+};
+
+export interface ArchiveEnrollmentOption {
+  enrollmentId: string;
+  studentId: string;
+  displayName: string;
+  cohortName: string;
+}
+export type ArchiveLinkDetail = ArchiveEnrollmentOption & {
+  linkedAt: string;
+  needsRecheck: boolean;
 };
 
 /** 서버 전용. 다운로드 서비스가 공급자를 다시 확인할 때 쓰며 응답에 담으면 안 됩니다. */
 export interface ArchiveDownloadGrant {
+  /** 응답 시작 뒤의 실패 감사에 씁니다. 그때는 요청 세션을 다시 읽을 수 없습니다. */
+  actorId: string;
   correlationId: string;
   itemId: string;
   driveFileId: string;
@@ -67,6 +86,11 @@ const version = z.number().int().min(1);
 const listInput = z.object({
   cohort: z.number().int().min(0).max(999).nullish(),
   linkStatus: z.enum(["UNLINKED", "LINKED", "RECHECK"]).nullish(),
+  classDate: z.iso.date().nullish(),
+  field: z.string().max(200).nullish(),
+  title: z.string().max(200).nullish(),
+  versionStatus: z.enum(["FINAL", "PREVIOUS", "UNKNOWN"]).nullish(),
+  studentId: z.uuid().nullish(),
   limit: z.number().int().min(1).max(200).default(100),
   offset: z.number().int().min(0).default(0),
 });
@@ -126,10 +150,10 @@ async function buildPlan(source: ArchiveSource): Promise<ArchiveSyncPlan> {
 /** dry-run: DB 쓰기 0건(감사 기록 포함). */
 export async function previewArchiveSync(source?: ArchiveSource): Promise<ArchiveSyncPreview> {
   await requireArchiveApprover();
-  const { inserts, updates, entries, summary, planHash } = await buildPlan(
-    source ?? getConfiguredArchiveSource(),
-  );
+  const selected = source ?? getConfiguredArchiveSource();
+  const { inserts, updates, entries, summary, planHash } = await buildPlan(selected);
   return {
+    applyAllowed: isApplyAllowed(selected, planHash),
     entries,
     summary,
     planHash,
@@ -141,7 +165,7 @@ export async function previewArchiveSync(source?: ArchiveSource): Promise<Archiv
  * 합성 원본은 운영이 아닌 실행에서만 바로 반영합니다. 그 밖에는 반영 스위치와
  * 검토를 마친 계획 해시가 서버 설정에 모두 있어야 합니다.
  */
-function assertApplyAllowed(source: ArchiveSource, planHash: string) {
+function isApplyAllowed(source: ArchiveSource, planHash: string) {
   const synthetic =
     source.synthetic &&
     process.env.NODE_ENV !== "production" &&
@@ -149,7 +173,7 @@ function assertApplyAllowed(source: ArchiveSource, planHash: string) {
   const reviewed =
     process.env.ACADEMIC_ARCHIVE_APPLY_ENABLED === "true" &&
     process.env.ACADEMIC_ARCHIVE_APPROVED_PLAN_HASH === planHash;
-  if (!synthetic && !reviewed) throw new ArchiveServiceError("APPLY_NOT_ALLOWED");
+  return synthetic || reviewed;
 }
 
 /** 승인자가 본 dry-run의 planHash를 받아, 같은 계획일 때만 한 트랜잭션으로 반영합니다. */
@@ -157,7 +181,7 @@ export async function applyArchiveSync(input: { planHash: string }, source?: Arc
   const actorId = await requireArchiveApprover();
   const { planHash } = parse(z.object({ planHash: z.string().regex(/^[0-9a-f]{64}$/) }), input);
   const selected = source ?? getConfiguredArchiveSource();
-  assertApplyAllowed(selected, planHash);
+  if (!isApplyAllowed(selected, planHash)) throw new ArchiveServiceError("APPLY_NOT_ALLOWED");
   const plan = await buildPlan(selected);
   if (plan.planHash !== planHash) throw new ArchiveServiceError("PLAN_STALE");
   return database(() => repository.applyArchivePlan(actorId, randomUUID(), plan));
@@ -193,11 +217,47 @@ export async function listArchiveItems(
   filter: z.input<typeof listInput> = {},
 ): Promise<ArchiveItemSummary[]> {
   await requireArchiveApprover();
-  const { cohort = null, linkStatus = null, limit, offset } = parse(listInput, filter);
+  const input = parse(listInput, filter);
   const rows = await database(() =>
-    repository.selectArchiveItems({ cohort, linkStatus, limit, offset }),
+    repository.selectArchiveItems({
+      cohort: input.cohort ?? null,
+      classDate: input.classDate || null,
+      field: input.field || null,
+      title: input.title?.trim() || null,
+      versionStatus: input.versionStatus ?? null,
+      linkStatus: input.linkStatus ?? null,
+      studentId: input.studentId ?? null,
+      limit: input.limit,
+      offset: input.offset,
+    }),
   );
   return rows.map(summary);
+}
+
+/** 목록 필터의 선택지. 저장된 아카이브에 실제로 있는 값만 돌려줍니다. */
+export async function getArchiveFilterOptions() {
+  await requireArchiveApprover();
+  const [cohorts, fields, students] = await database(() =>
+    Promise.all([
+      repository.selectArchiveCohorts(),
+      repository.selectArchiveFields(),
+      repository.selectArchiveStudents(),
+    ]),
+  );
+  return {
+    cohorts: cohorts.map((row) => row.cohort),
+    fields: fields.map((row) => row.field),
+    students: students.map((row) => ({ id: row.student_id, displayName: row.display_name })),
+  };
+}
+
+function enrollmentOption(row: repository.ArchiveEnrollmentRow): ArchiveEnrollmentOption {
+  return {
+    enrollmentId: row.enrollment_id,
+    studentId: row.student_id,
+    displayName: row.display_name,
+    cohortName: row.cohort_name,
+  };
 }
 
 async function loadItem(itemId: string) {
@@ -214,16 +274,24 @@ export async function getArchiveItem(itemId: string): Promise<ArchiveItemDetail>
   await database(() =>
     repository.insertArchiveAccess(actorId, randomUUID(), item.id, "VIEW", "OK"),
   );
-  const links = await database(() => repository.selectArchiveLinks(item.id));
+  const [links, versions, candidates] = await database(() =>
+    Promise.all([
+      repository.selectArchiveLinks(item.id),
+      repository.selectArchiveVersions(item.id),
+      item.cohort === null ? [] : repository.selectArchiveEnrollments(item.cohort),
+    ]),
+  );
   return {
     ...summary(item),
     submitters: item.submitters,
     issues: item.issues,
     links: links.map((link) => ({
-      enrollmentId: link.enrollment_id,
+      ...enrollmentOption(link),
       linkedAt: link.linked_at,
       needsRecheck: link.needs_recheck,
     })),
+    versions: versions.map(summary),
+    candidates: candidates.map(enrollmentOption),
   };
 }
 
@@ -302,6 +370,7 @@ export async function authorizeArchiveDownload(itemId: string): Promise<ArchiveD
   );
   if (!downloadable) throw new ArchiveServiceError("NOT_DOWNLOADABLE");
   return {
+    actorId,
     correlationId,
     itemId: item.id,
     driveFileId: item.drive_file_id!,
@@ -312,13 +381,13 @@ export async function authorizeArchiveDownload(itemId: string): Promise<ArchiveD
   };
 }
 
+/** grant는 인가를 통과한 서버 내부 값이며, DB 함수가 계정 상태를 다시 확인합니다. */
 export async function recordArchiveDownloadFailure(
-  grant: Pick<ArchiveDownloadGrant, "itemId" | "correlationId">,
+  grant: Pick<ArchiveDownloadGrant, "actorId" | "itemId" | "correlationId">,
 ) {
-  const actorId = await requireArchiveApprover();
   await database(() =>
     repository.insertArchiveAccess(
-      actorId,
+      grant.actorId,
       grant.correlationId,
       grant.itemId,
       "DOWNLOAD",

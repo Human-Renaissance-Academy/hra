@@ -65,6 +65,22 @@ SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절
 - 학적 개인정보 저장 게이트 `ACADEMIC_ENROLLMENT_WRITES_ENABLED`([#142](https://github.com/Human-Renaissance-Academy/hra/issues/142))는 아카이브 동기화·연결에 적용되지 않습니다. 활성화 전에 이 쓰기를 같은 게이트에 묶을지 운영자가 결정해야 합니다.
 - 기능 플래그는 `ACADEMIC_ENABLED`와 `ACADEMIC_ARCHIVE_ENABLED`(기본 비활성)입니다.
 
+## 승인자 화면과 다운로드
+
+- 화면은 `/admin/academics/archive`(목록·조건 검색·학생별 이력), `.../[id]`(상세·버전·수동 연결), `.../sync`(미리보기·반영)입니다. 플래그가 꺼지면 메뉴가 없고 404입니다.
+- 다운로드는 `GET /api/academic/archive/[id]/file` 하나이며 내부 항목 ID만 받습니다. 비로그인 401, 비승인자 403, 플래그 비활성·없는 항목 404, 원본 변경·제공 불가 409, 200MiB 초과 413, 공급자 요청 제한 429, 그 밖의 공급자 실패 503입니다.
+- 아카이브는 현재 과제의 제출 상태·미제출자 집계에 반영되지 않습니다. 학생·교수 화면은 만들지 않았습니다.
+- 앱 수준의 동시 다운로드 제한은 두지 않았습니다. 공개 범위를 넓히기 전에 다시 검토합니다.
+
+## 격리 E2E
+
+가짜 Google 응답은 `tests/support/qa-archive-preload.mjs`가 QA 격리 서버의 `fetch`에서만 만듭니다. 운영 코드에는 가짜 공급자를 고르는 설정이 없고, preload는 격리 PostgreSQL 표식이 없으면 실패합니다. 기본 E2E·CI에는 포함되지 않습니다.
+
+```bash
+npm run build
+HRA_TEST_PG_BIN=<PostgreSQL bin> node tests/support/qa-archive-run.mjs
+```
+
 ## 위협 모델
 
 | 위협 | 대응 |

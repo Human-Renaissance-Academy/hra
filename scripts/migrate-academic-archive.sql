@@ -187,6 +187,8 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('hra:academic-archive:apply', 0));
   FOR entry IN SELECT * FROM jsonb_array_elements(p_plan->'updates') LOOP
     item := jsonb_populate_record(NULL::public.academic_archive_items, entry->'row');
+    -- 연결 함수와 같은 순서(항목 → 연결)로 잠가 교착을 막습니다.
+    PERFORM 1 FROM public.academic_archive_items WHERE id = (entry->>'id')::uuid FOR UPDATE;
     -- 연결 승인 뒤 내용·메타데이터·파일이 달라지면 모든 활성 연결을 다시 확인받습니다.
     IF EXISTS (SELECT 1 FROM public.academic_archive_items t WHERE t.id = (entry->>'id')::uuid
         AND (t.content_hash IS DISTINCT FROM item.content_hash OR t.md5 IS DISTINCT FROM item.md5

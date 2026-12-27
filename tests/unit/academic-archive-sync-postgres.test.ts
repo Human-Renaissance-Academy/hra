@@ -38,10 +38,13 @@ import {
   confirmArchiveUnit,
   getArchiveItem,
   linkArchiveItem,
+  getArchiveFilterOptions,
   listArchiveItems,
   previewArchiveSync,
   unlinkArchiveItem,
 } from "@/features/academics/archive/application-service";
+import { downloadArchiveFile } from "@/features/academics/archive/download-service";
+import { ArchiveError, type ArchiveErrorCode } from "@/features/academics/archive/contracts";
 import { createFakeArchiveProvider } from "@/features/academics/archive/fake-provider";
 
 const bin = process.env.HRA_TEST_PG_BIN;
@@ -53,6 +56,7 @@ const ids = {
   admin: "16400000-0000-4000-8000-000000000002",
   faculty: "16400000-0000-4000-8000-000000000003",
   pending: "16400000-0000-4000-8000-000000000004",
+  student: "16400000-0000-4000-8000-000000000005",
 };
 const cohort18 = "16400000-0000-4000-8000-0000000000c8";
 const cohort19 = "16400000-0000-4000-8000-0000000000c9";
@@ -129,7 +133,7 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     value(source("migrate-academic-students.sql"));
     value(source("migrate-academic-archive.sql"));
     value(`INSERT INTO users VALUES ('${ids.approver}','MEMBER'),('${ids.admin}','ADMIN'),
-        ('${ids.faculty}','FACULTY'),('${ids.pending}','PENDING');
+        ('${ids.faculty}','FACULTY'),('${ids.pending}','PENDING'),('${ids.student}','MEMBER');
       INSERT INTO cohorts VALUES ('${cohort18}','18기'),('${cohort19}','19기');
       INSERT INTO academic_students(id,display_name) VALUES
         ('${enrollment.one}','합성 학생1'),('${enrollment.two}','합성 학생2'),('${enrollment.other}','합성 학생3');
@@ -386,5 +390,184 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     vi.stubEnv("ACADEMIC_ARCHIVE_ENABLED", "false");
     await expect(listArchiveItems()).rejects.toMatchObject({ code: "DISABLED" });
     expect(counts()).toBe("0/0/0");
+  });
+
+  const fetchFile = (id: string, archive = world(), signal?: AbortSignal) =>
+    downloadArchiveFile(Promise.resolve({ id }), signal, archive);
+  const audits = () =>
+    value(`SELECT coalesce(string_agg(result, ',' ORDER BY result), '')
+      FROM academic_archive_access_log WHERE action='DOWNLOAD';`);
+  /** openFile만 고정 오류로 바꾼 원본 */
+  const broken = (code: ArchiveErrorCode) => {
+    const archive = world();
+    archive.provider.openFile = async () => {
+      throw new ArchiveError(code);
+    };
+    return archive;
+  };
+
+  it("다운로드는 지정 승인자에게만 첨부로 전달하고 원본 식별자를 노출하지 않는다", async () => {
+    const archive = world();
+    archive.provider.rows[0] = row({ fileName: "합성 보고서.pdf" });
+    await sync(archive);
+    const id = itemId("합성 과제");
+
+    for (const [who, role, status] of [
+      [null, "", 401],
+      ["pending", "PENDING", 403],
+      ["admin", "ADMIN", 403],
+      ["faculty", "FACULTY", 403],
+      ["student", "MEMBER", 403],
+      // 지정 계정이라도 세션의 승인이 철회되면 거부합니다.
+      ["approver", "PENDING", 403],
+    ] as const) {
+      login(who, role);
+      const denied = await fetchFile(id, archive);
+      expect([who, denied.status]).toEqual([who, status]);
+      expect(denied.headers.get("cache-control")).toBe("private, no-store");
+      // 없는 식별자도 같은 응답이라 존재 여부가 드러나지 않습니다.
+      expect((await fetchFile("not-a-uuid", archive)).status).toBe(status);
+    }
+    expect(audits()).toBe("");
+
+    // 세션은 남아 있어도 DB에서 철회된 계정에는 원본을 열지 않습니다.
+    login("approver");
+    value(`UPDATE users SET role='PENDING' WHERE id='${ids.approver}';`);
+    expect((await fetchFile(id, archive)).status).toBe(403);
+    value(`UPDATE users SET role='MEMBER' WHERE id='${ids.approver}';`);
+
+    const response = await fetchFile(id, archive);
+    expect(response.status).toBe(200);
+    expect(Object.fromEntries(response.headers)).toMatchObject({
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+      "content-type": "application/octet-stream",
+      "content-length": "1",
+    });
+    expect(response.headers.get("content-disposition")).toContain(
+      `attachment; filename="__ ___.pdf"; filename*=UTF-8''${encodeURIComponent("합성 보고서.pdf")}`,
+    );
+    expect(JSON.stringify([...response.headers])).not.toContain(FILE_A);
+    expect(await response.text()).toBe("a");
+    expect(audits()).toBe("AUTHORIZED");
+
+    expect((await fetchFile("16400000-0000-4000-8000-0000000000ff", archive)).status).toBe(404);
+    expect((await fetchFile("../etc", archive)).status).toBe(404);
+    vi.stubEnv("ACADEMIC_ARCHIVE_ENABLED", "false");
+    for (const who of ["approver", null] as const) {
+      login(who);
+      expect((await fetchFile(id, archive)).status).toBe(404);
+    }
+  });
+
+  it("다운로드의 공급자 오류·크기 제한·중단은 고정 응답과 감사로 끝난다", async () => {
+    const archive = world();
+    await sync(archive);
+    const id = itemId("합성 과제");
+    for (const [code, status] of [
+      ["CHANGED", 409],
+      ["PERMISSION_DENIED", 409],
+      ["NOT_FOUND", 409],
+      ["OUTSIDE_FOLDER", 409],
+      ["TOO_LARGE", 413],
+      ["RATE_LIMITED", 429],
+      ["TIMEOUT", 503],
+      ["REDIRECT_BLOCKED", 503],
+    ] as const) {
+      const response = await fetchFile(id, broken(code));
+      expect([code, response.status]).toEqual([code, status]);
+      expect(await response.text()).not.toMatch(/synthetic|ARCHIVE_|http/);
+    }
+    expect(
+      audits()
+        .split(",")
+        .filter((result) => result === "FAILED"),
+    ).toHaveLength(8);
+
+    // 승인 뒤 원본 버전이 바뀌면 전달하지 않습니다.
+    archive.provider.files.set(FILE_A, { name: "synthetic.pdf", content: "a2", revision: "2" });
+    expect((await fetchFile(id, archive)).status).toBe(409);
+
+    // 저장된 크기가 상한을 넘으면 공급자를 부르지 않습니다.
+    value(
+      `UPDATE academic_archive_items SET size_bytes=${200 * 1024 * 1024 + 1} WHERE id='${id}';`,
+    );
+    expect((await fetchFile(id, broken("UNAVAILABLE"))).status).toBe(413);
+    value(`UPDATE academic_archive_items SET size_bytes=1 WHERE id='${id}';`);
+
+    // 전송 도중 오류는 원문 없이 끊고 감사에 남깁니다.
+    const failing = world();
+    const open = failing.provider.openFile;
+    failing.provider.openFile = async (...args) => ({
+      ...(await open(...args)),
+      stream: new ReadableStream({
+        pull(controller) {
+          controller.error(new Error(`provider ${FILE_A}`));
+        },
+      }),
+    });
+    const before = audits().split(",").length;
+    const response = await fetchFile(id, failing);
+    await expect(response.text()).rejects.toThrow("파일 전송이 중단되었습니다.");
+    expect(audits().split(",")).toHaveLength(before + 2);
+
+    // 호출자의 중단 신호는 공급자에게 전달합니다.
+    const signal = new AbortController().signal;
+    const spy = vi.fn(open);
+    failing.provider.openFile = spy;
+    await (await fetchFile(id, failing, signal)).body?.cancel();
+    expect(spy.mock.calls[0][1]).toMatchObject({ signal, maxBytes: 200 * 1024 * 1024 });
+
+    // 설정이 없으면 외부 접속 없이 거부합니다.
+    expect((await downloadArchiveFile(Promise.resolve({ id }))).status).toBe(503);
+  });
+
+  it("목록 조건·학생별 이력·버전 묶음은 저장된 값과 직접 연결만 따른다", async () => {
+    const archive = world();
+    archive.provider.files.set(FILE_C, { name: "synthetic.pdf", content: "c" });
+    archive.provider.rows.push(
+      row(
+        {
+          versionStatus: "이전",
+          submittedAt: "2025-03-09",
+          fileName: "초안.pdf",
+          fileLink: { text: "열기", links: [driveUrl(FILE_C)] },
+        },
+        4,
+      ),
+    );
+    await sync(archive);
+    const titles = async (filter: Parameters<typeof listArchiveItems>[0]) =>
+      (await listArchiveItems(filter)).map((item) => item.assignmentTitle).sort();
+    await expect(titles({ cohort: 18, classDate: "2025-03-08" })).resolves.toHaveLength(3);
+    await expect(titles({ classDate: "2025-03-09" })).resolves.toEqual([]);
+    await expect(titles({ field: "고전", title: "조별" })).resolves.toEqual(["합성 조별 과제"]);
+    await expect(titles({ field: "없는 분야" })).resolves.toEqual([]);
+    await expect(titles({ title: "%" })).resolves.toEqual([]);
+    await expect(titles({ versionStatus: "FINAL" })).resolves.toEqual(["합성 과제"]);
+    await expect(listArchiveItems({ classDate: "어제" })).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
+
+    const final = value("SELECT id FROM academic_archive_items WHERE version_status='FINAL';");
+    const detail = await getArchiveItem(final);
+    expect(detail.versions.map((version) => version.versionStatus)).toEqual(["PREVIOUS"]);
+    expect(detail.candidates.map((candidate) => candidate.enrollmentId)).toEqual([
+      enrollment.one,
+      enrollment.two,
+    ]);
+    await linkArchiveItem({ ...at(final), enrollmentId: enrollment.two });
+    await expect(getArchiveFilterOptions()).resolves.toMatchObject({
+      cohorts: [18],
+      fields: ["고전"],
+      students: [{ id: enrollment.two, displayName: "합성 학생2" }],
+    });
+    await expect(listArchiveItems({ studentId: enrollment.two })).resolves.toMatchObject([
+      { id: final },
+    ]);
+    await expect(listArchiveItems({ studentId: enrollment.one })).resolves.toEqual([]);
+
+    login("student", "MEMBER");
+    await expect(getArchiveFilterOptions()).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });
