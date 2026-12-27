@@ -49,6 +49,7 @@ export const ISSUE_LABELS: Record<ArchiveIssue, string> = {
   VERSION_UNKNOWN: "버전상태 불명확",
   PREVIOUS_WITHOUT_FILE: "이전 버전의 Drive 파일 없음",
   NO_DRIVE_FILE: "Drive 파일 없음",
+  SEPARATE_STORAGE_EXPIRED: "대용량 첨부 만료",
   EXTERNAL_LINK: "Drive 밖 링크",
   MULTIPLE_FILE_LINKS: "파일 링크가 여러 개",
   DUPLICATE_ROW: "같은 행이 반복됨",

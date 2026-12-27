@@ -143,6 +143,8 @@ export async function googleRequest<T>(
       if (response.ok && !response.redirected) return await read(response);
       if (response.status === 401) options.tokens.invalidate?.();
       failure = await classify(response);
+      // 오류 본문을 읽는 중의 timeout·중단을 권한 거부로 보고하지 않습니다.
+      if (controller.signal.aborted) throw new Error("aborted");
       const retryAfter = Number(response.headers.get("retry-after"));
       if (retryAfter > 0) delay = Math.min(retryAfter * 1000, 10_000);
       await response.body?.cancel().catch(() => undefined);

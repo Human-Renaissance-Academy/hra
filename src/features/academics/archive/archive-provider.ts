@@ -16,7 +16,7 @@ export interface OpenFileOptions {
   /** 이 크기를 넘으면 본문 요청 없이 거부합니다. */
   maxBytes?: number;
   /** 연결 승인 당시의 버전. 현재 파일과 다르면 CHANGED입니다. */
-  expected?: { md5?: string | null; headRevisionId?: string | null };
+  expected?: { md5?: string | null; sha256?: string | null; headRevisionId?: string | null };
 }
 
 export interface OpenedFile {

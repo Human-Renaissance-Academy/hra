@@ -618,13 +618,28 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     const again = await previewArchiveSync(world());
     expect(again).toMatchObject({ writes: { inserts: 0, updates: 0 }, otherSourceItems: 1 });
     expect(again.summary.SOURCE_MISSING).toBe(0);
-    // 빈 원본도 자기 범위의 항목만 누락 처리합니다.
-    next.provider.rows.splice(0);
-    await expect(previewArchiveSync(next)).resolves.toMatchObject({
-      writes: { inserts: 0, updates: 1 },
-      summary: { SOURCE_MISSING: 1 },
-      cohorts: { covered: [] },
-    });
+  });
+
+  it("빈 폴더 목록이나 빈 시트는 삭제·철회로 기록하지 않고 거부한다", async () => {
+    const empty = world();
+    empty.provider.files.clear();
+    await expect(previewArchiveSync(empty)).rejects.toMatchObject({ code: "SOURCE_EMPTY" });
+    await sync(world());
+    const { planHash } = await previewArchiveSync(world());
+    const before = counts();
+    const noSheet = world();
+    noSheet.provider.rows.splice(0);
+    for (const archive of [empty, noSheet]) {
+      await expect(previewArchiveSync(archive)).rejects.toMatchObject({ code: "SOURCE_EMPTY" });
+      await expect(applyArchiveSync({ planHash }, archive)).rejects.toMatchObject({
+        code: "SOURCE_EMPTY",
+      });
+    }
+    expect(counts()).toBe(before);
+    expect(
+      value(`SELECT count(*) FROM academic_archive_items
+        WHERE source_status='PRESENT' AND access_status='ACCESSIBLE';`),
+    ).toBe("2");
   });
 
   it("화면용 계획에는 출처 키·원본 범위·해시·파일 ID·제출자 값이 없다", async () => {

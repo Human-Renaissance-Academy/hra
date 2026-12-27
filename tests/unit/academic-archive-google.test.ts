@@ -130,6 +130,91 @@ describe("Drive 읽기 전용 공급자", () => {
     await expect(reader.read()).rejects.toMatchObject(code("CHANGED"));
   });
 
+  const sha256 = createHash("sha256").update(content).digest("hex");
+
+  it("SHA-256도 대조하고, 승인 당시 SHA-256과 다르면 본문을 요청하지 않는다", async () => {
+    const good = drive(item({ sha256Checksum: sha256 }));
+    const opened = await good.source.openFile(FILE_A, { expected: { sha256 } });
+    expect(await new Response(opened.stream).text()).toBe(content);
+    // MD5는 맞아도 SHA-256이 다르면 실패합니다.
+    const bad = await drive(item({ sha256Checksum: "0".repeat(64) })).source.openFile(FILE_A);
+    await expect(new Response(bad.stream).text()).rejects.toMatchObject(code("CHANGED"));
+    const changed = drive(item({ sha256Checksum: sha256 }));
+    await expect(
+      changed.source.openFile(FILE_A, { expected: { sha256: "1".repeat(64) } }),
+    ).rejects.toMatchObject(code("CHANGED"));
+    expect(changed.transport.mock.calls.some(([url]) => url.includes("alt=media"))).toBe(false);
+  });
+
+  it("해시가 없는 파일은 크기만 확인한다(검증 한계)", async () => {
+    const noHash = item({ md5Checksum: undefined });
+    const same = "x".repeat(content.length);
+    const opened = await drive(noHash, () => new Response(same)).source.openFile(FILE_A);
+    expect(await new Response(opened.stream).text()).toBe(same);
+    const short = await drive(noHash, () => new Response("x")).source.openFile(FILE_A);
+    await expect(new Response(short.stream).text()).rejects.toMatchObject(code("CHANGED"));
+    await expect(
+      drive(noHash).source.openFile(FILE_A, { expected: { md5 } }),
+    ).rejects.toMatchObject(code("CHANGED"));
+  });
+
+  it("이동·삭제·권한 철회는 다음 요청에 바로 반영한다", async () => {
+    let meta: () => Response = () => json(item({ parents: [ROOT] }));
+    let media: () => Response = () => new Response(content);
+    const source = createGoogleDriveSource({
+      tokens,
+      rootFolderId: ROOT,
+      transport: async (url) => {
+        if (url.includes("alt=media")) return media();
+        return new URL(url).pathname.endsWith(FILE_A) ? meta() : json({}, 404);
+      },
+    });
+    await expect(source.getFile(FILE_A)).resolves.toBeDefined();
+    for (const [status, expected] of [
+      [404, "NOT_FOUND"],
+      [403, "PERMISSION_DENIED"],
+    ] as const) {
+      media = () => json({}, status);
+      await expect(source.openFile(FILE_A)).rejects.toMatchObject(code(expected));
+    }
+    meta = () => json(item({ parents: ["synthetic-elsewhere-00"] }));
+    await expect(source.openFile(FILE_A)).rejects.toMatchObject(code("OUTSIDE_FOLDER"));
+    meta = () => json({}, 404);
+    await expect(source.openFile(FILE_A)).rejects.toMatchObject(code("NOT_FOUND"));
+  });
+
+  it("전송 중 연결이 끊기면 UNAVAILABLE이다", async () => {
+    const broken = () =>
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            controller.error(new Error("reset"));
+          },
+        }),
+      );
+    const opened = await drive(item(), broken).source.openFile(FILE_A);
+    await expect(new Response(opened.stream).text()).rejects.toMatchObject(code("UNAVAILABLE"));
+  });
+
+  it("403 본문을 읽다가 시간이 초과되면 권한 거부가 아니라 TIMEOUT이다", async () => {
+    const source = createGoogleDriveSource({
+      tokens,
+      rootFolderId: ROOT,
+      timeoutMs: 5,
+      maxAttempts: 1,
+      transport: async (_url, init) =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              init.signal!.addEventListener("abort", () => controller.error(new Error("aborted")));
+            },
+          }),
+          { status: 403 },
+        ),
+    });
+    await expect(source.getFile(FILE_A)).rejects.toMatchObject(code("TIMEOUT"));
+  });
+
   it("읽지 않는 동안의 중단과 전체 시간 초과도 원본을 취소한다", async () => {
     const cancel = vi.fn();
     const stalled = () => new Response(new ReadableStream({ cancel }));

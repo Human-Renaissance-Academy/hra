@@ -54,6 +54,63 @@ describe("아카이브 메타데이터 정규화", () => {
     },
   );
 
+  it.each(["16", "16기", "HRA16", "HRA20", "HRA 18", "HRA-19기"])(
+    "기수 표기 %s를 읽는다",
+    (text) => {
+      const record = one({ cohort: text });
+      expect(record.cohort).toBe(Number(/\d+/.exec(text)![0]));
+      expect(record.issues).not.toContain("INVALID_COHORT");
+    },
+  );
+
+  it.each(["HR20", "XHRA20", "HRA", "HRA0", "HRA020", "HRA200", "ABC18", "0기", "18-19", "HRA20A"])(
+    "기수 표기 %s는 거부한다",
+    (text) => {
+      const record = one({ cohort: text });
+      expect(record.cohort).toBeNull();
+      expect(record.issues).toContain("INVALID_COHORT");
+    },
+  );
+
+  it("대용량 상태는 별도 관리·만료로 구분하고 최종본으로 추정하지 않는다", () => {
+    const valid = one({ versionStatus: "대용량유효", fileLink: "" });
+    const expired = one({ versionStatus: "대용량만료", fileLink: "" });
+    for (const record of [valid, expired])
+      expect(record).toMatchObject({
+        versionStatus: "UNKNOWN",
+        availability: "SEPARATE_STORAGE",
+        driveFileId: null,
+      });
+    expect(valid.issues).not.toContain("SEPARATE_STORAGE_EXPIRED");
+    expect(expired.issues).toContain("SEPARATE_STORAGE_EXPIRED");
+    expect(expired.sourceKey).toBe(valid.sourceKey);
+    expect(expired.contentHash).not.toBe(valid.contentHash);
+    // 원본을 Drive로 옮겨 둔 행은 만료 표기가 있어도 Drive 파일을 씁니다.
+    const kept = one({ versionStatus: "대용량만료" });
+    expect(kept).toMatchObject({ versionStatus: "UNKNOWN", availability: "DRIVE" });
+    expect(kept.issues).not.toContain("SEPARATE_STORAGE_EXPIRED");
+  });
+
+  it("칩 메모의 안내 접두사를 제거하고 실제 불일치만 표시한다", () => {
+    const email = "student@example.invalid";
+    const submitter = (text: string, note: string) =>
+      one({ submitter: { text, note, people: [email] } });
+    const note = "원본 메일 제출자 표시명: 합성학생";
+    for (const text of [email, "Student@Example.invalid", "@", "합성학생"]) {
+      const record = submitter(text, note);
+      expect(record.submitters).toEqual([{ email, label: "합성학생" }]);
+      expect(record.issues).not.toContain("SUBMITTER_LABEL_MISMATCH");
+    }
+    expect(submitter(email, "").submitters).toEqual([{ email, label: "" }]);
+    for (const text of ["다른학생", "other@example.invalid"])
+      expect(submitter(text, note).issues).toContain("SUBMITTER_LABEL_MISMATCH");
+    const many = one({
+      submitter: { note, people: [email, "other@example.invalid"] },
+    });
+    expect(many.issues).toContain("MULTIPLE_SUBMITTERS");
+    expect(many.issues).not.toContain("SUBMITTER_LABEL_MISMATCH");
+  });
+
   it("문서 형식 링크, 복수 파일 링크, 빈 메일 표기를 구분한다", () => {
     const docs = `https://docs.google.com/document/d/${FILE_A}/edit`;
     expect(one({ fileLink: { links: [docs] } })).toMatchObject({

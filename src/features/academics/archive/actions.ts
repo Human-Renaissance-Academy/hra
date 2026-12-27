@@ -28,6 +28,8 @@ const MESSAGES: Partial<Record<ArchiveServiceErrorCode, string>> = {
   COHORT_MISMATCH: "항목과 같은 기수의 학적만 연결할 수 있습니다.",
   INDIVIDUAL_CONFLICT: "개인 과제에는 한 명만 연결할 수 있습니다.",
   PLAN_STALE: "미리보기 이후 원본이나 저장 내용이 바뀌었습니다. 다시 미리 보세요.",
+  SOURCE_EMPTY:
+    "원본 시트나 폴더 목록이 비어 있어 동기화를 중단했습니다. 공유 설정과 시트 내용을 확인해 주세요. 저장된 자료는 바꾸지 않았습니다.",
   ITEM_STALE:
     "화면을 연 뒤 이 항목이 바뀌어 저장하지 않았습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요.",
   APPLY_NOT_ALLOWED: "이 계획은 검토·승인 설정이 없어 반영할 수 없습니다.",

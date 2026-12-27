@@ -57,7 +57,7 @@ function toFile(item: DriveItem): ArchiveFile {
 }
 
 /**
- * 크기·MD5를 확인하며 전달합니다. 마지막 청크는 검증이 끝날 때까지 붙잡아,
+ * 크기와 공급자가 알려준 SHA-256·MD5를 모두 확인하며 전달합니다. 해시가 둘 다 없으면 크기만 확인됩니다. 마지막 청크는 검증이 끝날 때까지 붙잡아,
  * 내용이 다르면 완전한 다운로드로 보이지 않게 합니다.
  * 중단·전체 시간 초과는 소비자가 읽지 않는 동안에도 원본 연결을 취소합니다.
  */
@@ -67,7 +67,10 @@ function verifiedStream(
   limits: { idleMs: number; totalMs: number; signal?: AbortSignal },
 ): ReadableStream<Uint8Array> {
   const reader = source.getReader();
-  const md5 = file.md5 ? createHash("md5") : null;
+  const checks = (["sha256", "md5"] as const).flatMap((algorithm) => {
+    const expected = file[algorithm];
+    return expected ? [{ expected, hash: createHash(algorithm) }] : [];
+  });
   let received = 0;
   let held: Uint8Array | undefined;
   let settled = false;
@@ -111,7 +114,10 @@ function verifiedStream(
           }
           if (settled) return;
           if (next.done) {
-            if (received !== file.sizeBytes || (md5 && md5.digest("hex") !== file.md5))
+            if (
+              received !== file.sizeBytes ||
+              checks.some((check) => check.hash.digest("hex") !== check.expected.toLowerCase())
+            )
               return fail("CHANGED");
             if (held) controller.enqueue(held);
             settle();
@@ -121,7 +127,7 @@ function verifiedStream(
           if (next.value.byteLength === 0) continue;
           received += next.value.byteLength;
           if (received > file.sizeBytes) return fail("CHANGED");
-          md5?.update(next.value);
+          for (const check of checks) check.hash.update(next.value);
           const ready = held;
           held = next.value;
           if (ready) return controller.enqueue(ready);
@@ -144,6 +150,8 @@ export function createGoogleDriveSource(
     idleTimeoutMs?: number;
     /** 다운로드 한 건의 전체 시간 상한 */
     maxStreamMs?: number;
+    /** 목록 한 쪽의 항목 수(점검에서 pagination을 확인할 때만 줄입니다) */
+    pageSize?: number;
   },
 ): ArchiveFileSource {
   const maxDepth = options.maxDepth ?? 8;
@@ -202,7 +210,7 @@ export function createGoogleDriveSource(
           const query = new URLSearchParams({
             q: `'${folder.id}' in parents and trashed = false`,
             fields: `nextPageToken,files(${FIELDS})`,
-            pageSize: "1000",
+            pageSize: String(options.pageSize ?? 1000),
             supportsAllDrives: "true",
             includeItemsFromAllDrives: "true",
           });
@@ -237,8 +245,12 @@ export function createGoogleDriveSource(
       if (!file.canDownload) throw new ArchiveError("PERMISSION_DENIED");
       if (file.sizeBytes > (open.maxBytes ?? DEFAULT_MAX_DOWNLOAD_BYTES))
         throw new ArchiveError("TOO_LARGE");
-      const { md5, headRevisionId } = open.expected ?? {};
-      if ((md5 && md5 !== file.md5) || (headRevisionId && headRevisionId !== file.headRevisionId))
+      const { md5, sha256, headRevisionId } = open.expected ?? {};
+      if (
+        (md5 && md5 !== file.md5) ||
+        (sha256 && sha256 !== file.sha256) ||
+        (headRevisionId && headRevisionId !== file.headRevisionId)
+      )
         throw new ArchiveError("CHANGED");
       const query = new URLSearchParams({ alt: "media", supportsAllDrives: "true" });
       // 본문 수신에는 전체 timeout 대신 청크 대기 timeout과 호출자 중단 신호를 적용합니다.

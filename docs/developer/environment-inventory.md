@@ -84,6 +84,14 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `ADMIN_EMAIL` | 초기 관리자 생성/승격 대상; 값 공개 금지 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 승인된 seed-admin 명령에서 대상 확인 | 없으면 기존 기본 관리자 이메일 사용; 확인 인자 없으면 DB 조회 전 중단 | 주석 예시·실행 시에만 지정 |
 | `ADMIN_NAME` | 초기 관리자 표시 이름 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | seed-admin에서 기본 이름을 변경할 때만 | 미설정이면 관리자라는 기본 이름 | 주석 예시·실행 시에만 지정 |
 | `ADMIN_PASSWORD` | 초기 관리자 credentials 비밀번호 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | 승인된 seed-admin 생성/승격 실행 | 없으면 중단. 기존 관리자 비밀번호 재설정 수단이 아님 | 주석 예시·실행 시에만 지정 |
+| `HRA_ARCHIVE_PREFLIGHT_ACCESS_TOKEN` | 아카이브 사전 점검용 단기 접근 토큰 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | --connect에서 키 없는 인증 | 키 두 값과 정확히 한 방식만 없으면 CONFIG 거부 | 앱 예시에 넣지 않음 |
+| `HRA_ARCHIVE_PREFLIGHT_CLIENT_EMAIL` | 아카이브 사전 점검의 키 방식 서비스 계정 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | --connect에서 키 인증 | 토큰 방식이 없으면 CONFIG 거부 | 앱 예시에 넣지 않음 |
+| `HRA_ARCHIVE_PREFLIGHT_EXPECTED_SHA256` | 합성 파일 원본의 로컬 SHA-256 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 원본 대조를 원할 때 선택 | Drive가 알려준 SHA-256하고만 대조 | 앱 예시에 넣지 않음 |
+| `HRA_ARCHIVE_PREFLIGHT_FOLDER_ID` | 합성 QA 폴더 식별자; 값 공개 금지 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | --connect | CONFIG 거부; 접속 없음 | 앱 예시에 넣지 않음 |
+| `HRA_ARCHIVE_PREFLIGHT_OUTSIDE_FILE_ID` | 점검 계정에 공유하지 않은 합성 파일 식별자 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | --connect | CONFIG 거부; 접속 없음 | 앱 예시에 넣지 않음 |
+| `HRA_ARCHIVE_PREFLIGHT_PRIVATE_KEY` | 아카이브 사전 점검의 키 방식 개인 키 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | --connect에서 키 인증 | 토큰 방식이 없으면 CONFIG 거부 | 앱 예시에 넣지 않음 |
+| `HRA_ARCHIVE_PREFLIGHT_SHEET_ID` | 합성 관리 시트 식별자; 값 공개 금지 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | --connect | CONFIG 거부; 접속 없음 | 앱 예시에 넣지 않음 |
+| `HRA_ARCHIVE_PREFLIGHT_SHEET_TITLE` | 합성 관리 시트 탭 이름 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | --connect | CONFIG 거부; 접속 없음 | 앱 예시에 넣지 않음 |
 | `HRA_CONTENT_WRITES_STOPPED` | 콘텐츠 쓰기를 실제 중단했다는 운영 확인 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | markdown 이미지 cleanup --apply 실행에만 1 | 미설정이면 실제 삭제 거부. 이 값 자체가 앱 쓰기를 잠그지 않음 | 주석 예시·실행 시에만 지정 |
 | `HRA_PSQL_BIN` | 검증한 psql 실행 파일 경로 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 학적 backfill·rate-limit migration의 psql 위치 변경 시 | 미설정이면 PATH의 psql. DB 대상은 DATABASE_URL에서 분리하여 전달 | 주석 예시·실행 시에만 지정 |
 
