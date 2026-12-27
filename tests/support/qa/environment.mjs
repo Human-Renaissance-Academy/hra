@@ -3,10 +3,11 @@
  * 대상 주소·DB를 입력받지 않고, 환경 파일·배포 환경에서는 거부하며, 종료 때 정리를 확인합니다.
  */
 import { randomBytes } from "node:crypto";
-import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createAcademicPrivateStore } from "../academic-private-store.mjs";
 import {
   childProcess,
@@ -49,9 +50,13 @@ export function assertIsolatedCheckout({
 } = {}) {
   if (process.platform === "win32") throw new QaError("WSL2·Linux·macOS에서 실행하세요.");
   if (vercel) throw new QaError("배포 환경에서는 실행할 수 없습니다.");
+  // Expo가 읽는 모바일 폴더의 환경 파일도 같은 기준으로 거부합니다.
+  const mobile = join(directory, "apps/mobile");
   if (
-    readdirSync(directory).some((name) =>
-      /^\.env(?:\.(?:local|development|production|test))?(?:\.local)?$/.test(name),
+    [directory, ...(existsSync(mobile) ? [mobile] : [])].some((folder) =>
+      readdirSync(folder).some((name) =>
+        /^\.env(?:\.(?:local|development|production|test))?(?:\.local)?$/.test(name),
+      ),
     )
   ) {
     throw new QaError(".env 파일이 있는 폴더에서는 실행하지 않습니다.");
@@ -69,6 +74,27 @@ export async function portIsFree(port) {
     listener.once("error", () => resolve(false));
     listener.listen(port, "127.0.0.1", () => listener.close(() => resolve(true)));
   });
+}
+
+/**
+ * 서버와 그 프로세스 그룹을 끝낸 뒤의 전체 로그를 돌려줍니다. 종료 중에 남긴 차단 표식·비밀 값도
+ * 검사해야 하므로 먼저 읽지 않습니다. 정리하지 못한 단계 이름은 failures에 담습니다.
+ */
+export async function stopServer(app, { graceMs } = {}) {
+  const failures = [];
+  for (const [name, step] of [
+    ["서버", () => stopChild(app)],
+    ["서버 프로세스 그룹", () => stopProcessGroup(app?.child.pid, { graceMs })],
+  ]) {
+    try {
+      await step();
+    } catch {
+      failures.push(name);
+    }
+  }
+  // 출력 파이프가 비워질 때까지 기다리되, 그룹 밖 자식이 파이프를 잡고 있으면 5초에서 끊습니다.
+  await Promise.race([app?.done, delay(5_000, undefined, { ref: false })]);
+  return { failures, output: app?.output() ?? "" };
 }
 
 /**
@@ -100,12 +126,9 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
       .replace(/(authjs\.(?:session-token|csrf-token)[^=\s]*=)[^;\s]+/g, "$1[비밀]");
 
   async function release() {
-    const output = app?.output() ?? "";
     // 한 단계가 실패해도 나머지 자원, 특히 임시 PostgreSQL은 반드시 닫습니다.
-    const failures = [];
+    const { failures, output } = await stopServer(app);
     for (const [name, step] of [
-      ["서버", () => stopChild(app)],
-      ["서버 프로세스 그룹", () => stopProcessGroup(app?.child.pid)],
       ["파일 저장소", () => store?.close()],
       ["PostgreSQL", () => cluster?.close()],
     ]) {
@@ -148,6 +171,8 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
       ...shared,
       ...defaultFlags,
       ...flags,
+      // 서버는 사용자 홈의 도구 자격 증명·설정을 볼 필요가 없습니다.
+      HOME: cluster.root,
       LC_ALL: "C",
       NODE_ENV: dev ? "development" : "production",
       NEXT_TELEMETRY_DISABLED: "1",
@@ -196,6 +221,10 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
       blobHost: academicBlobHost,
       flags: { ...defaultFlags, ...flags },
     };
+    // 시험 도구가 만드는 임시 파일은 실행 폴더에 두어 환경과 함께 지웁니다.
+    const temporary = join(cluster.root, "tmp");
+    mkdirSync(temporary);
+    const localOnly = pathToFileURL(join(repository, "tests/support/qa/local-only.mjs"));
     writeFileSync(join(cluster.root, "qa-context.json"), JSON.stringify(context), { mode: 0o600 });
     return {
       ...context,
@@ -206,6 +235,8 @@ export async function startQaEnvironment({ dev = false, port, flags = {} } = {})
       childEnvironment: {
         ...shared,
         CI: "true",
+        TMPDIR: temporary,
+        NODE_OPTIONS: `--import=${JSON.stringify(localOnly.href)}`,
         PLAYWRIGHT_BASE_URL: origin,
         HRA_E2E_BASE_URL: origin,
       },
