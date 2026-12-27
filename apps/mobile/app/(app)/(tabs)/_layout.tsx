@@ -32,7 +32,11 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: theme.colors.brand,
         tabBarInactiveTintColor: theme.colors.secondary,
-        tabBarStyle: [styles.tabBar, { height: TAB_BAR_CONTENT_HEIGHT + bottom }],
+        // 라이브러리가 넣는 하단 시스템 영역 여백을 덮어쓰지 않도록 paddingBottom 에도 더합니다.
+        tabBarStyle: [
+          styles.tabBar,
+          { height: TAB_BAR_CONTENT_HEIGHT + bottom, paddingBottom: theme.spacing.xs + bottom },
+        ],
         tabBarLabelStyle: styles.tabBarLabel,
         headerStyle: styles.header,
         headerTitleStyle: styles.headerTitle,
@@ -99,7 +103,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
     paddingTop: theme.spacing.xs,
-    paddingBottom: theme.spacing.xs,
   },
   tabBarLabel: {
     fontSize: theme.typography.caption.fontSize,
