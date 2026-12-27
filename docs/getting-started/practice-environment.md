@@ -126,9 +126,14 @@ node tests/support/qa/run.mjs                   # Ctrl+C까지 서버 유지
 ```
 
 - 실행마다 새 PostgreSQL(실제 전체 스키마), 새 비밀 값, 빈 포트의 `http://127.0.0.1` 서버를 만들고 끝나면 정리를 확인합니다. 접속 대상을 바꾸는 인자는 없습니다. `.env` 파일이 있거나 배포 환경이면 거부합니다.
-- 서버의 외부 연결은 차단하며 차단된 시도가 있으면 실패로 끝납니다. **시험 명령 쪽 프로세스(브라우저 등)의 외부 연결은 차단하지 않습니다.**
+- **이 실행기는 범용 네트워크 sandbox가 아닙니다.** 아래 범위만 막습니다.
+  - 서버: Node 연결을 앱·학사 저장소의 loopback 포트로만 허용하고 유닉스 소켓을 열지 않습니다. 차단된 시도가 있으면 종료 검사에서 실패합니다.
+  - 시험 명령: Node 프로세스는 `NODE_OPTIONS`로 loopback 밖 연결만 막습니다(loopback 포트는 제한하지 않음).
+  - 브라우저: 기본으로는 막지 않습니다. 시험이 `tests/support/qa/browser-boundary.mjs`의 `startBrowserBoundary([origin])` 옵션으로 컨텍스트를 만들어야 지정한 host:port만 통과합니다. 확인 시험은 `tests/e2e/qa-browser-boundary.spec.ts`입니다.
+  - 막지 않는 것: UDP(WebRTC 포함)·직접 DNS 조회, psql 같은 Node가 아닌 프로세스, `NODE_OPTIONS`를 비우고 띄운 자식.
 - 계정과 식별자는 `tests/support/qa/personas.mjs`(학생 가·동료·다른 기수·기수 미배정, 교수, 학사 승인자, 관리자, 승인 대기), 공통 비밀번호는 `resource-qa-only-password`입니다. 로그인 요청 제한은 시험 사이에 `rate_limit_events`를 비워 초기화합니다.
-- 시험 명령은 `PLAYWRIGHT_BASE_URL`, `HRA_E2E_BASE_URL`, `HRA_G1_APP_ORIGIN`, `HRA_G1_STORE_ORIGIN`, `ACADEMIC_SUBMISSION_BLOB_HOST`·`_READ_WRITE_TOKEN`(합성), 격리 DB 변수를 받습니다. 그 밖의 환경변수는 넘기지 않으므로 필요한 도구 경로는 `-- env JAVA_HOME="$JAVA_HOME" <명령>`처럼 지정합니다.
+- 시험 명령은 `PLAYWRIGHT_BASE_URL`, `HRA_E2E_BASE_URL`, `HRA_G1_APP_ORIGIN`, `HRA_G1_STORE_ORIGIN`, `ACADEMIC_SUBMISSION_BLOB_HOST`·`_READ_WRITE_TOKEN`(합성), 격리 DB 변수를 받습니다. 그 밖의 환경변수는 넘기지 않으므로 필요한 도구 경로는 `-- env JAVA_HOME="$JAVA_HOME" <명령>`처럼 지정합니다(`LD_LIBRARY_PATH`·`PLAYWRIGHT_BROWSERS_PATH`도 같음). `TMPDIR`은 실행 폴더 안이며 환경과 함께 지웁니다. 실행기를 `SIGKILL`로 죽이면 정리되지 않습니다.
+- 모바일 HTTP E2E는 두 파일이 같은 계정을 쓰므로 `npx --no-install jest -c jest.e2e.config.cjs --runInBand`로 순차 실행합니다.
 - 브라우저에서 학사 파일을 올리는 시험은 `$HRA_RESOURCE_QA_ROOT/qa-context.json`의 `browserStoreOrigin`(자체 서명 TLS)을 `tests/support/academic-g1-network.mjs`의 `routeAcademicBrowserNetwork`에 넘깁니다. 자료실 파일은 고정 합성 PDF 내려받기만 되고 업로드는 되지 않습니다.
 - 기능 설정은 `--flag 이름=true|false`로 이 서버에서만 바꿉니다. 바꿀 수 있는 이름은 `environment.mjs`의 `defaultFlags`뿐이며 보류 중인 G2·G3 기능은 없습니다.
 - 기본은 같은 폴더의 `.next` 빌드를 `next start`로 띄웁니다. `--dev`는 `AGENTS.md`를 고쳐 쓸 수 있으니 직접 수정한 적이 없다면 `git restore AGENTS.md`로 되돌립니다.
