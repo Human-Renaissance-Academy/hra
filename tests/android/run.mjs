@@ -386,7 +386,7 @@ try {
     shell(`iptables ${uploadRule.replace("OUTPUT", "-I OUTPUT 1")}`);
     try {
       await tap(testId("submit-primary-action-button"), "제출 실행", { scroll: true });
-      await waitFor(containing("네트워크 연결을 확인한 후 다시 시도해 주세요"), "전송 실패 안내", {
+      await waitFor(containing("파일 저장소를 일시적으로 이용할 수 없습니다"), "전송 실패 안내", {
         scroll: true,
         timeout: 120_000,
       });
