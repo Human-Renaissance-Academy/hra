@@ -103,7 +103,7 @@ jobs:
   qa-web:
     name: QA 웹 브라우저 매트릭스 (PC · 모바일 에뮬레이션)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -129,7 +129,8 @@ jobs:
       - name: production 빌드
         run: npm run build
       - name: PC 4종 · 모바일 에뮬레이션 2종 (skip·0건 실패)
-        timeout-minutes: 20
+        # 6개 프로젝트 전체가 러너에 따라 14~20분 걸려 여유를 둡니다.
+        timeout-minutes: 28
         run: HRA_QA_EDGE=1 node tests/support/qa-web-run.mjs --reporter=list,./tests/support/qa-strict-reporter.mjs
       - name: JUnit 보고서 보관 (이름·상태만)
         if: ${{ !cancelled() }}
