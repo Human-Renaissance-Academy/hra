@@ -82,7 +82,8 @@ test("실패 보고서도 사전 검사를 통과한 JSON 한 파일만 짧게 �
 test("QA job은 빌드 후 실행하고 skip을 성공으로 끝내지 않는다", () => {
   for (const name of ["qa-web", "qa-cross"]) {
     const job = workflow.jobs[name];
-    assert.ok(job["timeout-minutes"] <= 30);
+    // 웹 매트릭스는 6개 프로젝트 전체에 14~20분이 걸려 준비·빌드를 포함한 상한을 40분으로 둡니다.
+    assert.ok(job["timeout-minutes"] <= 40);
     assert.equal(job.if, undefined);
     assert.equal(job.permissions, undefined);
     assert.ok(job.steps.every((step) => step["continue-on-error"] === undefined));
