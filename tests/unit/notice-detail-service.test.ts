@@ -41,9 +41,21 @@ it("게시된 행이 없으면 이웃 조회를 하지 않고 null을 돌려준�
 });
 
 it("저장소의 내부 필드가 섞여도 공개 공지와 이웃 링크만 반환한다", async () => {
-  repository.findPublishedNoticeById.mockResolvedValue({ ...notice, authorId: "내부 작성자", status: "PUBLISHED" });
-  repository.findPreviousPublishedNotice.mockResolvedValue({ id: "22222222-2222-2222-2222-222222222222", title: "이전글", authorId: "내부" });
-  repository.findNextPublishedNotice.mockResolvedValue({ id: "33333333-3333-3333-3333-333333333333", title: "다음글", authorId: "내부" });
+  repository.findPublishedNoticeById.mockResolvedValue({
+    ...notice,
+    authorId: "내부 작성자",
+    status: "PUBLISHED",
+  });
+  repository.findPreviousPublishedNotice.mockResolvedValue({
+    id: "22222222-2222-2222-2222-222222222222",
+    title: "이전글",
+    authorId: "내부",
+  });
+  repository.findNextPublishedNotice.mockResolvedValue({
+    id: "33333333-3333-3333-3333-333333333333",
+    title: "다음글",
+    authorId: "내부",
+  });
 
   const result = await getPublishedNoticeDetail(id);
   expect(result).toEqual({
@@ -51,9 +63,15 @@ it("저장소의 내부 필드가 섞여도 공개 공지와 이웃 링크만 �
     prevNotice: { id: "22222222-2222-2222-2222-222222222222", title: "이전글" },
     nextNotice: { id: "33333333-3333-3333-3333-333333333333", title: "다음글" },
   });
-  expect(Object.keys(result?.notice ?? {})).toEqual(["id", "title", "content", "viewCount", "createdAt"]);
-  expect(repository.findPreviousPublishedNotice).toHaveBeenCalledWith(createdAt);
-  expect(repository.findNextPublishedNotice).toHaveBeenCalledWith(createdAt);
+  expect(Object.keys(result?.notice ?? {})).toEqual([
+    "id",
+    "title",
+    "content",
+    "viewCount",
+    "createdAt",
+  ]);
+  expect(repository.findPreviousPublishedNotice).toHaveBeenCalledWith(id);
+  expect(repository.findNextPublishedNotice).toHaveBeenCalledWith(id);
 });
 
 it("공유 UUID 계약이 허용하는 ID의 조회수 갱신만 저장소에 위임한다", async () => {

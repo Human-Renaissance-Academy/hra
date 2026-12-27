@@ -965,6 +965,18 @@ export const environmentInventory = {
       names: ["PATH", "HOME", "TMPDIR", "TMP", "TEMP"],
     },
     {
+      path: "tests/support/qa/preload.mjs",
+      expression: "createPsqlTransport(process.env)",
+      reason: "직접 만든 격리 PG 설정을 받는 QA 환경 어댑터 진입점; 일반 별칭 허용이 아님",
+      names: [],
+    },
+    {
+      path: "tests/support/qa/preload.mjs",
+      expression: "createPsqlBatchTransport(process.env)",
+      reason: "직접 만든 격리 PG 설정을 받는 QA 환경 어댑터 진입점; 일반 별칭 허용이 아님",
+      names: [],
+    },
+    {
       path: "tests/support/practice-preload.mjs",
       expression: "createPsqlTransport(process.env)",
       reason: "직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님",
