@@ -79,16 +79,17 @@ test("실패 보고서도 사전 검사를 통과한 JSON 한 파일만 짧게 �
   assert.doesNotMatch(upload.with.path, /\*|trace|video|storage/);
 });
 
-test("QA job은 빌드 후 실행하고 skip을 성공으로 끝내지 않으며 artifact를 올리지 않는다", () => {
+test("QA job은 빌드 후 실행하고 skip을 성공으로 끝내지 않는다", () => {
   for (const name of ["qa-web", "qa-cross"]) {
     const job = workflow.jobs[name];
     assert.ok(job["timeout-minutes"] <= 30);
     assert.equal(job.if, undefined);
     assert.equal(job.permissions, undefined);
+    assert.ok(job.steps.every((step) => step["continue-on-error"] === undefined));
+    // 조건부 실행은 보고서 변환·업로드에만 허용하고 시험 단계는 항상 실행합니다.
     assert.ok(
-      job.steps.every((step) => step["continue-on-error"] === undefined && step.if === undefined),
+      job.steps.every((step) => step.if === undefined || /JUnit|화면 보관/.test(step.name)),
     );
-    assert.ok(job.steps.every((step) => !step.uses?.startsWith("actions/upload-artifact@")));
     const build = job.steps.findIndex((step) => step.run === "npm run build");
     const suite = job.steps.findIndex((step) => step.run?.includes("qa-strict-reporter.mjs"));
     assert.ok(build >= 0 && suite > build);
@@ -100,6 +101,67 @@ test("QA job은 빌드 후 실행하고 skip을 성공으로 끝내지 않으며
   assert.match(cross, /qa-resource-transport-parity\.test\.mjs/);
   assert.match(cross, /# skipped 0/);
   assert.match(cross, /numPendingTests/);
+});
+
+test("QA artifact는 이름·상태 JUnit과 실패 화면 PNG만 짧게 보관한다", () => {
+  const uploads = ["qa-web", "qa-cross"].flatMap((name) =>
+    workflow.jobs[name].steps.filter((step) => step.uses?.startsWith("actions/upload-artifact@")),
+  );
+  assert.deepEqual(
+    uploads.map((step) => [step.with.path, step.if, step.with["retention-days"]]),
+    [
+      ["test-results/junit/*.xml", "${{ !cancelled() }}", 7],
+      ["test-results/qa-web/**/test-failed-*.png", "failure()", 3],
+      ["test-results/junit/*.xml", "${{ !cancelled() }}", 7],
+    ],
+  );
+  for (const step of uploads) assert.match(step.uses, /@[a-f0-9]{40}$/);
+});
+
+test("JUnit에는 실패 메시지·stdout·첨부를 담지 않는다", async () => {
+  const { default: nodeJunit, junitXml } = await import("../../tests/support/qa-junit.mjs");
+  const secret = "hra_at_synthetic";
+  async function* events() {
+    yield {
+      type: "test:fail",
+      data: { name: "<사례>", details: { error: new Error(secret), duration_ms: 1000 } },
+    };
+    yield { type: "test:stdout", data: { message: secret } };
+    yield { type: "test:pass", data: { name: "묶음", details: { type: "suite" } } };
+  }
+  let xml = "";
+  for await (const chunk of nodeJunit(events())) xml += chunk;
+  assert.match(xml, /tests="1" failures="1"/);
+  assert.match(xml, /name="&lt;사례&gt;"/);
+  assert.ok(!xml.includes(secret));
+  assert.match(junitXml([{ suite: "a", name: "b", status: "skipped" }]), /<skipped\/>/);
+});
+
+test("strict reporter는 필수 프로젝트·spec 수집 누락을 실패로 바꾼다", async () => {
+  const { default: Reporter, requiredSuites } =
+    await import("../../tests/support/qa-strict-reporter.mjs");
+  const all = Object.entries(requiredSuites["qa-web"]).flatMap(([project, files]) =>
+    files.map((file) => [project, file]),
+  );
+  const run = (pairs) => {
+    const reporter = new Reporter();
+    reporter.report = () => {};
+    reporter.onBegin(
+      { configFile: "/repo/playwright.qa.config.ts" },
+      {
+        allTests: () =>
+          pairs.map(([project, file]) => ({
+            outcome: () => "expected",
+            location: { file: `/repo/tests/e2e/${file}` },
+            parent: { project: () => ({ name: project }) },
+          })),
+      },
+    );
+    return reporter.onEnd({ status: "passed" }).status;
+  };
+  assert.equal(run(all), "passed");
+  assert.equal(run(all.slice(1)), "failed");
+  assert.equal(run(all.filter(([project]) => project !== "qa-mobile-webkit")), "failed");
 });
 
 test("strict reporter는 skip·0건을 실패로 바꾼다", async () => {

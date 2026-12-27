@@ -80,5 +80,5 @@ PC는 Chromium·Firefox·WebKit·Edge, 모바일은 Chromium·WebKit 에뮬레�
 ## 실행 조건
 
 - `qa-web`·`qa-cross`는 매일 예약, 수동 실행, QA 시험 자체를 바꾸는 PR에서 실행한다. 필수 검사가 아니며 일반 제품 PR은 막지 않는다. 예약 실패는 Actions 기록으로 확인한다.
-- skip·실행 0건은 실패 처리한다. 공개 산출물 검사가 지원하는 보고서가 없어 artifact를 올리지 않는다.
+- skip·실행 0건·필수 spec 수집 누락은 실패 처리한다. artifact 범위는 [확장 E2E 회귀 검사](expanded-e2e-quality-gate.md)를 따른다.
 - Android 에뮬레이터 E2E는 `android-emulator-e2e.yml`(#690)의 조건을 따른다.

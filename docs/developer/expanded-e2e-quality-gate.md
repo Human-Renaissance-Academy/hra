@@ -19,7 +19,7 @@ HRA_TEST_PG_BIN="$(pg_config --bindir)" npm run test:e2e:expanded
 
 ## QA job
 
-같은 workflow의 `qa-web`, `qa-cross` job은 위 공개·G1 검사와 별도로 병렬 실행합니다. `qa-web`은 `tests/support/qa-web-run.mjs`(PC·모바일 에뮬레이션), `qa-cross`는 쿠키·Bearer 권한 일치 통합 시험과 `tests/e2e-cross/`·모바일 클라이언트 계정 전환 검사를 실행합니다. skip·0건은 실패이며 artifact는 올리지 않습니다. 검증 범위는 [QA 검증 매트릭스](qa-matrix.md)를 따릅니다. 아래 절의 범위·artifact 설명은 `expanded` job에 관한 것입니다.
+같은 workflow의 `qa-web`, `qa-cross` job은 위 공개·G1 검사와 별도로 병렬 실행합니다. `qa-web`은 `tests/support/qa-web-run.mjs`(PC·모바일 에뮬레이션), `qa-cross`는 쿠키·Bearer 권한 일치 통합 시험과 `tests/e2e-cross/`·모바일 클라이언트 계정 전환 검사를 실행합니다. skip·0건과 필수 프로젝트·spec 파일의 수집 누락은 실패입니다. artifact는 사례 이름·상태·시간만 담은 JUnit(7일)과, `qa-web` 실패 때의 화면 PNG(3일)뿐입니다. 화면은 폐기되는 합성 데이터의 페이지 영역만 담습니다. trace(쿠키·로그인 본문 포함)·영상·서버 로그·실패 메시지는 올리지 않으며, 원인 분석은 실행 로그나 로컬 재현으로 합니다. 검증 범위는 [QA 검증 매트릭스](qa-matrix.md)를 따릅니다. 아래 절의 범위·artifact 설명은 `expanded` job에 관한 것입니다.
 
 ## 전체 spec 목록과 실행 범위
 
