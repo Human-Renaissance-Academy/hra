@@ -2,6 +2,9 @@
  * 격리 환경의 계정 계약 확인: 모든 persona가 Web Cookie와 Mobile Bearer로 같은 주체가 되는지,
  * 자료 다운로드·과제 범위·학사 승인자 구분이 fixture 의도대로인지 실제 HTTP로 확인합니다.
  */
+import { get as httpGet } from "node:http";
+import { qaLoginPath } from "./login-page.mjs";
+import { manualSampleTitles } from "./manual-samples.mjs";
 import { personaPassword, personas, qaIds } from "./personas.mjs";
 
 /** 실제 CSRF·credentials 경로의 Web 로그인입니다. 반환한 Cookie는 출력하지 않습니다. */
@@ -65,6 +68,27 @@ export async function runCheck(environment) {
       signal: AbortSignal.timeout(120_000),
     });
   const names = Object.keys(personas);
+  const port = new URL(origin).port;
+  // 일반 회원용 QA 로그인 화면: loopback Host에만 응답하고 비밀번호·스크립트 허용을 넓히지 않습니다.
+  const loginPage = await fetch(environment.loginUrl);
+  const loginHtml = await loginPage.text();
+  report(
+    loginPage.status === 200 &&
+      loginHtml.includes(personas.studentA.email) &&
+      !loginHtml.includes(personaPassword) &&
+      loginPage.headers.get("content-security-policy").includes("default-src 'none'"),
+    "QA 로그인 화면 제공",
+  );
+  const rebound = await new Promise((resolve, reject) => {
+    httpGet(
+      { host: "127.0.0.1", port, path: qaLoginPath, headers: { Host: `qa.invalid:${port}` } },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode);
+      },
+    ).on("error", reject);
+  });
+  report(rebound !== 200, "QA 로그인 화면은 loopback이 아닌 Host를 거부");
   const sessions = {};
   for (const name of names) {
     // 로그인 시도 예산은 persona 사이에서만 초기화합니다.
@@ -146,6 +170,27 @@ export async function runCheck(environment) {
       status === 200 ? response.status === 200 : response.status !== 200,
       `${name} 학사 과제 관리 화면 ${status === 200 ? "허용" : "거부"}`,
     );
+  }
+  if (environment.manual) {
+    // 수동 QA 표본의 제출 파일은 본인만 앱의 보호 다운로드로 받습니다.
+    const [submission, fileId] = cluster
+      .sql(
+        `SELECT s.id||' '||f.id FROM assignment_submissions s
+         JOIN assignment_submission_files f ON f.submission_id=s.id
+         JOIN assignments a ON a.id=(SELECT assignment_id FROM assignment_targets WHERE id=s.assignment_target_id)
+         WHERE a.title='${manualSampleTitles.open}'`,
+      )
+      .split(" ");
+    for (const [name, status] of [
+      ["studentA", 200],
+      ["peerA", 404],
+    ]) {
+      const response = await get(`/api/academic/submissions/${submission}/file/${fileId}`, {
+        Cookie: sessions[name].cookie,
+      });
+      await response.body?.cancel();
+      report(response.status === status, `${name} 수동 표본 제출 파일 ${response.status}`);
+    }
   }
   console.log(`QA_CHECK total=${total} pass=${total - failed} fail=${failed}`);
   return failed === 0;

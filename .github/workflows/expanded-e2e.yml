@@ -39,6 +39,7 @@ on:
       - tests/e2e-archive/**
       - src/features/academics/archive/**
       - tests/integration/qa-resource-transport-parity.test.mjs
+      - tests/integration/qa-login-closed.test.mjs
       - apps/mobile/e2e/**
       - apps/mobile/jest.e2e.config.cjs
 
@@ -105,7 +106,7 @@ jobs:
   qa-web:
     name: QA 웹 브라우저 매트릭스 (PC · 모바일 에뮬레이션)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -131,7 +132,8 @@ jobs:
       - name: production 빌드
         run: npm run build
       - name: PC 4종 · 모바일 에뮬레이션 2종 (skip·0건 실패)
-        timeout-minutes: 20
+        # 화면 훑기를 병렬화하기 전 258건 실측은 14.3~18.8분이었고, 느린 러너에서는 254건에 20분을 넘겼습니다.
+        timeout-minutes: 25
         run: HRA_QA_EDGE=1 node tests/support/qa-web-run.mjs --reporter=list,./tests/support/qa-strict-reporter.mjs
       - name: JUnit 보고서 보관 (이름·상태만)
         if: ${{ !cancelled() }}
@@ -185,14 +187,15 @@ jobs:
         run: npm run build
       - name: 합성 계정·권한 격리 환경 점검
         timeout-minutes: 5
-        run: node tests/support/qa/run.mjs --check
-      - name: Web 쿠키·모바일 Bearer 공동 자료 권한 일치 (skip 실패)
+        run: node tests/support/qa/run.mjs --check --manual
+      - name: Web·Bearer 자료 권한 일치와 일반 실행의 QA 로그인 차단 (skip 실패)
         timeout-minutes: 5
         run: |
           node --test --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$RUNNER_TEMP/parity.tap" \
             --test-reporter=./tests/support/qa-junit.mjs --test-reporter-destination="$RUNNER_TEMP/junit-parity.xml" \
-            tests/integration/qa-resource-transport-parity.test.mjs
+            tests/integration/qa-resource-transport-parity.test.mjs \
+            tests/integration/qa-login-closed.test.mjs
           # describe.skip·시험 0건은 "tests 0, skipped 0"이 되므로 실행 수와 지시문을 함께 확인합니다.
           grep -Eqx '# tests [1-9][0-9]*' "$RUNNER_TEMP/parity.tap"
           if grep -Eq '# (SKIP|TODO)' "$RUNNER_TEMP/parity.tap"; then

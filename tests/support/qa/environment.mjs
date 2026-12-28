@@ -18,6 +18,8 @@ import {
 } from "../mobile-bearer-runtime.mjs";
 import { createQaPostgres } from "../resource-qa-postgres.mjs";
 import { installQaEnvironmentFixture } from "./fixture.mjs";
+import { qaLoginPath } from "./login-page.mjs";
+import { installManualSamples } from "./manual-samples.mjs";
 import { academicBlobHost, personas, resourceBlobHost } from "./personas.mjs";
 import { stopProcessGroup } from "./process-group.mjs";
 
@@ -108,6 +110,7 @@ export async function startQaEnvironment({
   dev = false,
   port,
   flags = {},
+  manual = false,
   resourceStore,
   preloads = [],
 } = {}) {
@@ -168,6 +171,7 @@ export async function startQaEnvironment({
       token: academicToken,
       browserTls: true,
     });
+    if (manual) await installManualSamples(cluster, store, academicToken);
     resources = await resourceStore?.create({ host: resourceBlobHost, token: resourceToken });
     const imports = [join(repository, "tests/support/qa/preload.mjs")];
     if (resources) imports.push(resourceStore.preload(resources).href);
@@ -231,11 +235,14 @@ export async function startQaEnvironment({
     }
     const context = {
       origin,
+      // 브라우저는 localhost로 열어야 인증 redirect와 Cookie의 host가 갈라지지 않습니다.
+      loginUrl: `http://localhost:${appPort}${qaLoginPath}`,
       storeOrigin: store.origin,
       browserStoreOrigin: store.browserOrigin,
       blobHost: academicBlobHost,
       resourceBrowserOrigin: resources?.browserOrigin,
       flags: { ...defaultFlags, ...flags },
+      manual,
     };
     // 시험 도구가 만드는 임시 파일은 실행 폴더에 두어 환경과 함께 지웁니다.
     const temporary = join(cluster.root, "tmp");

@@ -8,6 +8,7 @@ import { basename } from "node:path";
 import { writeJunit } from "./qa-junit.mjs";
 
 const desktopFiles = [
+  "qa-web-login.spec.mts",
   "qa-web-pc.spec.mts",
   "qa-web-screens.spec.mts",
   "qa-web-submission.spec.mts",
@@ -19,6 +20,7 @@ const desktopFiles = [
   "faq-accordion.spec.ts",
 ];
 const mobileFiles = [
+  "qa-web-login.spec.mts",
   "qa-web-mobile.spec.mts",
   "qa-web-screens.spec.mts",
   "qa-web-submission.spec.mts",
