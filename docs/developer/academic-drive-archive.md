@@ -2,7 +2,7 @@
 
 [#164](https://github.com/Human-Renaissance-Academy/hra/issues/164)의 2026-12-27 운영자 결정에 따라, 비공개 Drive와 관리 시트에 정리된 16~20기 과거 과제를 **읽기 전용**으로 활용합니다. 원본을 Blob으로 복제하지 않습니다.
 
-**현재 상태:** 계약·정규화·공급자 코드, 합성 시험, 운영자용 아래 "실제 연결 사전 점검" 명령만 있습니다. DB 표, 화면, API 경로, 앱의 환경변수 읽기는 없고 실제 Google 접속은 한 번도 하지 않았습니다. 운영에서 사용하는 기능이 아닙니다.
+**현재 상태:** 계약·정규화·공급자, DB 표 SQL(미적용), dry-run·apply·수동 연결·인가 서비스, 승인자 화면·다운로드 경로, 합성 시험, 운영자용 아래 "실제 연결 사전 점검" 명령이 있습니다. 실제 Google 접속은 한 번도 하지 않았습니다. 기능 플래그는 기본 비활성이며 운영에서 사용하는 기능이 아닙니다.
 
 ## 모듈 경계
 
@@ -16,8 +16,8 @@
 | `google-http.ts`, `google-auth.ts` | 고정 호스트 요청, timeout·재시도, 서비스 계정 토큰 | 1 |
 | `google-sheets-provider.ts`, `google-drive-provider.ts` | 실제 REST 공급자 (전송 계층 주입) | 1 |
 | `fake-provider.ts` | 합성 환경용 메모리 공급자 | 1 |
+| `repository.ts`, `application-service.ts`, `authorization.ts`, `sync-planner.ts`, `provider-config.ts` | 저장, 동기화, 연결, 인가 | 2 |
 | `preflight.ts` | 합성 폴더·시트의 실제 연결 사전 점검 | 1 |
-| repository, application-service, authorization, dry-run planner | 저장, 동기화, 인가 | 2 |
 | download-service, 승인자 화면·경로 | 다운로드와 조회 | 3 |
 
 ## 시트 해석 규칙
@@ -40,30 +40,59 @@
 - `openFile`은 호출자가 넘긴 승인 당시 값(SHA-256, MD5, revision) 중 있는 것을 모두 현재 메타데이터와 대조하고, 하나라도 다르면 본문을 요청하지 않고 `CHANGED`입니다.
 - 전송 중에는 크기와 Drive가 알려준 SHA-256·MD5를 모두 계산해 대조합니다.
 - **검증 한계:** Drive가 해시를 주지 않는 파일은 크기(와 호출자가 넘긴 revision)만 확인하므로 같은 크기의 다른 내용은 발견하지 못합니다. 해시는 Drive의 메타데이터와 비교하는 것이며 원본 메일 첨부와의 일치를 보증하지 않습니다.
-- 이동·삭제·권한 철회는 요청마다 다시 확인합니다. 다만 폴더 공유만 해제하면 목록 요청은 오류가 아니라 빈 결과가 될 수 있으므로, 빈 목록을 삭제로 해석해 이력을 지우지 않습니다.
+- 이동·삭제·권한 철회는 요청마다 다시 확인합니다. 다만 폴더 공유만 해제하면 목록 요청은 오류가 아니라 빈 결과가 될 수 있으므로, 빈 목록을 삭제로 해석하지 않습니다. 동기화는 Drive 목록이 비었는데 시트나 저장 항목이 파일을 가리키는 경우, 또는 시트에 행이 없는데 같은 원본의 저장 항목이 있는 경우 계획을 만들지 않고 `SOURCE_EMPTY`로 거부합니다. 일부 하위 폴더만 접근을 잃으면 해당 항목이 `INACCESSIBLE`로 표시되며 저장한 해시와 연결은 남습니다.
 
-## 2단계 데이터 모델 제안
+## 데이터 모델과 동기화
 
-아직 만들지 않습니다. 적용은 [DB 변경 절차](database-change-procedure.md)를 따르며 운영 적용은 별도 승인입니다.
+SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절차](database-change-procedure.md)를 따르며 운영에는 적용하지 않았습니다.
 
-| 표 | 주요 열 | 제약 |
+| 표 | 내용 | 제약 |
 | --- | --- | --- |
-| `archive_items` | ID, 출처 유형, `source_key`, `drive_file_id`, revision, MD5/SHA-256, 형식·크기, 기수, 수업일, 과제명, 원 제출일, 등록 시각, 개인/조 구분·확인 상태, 최종/이전, 접근 가능 상태, `content_hash`, 연결 승인 상태 | `(source_key, drive_file_id)` 유일, NULL도 같은 값으로 취급 |
-| `archive_item_students` | 항목, 학적(`cohort_enrollments`), 확인한 승인자·시각 | 승인자의 명시 입력만. 이메일·이름 자동 연결 금지 |
-| `archive_access_log` | 승인자, 항목 ID, 행위, 결과, 시각 | 추가 전용. 파일명·이메일·Drive ID·URL 저장 금지 |
+| `academic_archive_items` | 출처 키, Drive 파일 ID·revision·해시·형식·크기, 시트 메타데이터, 접근·원본·연결 상태, `row_version` | `(source_key, drive_file_id)` 유일(NULL 포함), 삭제 거부 |
+| `academic_archive_links` | 승인자가 확인한 학적 연결과 해제 시각 | 활성 연결 유일, 기수 일치, 개인 항목은 한 명, 삭제 거부 |
+| `academic_archive_access_log` | 행위·결과·상관 ID | 추가 전용. 파일명·이메일·Drive ID·URL 저장 안 함 |
 
-- 제출자 이메일·표시명은 미연결 검토에 필요한 동안만 두며 보존 기간은 [#142](https://github.com/Human-Renaissance-Academy/hra/issues/142)에서 정합니다. 메일 제목·링크 원문은 저장하지 않고 존재 여부만 남깁니다.
-- 동기화는 승인자의 수동 실행이며 dry-run은 쓰기 0건입니다. 결과는 새 항목·변경·중복·이전 버전·미연결·원본 누락·권한 철회·검토 필요로 분류합니다. 반복 실행은 중복을 만들지 않고 시트에서 사라진 행의 이력을 자동 삭제하지 않습니다.
-- Drive는 삭제와 권한 철회를 모두 404로 돌려줄 수 있습니다. 둘을 단정하지 않고 '접근 불가'로 기록합니다.
-- apply는 합성 환경에서만 검증합니다. 운영은 별도 승인과 검토된 연결 계획이 없으면 거부합니다.
+- 제출자 이메일·표시명은 미연결 검토에 필요한 동안만 두며 보존 기간은 [#142](https://github.com/Human-Renaissance-Academy/hra/issues/142)에서 정합니다. 그전에는 삭제 거부 트리거를 유지하고, 파기 방법은 별도 SQL로 정합니다. `source_key`도 개인정보로 취급해 화면·로그에 내보내지 않는 것이 원칙이며, dry-run 결과의 값은 승인자 서버 처리에만 씁니다. 메일 제목·링크 원문은 저장하지 않습니다.
+- dry-run(`previewArchiveSync`)은 쓰기 0건입니다. 결과는 `NEW`·`CHANGED`·`DUPLICATE`·`PREVIOUS_VERSION`·`UNLINKED`·`SOURCE_MISSING`·`ACCESS_REVOKED`·`REVIEW_REQUIRED`·`OTHER_SOURCE`이며 한 항목이 여러 분류에 들 수 있습니다.
+- **원본 범위:** 관리 시트 문서·탭 하나가 원본 하나이며 항목에 그 해시(`source_scope`)를 저장합니다. 동기화는 같은 범위의 항목만 갱신하거나 `MISSING`으로 표시합니다. 다른 범위에 같은 출처 키가 있으면 만들지 않고 `OTHER_SOURCE`로 알립니다. 탭 이름을 바꿔도 다른 원본으로 봅니다.
+- **확인한 기수:** 미리보기는 이번 시트에서 읽은 기수와 16~20기 중 확인하지 못한 기수를 따로 알립니다. 폴더에 과거 파일이 있다는 사실은 그 기수가 동기화 범위라는 근거가 아니며, 미확인은 과제가 없다는 뜻이 아닙니다.
+- 화면용 미리보기에는 행 번호·분류·표시 코드·내부 항목 ID만 담고 출처 키·원본 범위·파일 해시·파일 ID는 담지 않습니다. `planHash`는 반영 대조에 필요해 남깁니다.
+- apply(`applyArchiveSync`)는 승인자가 본 `planHash`를 받아 다시 계산한 계획이 같을 때만 SQL 함수 한 번(한 트랜잭션)으로 반영합니다.
+- 가짜 공급자를 쓰는 비운영 실행 밖에서는 `ACADEMIC_ARCHIVE_APPLY_ENABLED=true`와 일치하는 `ACADEMIC_ARCHIVE_APPROVED_PLAN_HASH`가 모두 있어야 합니다.
+- 반복 실행과 행 정렬 변경은 중복을 만들지 않습니다. 시트에서 사라진 항목은 `MISSING`으로만 표시합니다. 시트에서 파일 링크만 지워지거나 여럿이 된 기존 항목은 쓰지 않고 검토 대상으로 둡니다.
+- 연결한 항목의 파일·메타데이터가 바뀌면 `RECHECK`가 됩니다. 연결마다 `needs_recheck`가 표시되며, 승인자가 각 연결을 다시 승인하거나 해제해야 `LINKED`가 됩니다.
+- 연결·해제·단위 확인은 승인자가 본 `rowVersion`(`expectedVersion`)이 현재와 같을 때만 기록합니다(`ITEM_STALE`).
+- 시트에서 과제명·조·수업일·제출일·기수·제출자·파일명·메일 정보를 고치면 출처 키가 바뀌어 **새 항목**이 만들어집니다. 이전 항목은 `MISSING`이 되고 연결은 이전 항목에 남으므로 승인자가 검토해 다시 연결합니다. 자동 병합은 하지 않습니다.
+- Drive는 삭제와 권한 철회를 모두 404로 돌려줄 수 있어 둘을 단정하지 않고 `INACCESSIBLE`로 기록합니다.
 
-## 인가 규칙 (2·3단계)
+## 서비스 인터페이스
+
+`application-service.ts`: `previewArchiveSync`, `applyArchiveSync`, `listArchiveItems`, `getArchiveItem`, `linkArchiveItem`, `unlinkArchiveItem`, `confirmArchiveUnit`, `authorizeArchiveDownload`, `recordArchiveDownloadFailure`. 실패는 `ArchiveServiceError`의 고정 코드이며 원본 공급자 오류는 `ArchiveError`로 전달됩니다. `authorizeArchiveDownload`의 반환값은 서버 전용이며 응답에 담지 않습니다.
+
+## 인가 규칙
 
 - 1차 범위는 `ACADEMIC_APPROVER_USER_ID`로 지정한 학사 승인자의 읽기 전용입니다(기존 `requireAcademicApprover` 재사용, 요청마다 확인).
 - 홈페이지 `ADMIN`, `FACULTY` 역할, 어드바이저·조교 배정([#143](https://github.com/Human-Renaissance-Academy/hra/issues/143))만으로는 권한이 생기지 않습니다. 비로그인·`PENDING`·철회 계정은 거부합니다.
 - 학생·교수 공개는 기본 비활성이며 별도 정책 결정 전에는 구현하지 않습니다.
 - 다운로드는 인증 → 내부 ID 검증 → 객체 인가 → 감사 → 공급자 재확인 → 스트리밍 순서입니다. 클라이언트에게 Drive ID·URL을 받지도 보내지도 않습니다. 응답은 [제출 파일 다운로드](academic-submission-files.md)와 같은 `attachment`, `private, no-store`, `nosniff` 원칙을 씁니다.
-- 기능 플래그는 `ACADEMIC_ARCHIVE_ENABLED`(제안, 기본 비활성)입니다.
+- 학적 개인정보 저장 게이트 `ACADEMIC_ENROLLMENT_WRITES_ENABLED`([#142](https://github.com/Human-Renaissance-Academy/hra/issues/142))는 아카이브 동기화·연결에 적용되지 않습니다. 활성화 전에 이 쓰기를 같은 게이트에 묶을지 운영자가 결정해야 합니다.
+- 기능 플래그는 `ACADEMIC_ENABLED`와 `ACADEMIC_ARCHIVE_ENABLED`(기본 비활성)입니다.
+
+## 승인자 화면과 다운로드
+
+- 화면은 `/admin/academics/archive`(목록·조건 검색·학생별 이력), `.../[id]`(상세·버전·수동 연결), `.../sync`(미리보기·반영)입니다. 플래그가 꺼지면 메뉴가 없고 404입니다.
+- 다운로드는 `GET /api/academic/archive/[id]/file` 하나이며 내부 항목 ID만 받습니다. 비로그인 401, 비승인자 403, 플래그 비활성·없는 항목 404, 원본 변경·제공 불가 409, 200MiB 초과 413, 공급자 요청 제한 429, 그 밖의 공급자 실패 503입니다.
+- 아카이브는 현재 과제의 제출 상태·미제출자 집계에 반영되지 않습니다. 학생·교수 화면은 만들지 않았습니다.
+- 앱 수준의 동시 다운로드 제한은 두지 않았습니다. 공개 범위를 넓히기 전에 다시 검토합니다.
+
+## 격리 E2E
+
+가짜 Google 응답은 `tests/support/qa-archive-preload.mjs`가 QA 격리 서버의 `fetch`에서만 만듭니다. 운영 코드에는 가짜 공급자를 고르는 설정이 없고, preload는 격리 PostgreSQL 표식이 없으면 실패합니다. 기본 E2E·CI에는 포함되지 않습니다.
+
+```bash
+npm run build
+HRA_TEST_PG_BIN=<PostgreSQL bin> node tests/support/qa-archive-run.mjs
+```
 
 ## 위협 모델
 

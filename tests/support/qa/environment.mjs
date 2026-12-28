@@ -104,7 +104,13 @@ export async function stopServer(app, { graceMs } = {}) {
  * 환경을 시작합니다. 반환한 stop()은 여러 번 호출해도 안전하며,
  * 정리 실패·비밀 값 로그 노출·외부 연결 시도가 있으면 예외를 던집니다.
  */
-export async function startQaEnvironment({ dev = false, port, flags = {}, resourceStore } = {}) {
+export async function startQaEnvironment({
+  dev = false,
+  port,
+  flags = {},
+  resourceStore,
+  preloads = [],
+} = {}) {
   // 설정 거부는 체크아웃·PostgreSQL 조건보다 먼저 확인합니다.
   for (const [name, value] of Object.entries(flags)) {
     if (!Object.hasOwn(defaultFlags, name) || !["true", "false"].includes(value)) {
@@ -165,6 +171,8 @@ export async function startQaEnvironment({ dev = false, port, flags = {}, resour
     resources = await resourceStore?.create({ host: resourceBlobHost, token: resourceToken });
     const imports = [join(repository, "tests/support/qa/preload.mjs")];
     if (resources) imports.push(resourceStore.preload(resources).href);
+    // 시험이 더하는 서버 preload(tests/ 안의 고정 파일)입니다. 명령줄 입력을 받지 않습니다.
+    imports.push(...preloads);
     // 서버와 시험 프로세스가 함께 쓰는 값입니다. 모두 이번 실행에서만 유효한 합성 값입니다.
     const shared = {
       ...safeEnvironment(),

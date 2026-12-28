@@ -24,6 +24,14 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | 이름 | 목적 | 적용 환경·격리 | 비밀값 | 필수 조건 | 기본·누락 동작 | 예시 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `ACADEMIC_APPROVER_USER_ID` | 검증된 학사 운영 책임자 UUID; 값 공개 금지 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 학사 승인·운영 인가 및 적용 backfill | 누락·유효하지 않은 UUID면 승인자 인가 거부; 홈페이지 ADMIN으로 대체하지 않음 | 앱 예시 |
+| `ACADEMIC_ARCHIVE_APPLY_ENABLED` | 아카이브 실제 원본 동기화 반영 허용 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 승인자가 dry-run을 검토한 반영 작업 동안만 true | 합성 시험 환경이 아니면 apply 거부 | 앱 예시 |
+| `ACADEMIC_ARCHIVE_APPROVED_PLAN_HASH` | 검토를 마친 dry-run 계획 해시 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 승인자가 검토한 planHash를 반영 작업 동안만 설정 | 계획과 일치하지 않으면 apply 거부 | 앱 예시 |
+| `ACADEMIC_ARCHIVE_DRIVE_FOLDER_ID` | 승인한 아카이브 상위 폴더 식별자; 값 공개 금지 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | 실제 원본 접속(운영자 승인 후) | 설정 5개 중 하나라도 없으면 NOT_CONFIGURED; 접속 없음 | 앱 예시 |
+| `ACADEMIC_ARCHIVE_ENABLED` | 과거 과제 Drive 아카이브(#164) | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | #142 정책·운영 승인과 SQL 적용 후 ACADEMIC_ENABLED와 함께 true | 정확한 true가 아니면 동기화·조회·연결·다운로드 인가 모두 DISABLED; DB 조회 없음 | 앱 예시 |
+| `ACADEMIC_ARCHIVE_GOOGLE_CLIENT_EMAIL` | 아카이브 전용 읽기 서비스 계정 식별자 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | 실제 원본 접속(운영자 승인 후) | 설정 5개 중 하나라도 없으면 NOT_CONFIGURED; 접속 없음 | 앱 예시 |
+| `ACADEMIC_ARCHIVE_GOOGLE_PRIVATE_KEY` | 아카이브 전용 서비스 계정 개인 키; 로그인용 Google 자격증명 재사용 금지 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | 실제 원본 접속(운영자 승인 후) | 설정 5개 중 하나라도 없으면 NOT_CONFIGURED; 접속 없음 | 앱 예시 |
+| `ACADEMIC_ARCHIVE_SHEET_ID` | 아카이브 관리 시트 식별자; 값 공개 금지 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | 실제 원본 접속(운영자 승인 후) | 설정 5개 중 하나라도 없으면 NOT_CONFIGURED; 접속 없음 | 앱 예시 |
+| `ACADEMIC_ARCHIVE_SHEET_TITLE` | 아카이브 관리 시트 탭 이름 | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 예 | 실제 원본 접속(운영자 승인 후) | 설정 5개 중 하나라도 없으면 NOT_CONFIGURED; 접속 없음 | 앱 예시 |
 | `ACADEMIC_ASSIGNMENT_REVIEW_ENABLED` | 과제 검토·피드백 작성과 학생 공개·검토자 제출 파일 열람(#162) | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 학사 운영 정책 초안 P11·P12(#143) 운영 승인과 SQL 적용 후 ACADEMIC_ENABLED·ACADEMIC_FACULTY_REVIEW_ENABLED와 함께 true | 정확한 true가 아니면 검토·공개 화면 404, 변경·목록 DISABLED, 검토자 파일 다운로드 404, 학생 피드백 빈 목록; DB 조회 없음 | 앱 예시 |
 | `ACADEMIC_ATTENDANCE_ENABLED` | 학생별 출결 기록·정정 승인(#159) | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 학사 운영 정책 초안(#143) 운영 승인과 SQL 적용 후 ACADEMIC_ENABLED·ACADEMIC_STAFF_ENABLED와 함께 true | 정확한 true가 아니면 출결 입력·정정·조회 모두 DISABLED; DB 조회 없음 | 앱 예시 |
 | `ACADEMIC_COMPLETION_ENABLED` | 수료 기준 버전·수료 심사·확정 이력(#163) | Development / Preview / Production; 환경별 독립 설정; Preview에 Production 자격정보·연결 상속 금지 | 아니요 | 학사 운영 정책 초안(#143) 운영 승인과 SQL 적용 후 ACADEMIC_ENABLED·ACADEMIC_STAFF_ENABLED와 함께 true | 정확한 true가 아니면 수료 기준·결정·심사 명부·본인 조회 모두 DISABLED; DB 조회 없음 | 앱 예시 |
@@ -118,6 +126,7 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `HRA_ACADEMIC_UI_QA` | 학생 화면 격리 QA 시나리오 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 전용 학생 UI 실행기가 true로 전달 | true가 아니면 학생 UI QA skip; 통과 증거 아님 | 앱 예시에 넣지 않음 |
 | `HRA_ACADEMIC_UI_REPLACEMENT_ID` | 합성 교체 제출 과제 ID | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 공급자 교체 제출 QA | 없으면 교체 검사 불가 | 앱 예시에 넣지 않음 |
 | `HRA_ACADEMIC_UI_UPLOAD_ID` | 합성 공급자 업로드 과제 ID | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 공급자 학생 UI QA | 없으면 공급자 업로드 검사 불가 | 앱 예시에 넣지 않음 |
+| `HRA_ARCHIVE_SCREENS` | 아카이브 E2E의 합성 화면 저장 폴더 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 아카이브 E2E를 로컬에서 실행할 때만 선택 | 미설정이면 화면을 저장하지 않음 | 앱 예시에 넣지 않음 |
 | `HRA_ATTENDANCE_ADMIN_EMAIL` | 이번 실행의 합성 관리자 이메일 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 전용 출결 UI 로그인 | 없으면 합성 계정 로그인 불가; 실제 계정 사용 금지 | 앱 예시에 넣지 않음 |
 | `HRA_ATTENDANCE_ADMIN_PASSWORD` | 이번 실행의 합성 관리자 비밀번호 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 예 | 전용 출결 UI 로그인 | 없으면 합성 계정 로그인 불가; 운영 비밀번호 재사용 금지 | 앱 예시에 넣지 않음 |
 | `HRA_ATTENDANCE_FACULTY_EMAIL` | 이번 실행의 합성 교수 이메일 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 전용 출결 UI 로그인 | 없으면 합성 계정 로그인 불가; 실제 계정 사용 금지 | 앱 예시에 넣지 않음 |
@@ -198,6 +207,8 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `scripts/practice.mjs` | 다섯 시스템 값만 합성 실습 서버의 자식 환경으로 복사 | `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP` |
 | `tests/support/qa/preload.mjs` | 직접 만든 격리 PG 설정을 받는 QA 환경 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
 | `tests/support/qa/preload.mjs` | 직접 만든 격리 PG 설정을 받는 QA 환경 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
+| `tests/support/qa-archive-preload.mjs` | 직접 만든 격리 PG 설정을 받는 QA 환경 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
+| `tests/support/qa-archive-preload.mjs` | 격리 QA 서버에 합성 Google 설정 다섯 값만 주입 | `ACADEMIC_ARCHIVE_GOOGLE_CLIENT_EMAIL`, `ACADEMIC_ARCHIVE_GOOGLE_PRIVATE_KEY`, `ACADEMIC_ARCHIVE_DRIVE_FOLDER_ID`, `ACADEMIC_ARCHIVE_SHEET_ID`, `ACADEMIC_ARCHIVE_SHEET_TITLE` |
 | `tests/support/practice-preload.mjs` | 직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
 | `tests/support/practice-preload.mjs` | 직접 만든 격리 PG 설정을 받는 실습 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |
 | `tests/e2e/academic-g1.spec.mts` | 검증된 격리 PG 설정을 받는 기존 QA 어댑터 진입점; 일반 별칭 허용이 아님 | 새 설정 이름을 만들지 않는 전달 |

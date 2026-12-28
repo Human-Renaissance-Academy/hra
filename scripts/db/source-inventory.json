@@ -179,6 +179,15 @@
       "predecessors": []
     },
     {
+      "path": "scripts/migrate-academic-archive.sql",
+      "role": "versioned_candidate",
+      "sha256": "18f5d6e5dec0a4dcaa25601675b0623c287125717298c17696ba3fb15a22eef7",
+      "id": "g1-archive",
+      "predecessors": [
+        "g1-students"
+      ]
+    },
+    {
       "path": "scripts/migrate-academic-assignment-actions.sql",
       "role": "versioned_candidate",
       "sha256": "b1d51af3fbe81172d0dc4d86b54e2909dadfcab3e7eff4b8c683c4a27144392a",
