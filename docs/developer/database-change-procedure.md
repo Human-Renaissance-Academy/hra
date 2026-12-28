@@ -4,7 +4,7 @@
 
 버전 SQL 등록 디렉터리(`scripts/db/versioned/`)는 있으나 실제 SQL은 없고 manifest도 미설정입니다. 공통 DB 적용 이력은 아직 없으며 범위별 legacy SQL·스크립트는 `scripts/migrate-*`에 있습니다. 자동 적용 이력과 Production migration gate는 [#280](https://github.com/Human-Renaissance-Academy/hra-website/issues/280)의 후속 작업입니다. 아래 수동 절차가 이미 Production 배포 차단 장치로 구현됐다는 뜻은 아닙니다.
 
-`scripts/db/source-inventory.json`은 **현재 소스 스냅샷**입니다. 기존 SQL 19개(읽기 전용 학사 preflight 포함), 신규 설치 검증 전용 후보 SQL 20개, 이름 패턴으로 관리하는 MJS 18개의 역할·원본 바이트 해시·기본 동작을 기록합니다. 후보는 `fresh_candidate` 역할과 전용 경로·ID·후보끼리의 선행 관계로 구분하며, 기존 SQL의 적용 이력으로 등록하지 않습니다. `node scripts/check-db-source-inventory.mjs`는 Git 추적 파일과 로컬의 미추적·비무시 SQL/MJS를 대조합니다. CI에서는 PR에 포함된 새 SQL이 Git 추적 파일이므로 목록 밖이면 실패합니다. 로컬의 무시된 미추적 파일은 검사하지 않으며, 임의 이름의 JS·앱 내 SQL·직접 `psql` 명령을 전수 탐지하는 장치는 아닙니다.
+`scripts/db/source-inventory.json`은 **현재 소스 스냅샷**입니다. 기존 SQL 20개(읽기 전용 학사 preflight 포함), 신규 설치 검증 전용 후보 SQL 20개, 이름 패턴으로 관리하는 MJS 18개의 역할·원본 바이트 해시·기본 동작을 기록합니다. 후보는 `fresh_candidate` 역할과 전용 경로·ID·후보끼리의 선행 관계로 구분하며, 기존 SQL의 적용 이력으로 등록하지 않습니다. `node scripts/check-db-source-inventory.mjs`는 Git 추적 파일과 로컬의 미추적·비무시 SQL/MJS를 대조합니다. CI에서는 PR에 포함된 새 SQL이 Git 추적 파일이므로 목록 밖이면 실패합니다. 로컬의 무시된 미추적 파일은 검사하지 않으며, 임의 이름의 JS·앱 내 SQL·직접 `psql` 명령을 전수 탐지하는 장치는 아닙니다.
 
 이 목록은 **DB에 적용됐다는 ledger나 전체 설치 순서가 아닙니다.** 뷰의 현행 정의처럼 정상적으로 갱신하는 파일도 새 바이트와 목록 해시를 함께 검토합니다. 같은 PR에서 SQL과 해시를 둘 다 수정하면 검사가 통과할 수 있으므로 변경 의미는 리뷰어가 확인합니다. G1의 10개 순서는 기존 테스트 배열과 정확히 대조하며 적용기는 대체하지 않습니다. #287 인덱스 SQL은 `public.rate_limit_events`와 UUID `reservation_id`가 필요하지만, 그 준비가 특정 SQL 파일의 운영 적용을 증명하지는 않습니다. 잠금 방식·대상·백업을 검토하기 전에는 운영 자동 적용 대상이 아닙니다. 새 DB 적용·재실행·catalog 확인, 운영 백업·승격 차단은 여전히 #280 후속 단계입니다.
 
@@ -27,7 +27,7 @@ G1 학생·기수 등록 테이블은 [학생 명부 스키마 적용](academic-
 
 `node scripts/check-db-migration-manifest.mjs`는 `scripts/db/migration-manifest.json`과 `scripts/db/versioned/`의 소스 계약을 확인합니다. 원본 SQL bytes의 SHA256·순서·ID·경로를 검증하고, Git 추적 파일 누락과 해당 디렉터리의 미등록 SQL을 거부합니다. 이 범위에서는 ignore된 미추적 SQL도 검사합니다. SQL을 실행하거나 DB에 접속하지 않습니다.
 
-현재 manifest는 **`unset`·0개**입니다. 이 검사의 성공은 초기 설치·baseline·migration 적용 성공을 뜻하지 않습니다. 기존 SQL 19개를 새 migration이나 이미 적용된 이력으로 자동 변환하지 않습니다. 향후 versioned SQL을 추가할 때는 저장소 전체 SQL을 확인하는 기존 source inventory와 새 manifest의 등록 책임을 함께 검토합니다.
+현재 manifest는 **`unset`·0개**입니다. 이 검사의 성공은 초기 설치·baseline·migration 적용 성공을 뜻하지 않습니다. 기존 SQL 20개를 새 migration이나 이미 적용된 이력으로 자동 변환하지 않습니다. 향후 versioned SQL을 추가할 때는 저장소 전체 SQL을 확인하는 기존 source inventory와 새 manifest의 등록 책임을 함께 검토합니다.
 
 선택 인자 `--prior-manifest <상대경로.json>`과 `--ledger-snapshot <상대경로.json>`은 전달된 입력 사이의 일관성만 비교합니다. 이전 manifest의 prefix 변경, 알 수 없는 이력·순서·checksum과 native ledger 테이블 존재를 거부하지만, JSON이 실제 DB 관측이나 승인 근거임을 증명하지는 않습니다. 출력의 `observedDatabase`와 `readyToApply`는 항상 `false`입니다. 입력 schema·크기·경로 제한은 `scripts/db/versioned/README.md`에 있습니다.
 
@@ -179,6 +179,7 @@ npm run build
 | 3 | `scripts/migrate-academic-faculty-reviewers.sql` | G1 과제, 1 | `ACADEMIC_FACULTY_REVIEW_ENABLED` (`ACADEMIC_ENABLED`) | `academic-faculty-review-*` |
 | 4 | `scripts/migrate-academic-assignment-reviews.sql` | G1 제출, 3 | `ACADEMIC_ASSIGNMENT_REVIEW_ENABLED` (`ACADEMIC_ENABLED`·`ACADEMIC_FACULTY_REVIEW_ENABLED`) | `academic-assignment-review-*` |
 | 5 | `scripts/migrate-academic-completion.sql` | G1 학생·과제·제출, 1, 2 | `ACADEMIC_COMPLETION_ENABLED` (`ACADEMIC_ENABLED`·`ACADEMIC_STAFF_ENABLED`) | `academic-completion-*` |
+| 독립 | `scripts/migrate-academic-archive.sql` — 추가형(#164), #142 보존 정책과 별도 운영 승인 필요 | G1 학생 | `ACADEMIC_ARCHIVE_ENABLED` (`ACADEMIC_ENABLED`) | `academic-archive-*` |
 | 독립 | `scripts/migrate-507-email-identity-unique.sql` | 없음(웹 기본 표) | 없음 — B 경로. 정규화 코드는 이미 병합돼 인덱스 유무와 호환 | `email-identity-unique`, `sections.emailIdentityIndex` |
 
 #507 인덱스는 보고서의 `emailIdentity` 충돌 계수가 0일 때만 적용하며, 롤백 방법은 [DB 입문 안내의 #507 절](../DATABASE.md#email-identity-507)에 있습니다.

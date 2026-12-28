@@ -112,6 +112,7 @@ export async function startQaEnvironment({
   flags = {},
   manual = false,
   resourceStore,
+  preloads = [],
 } = {}) {
   // 설정 거부는 체크아웃·PostgreSQL 조건보다 먼저 확인합니다.
   for (const [name, value] of Object.entries(flags)) {
@@ -174,6 +175,8 @@ export async function startQaEnvironment({
     resources = await resourceStore?.create({ host: resourceBlobHost, token: resourceToken });
     const imports = [join(repository, "tests/support/qa/preload.mjs")];
     if (resources) imports.push(resourceStore.preload(resources).href);
+    // 시험이 더하는 서버 preload(tests/ 안의 고정 파일)입니다. 명령줄 입력을 받지 않습니다.
+    imports.push(...preloads);
     // 서버와 시험 프로세스가 함께 쓰는 값입니다. 모두 이번 실행에서만 유효한 합성 값입니다.
     const shared = {
       ...safeEnvironment(),

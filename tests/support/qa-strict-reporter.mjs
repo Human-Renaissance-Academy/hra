@@ -40,12 +40,14 @@ export const requiredSuites = {
   },
   // 교차 여정 설정은 프로젝트를 선언하지 않아 이름이 빈 문자열입니다.
   "qa-cross": { "": ["journeys.spec.mts"] },
+  "qa-archive": { "": ["archive.spec.mts"] },
 };
 
 function suiteName(configFile = "") {
   const path = configFile.replaceAll("\\", "/");
   if (path.endsWith("/playwright.qa.config.ts")) return "qa-web";
   if (path.endsWith("/e2e-cross/playwright.config.ts")) return "qa-cross";
+  if (path.endsWith("/e2e-archive/playwright.config.ts")) return "qa-archive";
   return undefined;
 }
 

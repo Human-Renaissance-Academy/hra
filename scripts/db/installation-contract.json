@@ -184,6 +184,28 @@
       ]
     },
     {
+      "ref": "scripts/migrate-academic-archive.sql",
+      "phase": "academic",
+      "fresh": {
+        "disposition": "unresolved",
+        "required": true,
+        "reason": "#164 과거 과제 아카이브 메타데이터·학적 연결·감사의 격리 검증 후보이며 #142 보존 정책과 운영 승인 전에는 설치를 확정하지 않는다."
+      },
+      "objects": ["academic-archive-tables", "academic-archive-functions", "academic-archive-triggers"],
+      "requires": ["web-base", "academic-students"],
+      "checks": [
+        "소유 PostgreSQL에서 재적용·열 불일치 롤백, 중복 방지, 반영 실패 전체 롤백, 수동 연결의 기수 일치와 이력 삭제 거부를 확인한다."
+      ],
+      "evidence": [
+        { "file": "scripts/migrate-academic-archive.sql", "line": 1, "note": "users·cohorts·cohort_enrollments를 외래키·조회로만 참조하는 추가형 표·함수·트리거의 검토 후보 원문이다. 운영 적용 이력이 아니다." },
+        { "file": "tests/unit/academic-archive-sync-postgres.test.ts", "line": 1, "note": "소유 PostgreSQL의 동기화·연결·인가 회귀이며 전체 신규 설치를 증명하지 않는다." }
+      ],
+      "unresolved": [
+        "#142·#143 운영 승인·운영 대상 catalog·권한·백업/복구와 #280 gate는 미완료다.",
+        "G1 g1Order·schema export·fresh bundle에 자동 편입하거나 운영 manifest를 적용됨으로 기록하지 않는다."
+      ]
+    },
+    {
       "ref": "scripts/migrate-academic-attendance.sql",
       "phase": "academic",
       "fresh": {
@@ -2248,6 +2270,45 @@
       "requiredForFresh": true
     },
     {
+      "id": "academic-archive-tables",
+      "kind": "table-set",
+      "names": ["public.academic_archive_items", "public.academic_archive_links", "public.academic_archive_access_log"],
+      "owner": "scripts/migrate-academic-archive.sql",
+      "definitions": [
+        { "source": "scripts/migrate-academic-archive.sql", "relationship": "primary", "reason": "과거 과제 아카이브 항목·수동 학적 연결·추가 전용 감사 표의 검토 후보 정의이다." }
+      ],
+      "requires": ["web-base", "academic-students"],
+      "checks": ["소유 PostgreSQL에서 재적용·열 불일치 롤백과 중복 방지·전체 롤백·이력 보존 회귀를 확인한다."],
+      "unresolved": ["운영 catalog 관측과 승인된 upgrade·fresh bundle 편입은 #142·#280 후속 검토 대상이다."],
+      "requiredForFresh": true
+    },
+    {
+      "id": "academic-archive-functions",
+      "kind": "function-set",
+      "names": ["public.guard_academic_archive_history", "public.require_academic_archive_actor", "public.apply_academic_archive_sync", "public.set_academic_archive_link", "public.confirm_academic_archive_unit", "public.log_academic_archive_access"],
+      "owner": "scripts/migrate-academic-archive.sql",
+      "definitions": [
+        { "source": "scripts/migrate-academic-archive.sql", "relationship": "primary", "reason": "동기화 반영·수동 연결·단위 확인·접근 감사 SQL 함수의 검토 후보 정의이다." }
+      ],
+      "requires": ["web-base", "academic-students"],
+      "checks": ["소유 PostgreSQL에서 재적용·열 불일치 롤백과 중복 방지·전체 롤백·이력 보존 회귀를 확인한다."],
+      "unresolved": ["운영 catalog 관측과 승인된 upgrade·fresh bundle 편입은 #142·#280 후속 검토 대상이다."],
+      "requiredForFresh": true
+    },
+    {
+      "id": "academic-archive-triggers",
+      "kind": "trigger-set",
+      "names": ["public.academic_archive_items.academic_archive_items_guard", "public.academic_archive_items.academic_archive_items_truncate_guard", "public.academic_archive_links.academic_archive_links_guard", "public.academic_archive_links.academic_archive_links_truncate_guard", "public.academic_archive_access_log.academic_archive_access_log_guard", "public.academic_archive_access_log.academic_archive_access_log_truncate_guard"],
+      "owner": "scripts/migrate-academic-archive.sql",
+      "definitions": [
+        { "source": "scripts/migrate-academic-archive.sql", "relationship": "primary", "reason": "항목·연결 삭제 거부와 감사 추가 전용 트리거의 검토 후보 정의이다." }
+      ],
+      "requires": ["web-base", "academic-students"],
+      "checks": ["소유 PostgreSQL에서 재적용·열 불일치 롤백과 중복 방지·전체 롤백·이력 보존 회귀를 확인한다."],
+      "unresolved": ["운영 catalog 관측과 승인된 upgrade·fresh bundle 편입은 #142·#280 후속 검토 대상이다."],
+      "requiredForFresh": true
+    },
+    {
       "id": "academic-attendance-tables",
       "kind": "table-set",
       "names": ["public.academic_attendance_corrections", "public.academic_attendance_records", "public.academic_attendance_events"],
@@ -3903,6 +3964,7 @@
         { "ref": "scripts/migrate-academic-faculty-reviewers.sql", "reason": "G2 교수 과제 검토 권한 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-staff-assignments.sql", "reason": "G2 운영 인력 배정 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-attendance.sql", "reason": "G2 출결 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
+        { "ref": "scripts/migrate-academic-archive.sql", "reason": "#164 아카이브 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-completion.sql", "reason": "G3 수료 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-mobile-sessions.sql", "reason": "이 기존 학사 fixture는 모바일 로그인 설치를 수행하지 않는다." },
         { "ref": "scripts/db/candidates/db-fresh/mobile-sessions.sql", "reason": "모바일 세션 신규 후보는 별도 소유 로컬 시험 범위다." },
@@ -4105,6 +4167,7 @@
         { "ref": "scripts/migrate-academic-faculty-reviewers.sql", "reason": "G2 교수 과제 검토 권한 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-staff-assignments.sql", "reason": "G2 운영 인력 배정 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-attendance.sql", "reason": "G2 출결 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
+        { "ref": "scripts/migrate-academic-archive.sql", "reason": "#164 아카이브 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-completion.sql", "reason": "G3 수료 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-mobile-sessions.sql", "reason": "이 기존 경로 fixture는 모바일 로그인 설치를 수행하지 않는다." },
         { "ref": "scripts/db/candidates/db-fresh/mobile-sessions.sql", "reason": "모바일 세션 신규 후보는 별도 소유 로컬 시험 범위다." },

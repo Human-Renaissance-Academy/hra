@@ -113,6 +113,7 @@ nav:
       - 운영과 검증:
           - 로그·지표·기능 설정: developer/academic-observability.md
           - G1 통합 품질 검사: developer/academic-g1-quality-gate.md
+      - 과거 과제 Drive 아카이브 설계(비활성): developer/academic-drive-archive.md
       - 개인정보 정책 초안: ACADEMIC-PRIVACY-RETENTION-POLICY.md
       - 출결·검토·수료 정책 초안: ACADEMIC-OPERATIONS-POLICY.md
       - G2 운영 인력 배정(비활성): developer/academic-staff-assignments.md
