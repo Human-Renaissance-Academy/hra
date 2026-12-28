@@ -82,7 +82,8 @@ test("실패 보고서도 사전 검사를 통과한 JSON 한 파일만 짧게 �
 test("QA job은 빌드 후 실행하고 skip을 성공으로 끝내지 않는다", () => {
   for (const name of ["qa-web", "qa-cross"]) {
     const job = workflow.jobs[name];
-    assert.ok(job["timeout-minutes"] <= 30);
+    // 웹 매트릭스 job(35분)은 시험 단계 상한 25분에 준비·빌드 여유를 둔 값이며, 교차 여정 job은 25분입니다.
+    assert.ok(job["timeout-minutes"] <= 35);
     assert.equal(job.if, undefined);
     assert.equal(job.permissions, undefined);
     assert.ok(job.steps.every((step) => step["continue-on-error"] === undefined));
@@ -101,6 +102,9 @@ test("QA job은 빌드 후 실행하고 skip을 성공으로 끝내지 않는다
   assert.match(cross, /qa-resource-transport-parity\.test\.mjs/);
   assert.match(cross, /# skipped 0/);
   assert.match(cross, /numPendingTests/);
+  // 일반 실행의 QA 로그인 차단 회귀와 수동 QA 표본 점검을 production 빌드 뒤에 실행합니다.
+  assert.match(cross, /qa-login-closed\.test\.mjs/);
+  assert.match(cross, /qa\/run\.mjs --check --manual$/m);
 });
 
 test("QA artifact는 이름·상태 JUnit과 실패 화면 PNG만 짧게 보관한다", () => {
@@ -195,7 +199,7 @@ test("strict reporter는 skip·0건을 실패로 바꾼다", async () => {
 test("권한 일치 검사의 TAP 게이트는 describe.skip·0건·skip·todo를 실패 처리한다", () => {
   const step = workflow.jobs["qa-cross"].steps.find((item) => item.run?.includes("parity.tap"));
   // node 실행 뒤의 판정 부분만 합성 TAP에 그대로 실행합니다.
-  const gate = step.run.slice(step.run.indexOf("qa-resource-transport-parity.test.mjs"));
+  const gate = step.run.slice(step.run.indexOf("qa-login-closed.test.mjs"));
   const script = gate.slice(gate.indexOf("\n") + 1);
   const directory = mkdtempSync(join(tmpdir(), "parity-gate-"));
   const status = (lines) => {

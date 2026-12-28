@@ -8,6 +8,7 @@ import { installAcademicGateNetwork } from "../academic-g1-network.mjs";
 import { createPsqlBatchTransport } from "../neon-psql-batch-transport.mjs";
 import { createPsqlTransport, qaDatabaseUrl, qaNeonEndpoint } from "../neon-psql-transport.mjs";
 import { resourceQaPdfBytes } from "../resource-qa-pdf.mjs";
+import { installQaLoginPage } from "./login-page.mjs";
 import { installLoopbackSocketGuard } from "./loopback-guard.mjs";
 
 // 격리 클러스터 표식·소켓이 없으면 여기서 실패하므로 다른 대상에는 로드할 수 없습니다.
@@ -24,6 +25,15 @@ installLoopbackSocketGuard({
   ),
   unix: false,
   onBlocked: blocked,
+});
+
+// 일반 회원용 비밀번호 로그인 화면은 이 격리 서버에만 있습니다.
+installQaLoginPage({
+  VERCEL: process.env.VERCEL,
+  VERCEL_ENV: process.env.VERCEL_ENV,
+  DATABASE_URL: process.env.DATABASE_URL,
+  HRA_RESOURCE_QA_ROOT: process.env.HRA_RESOURCE_QA_ROOT,
+  HRA_G1_APP_ORIGIN: process.env.HRA_G1_APP_ORIGIN,
 });
 
 installAcademicGateNetwork({

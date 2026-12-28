@@ -30,29 +30,40 @@ test.beforeEach(async () => {
   await resetRateLimit();
 });
 
+// 화면마다 networkidle을 기다리는 시간이 대부분이라 같은 세션의 탭 여러 개로 나눠 확인합니다.
+const tabs = 4;
+
 /** 화면마다 모든 폭을 확인하고 결함을 한 번에 모아 보고합니다. */
 async function sweep(page: Page, paths: string[], mobile: boolean) {
   const problems: string[] = [];
-  for (const path of paths) {
-    const response = await page.goto(path);
-    if (response?.status() !== 200) problems.push(`${path}: HTTP ${response?.status()}`);
-    await page.waitForLoadState("networkidle");
-    const arrived = new URL(page.url()).pathname;
-    if (arrived !== (redirects[path] ?? path)) problems.push(`${path}: 도착 경로 ${arrived}`);
-    for (const width of mobile ? mobileWidths : [page.viewportSize()!.width]) {
-      if (mobile) await page.setViewportSize({ width, height: width === 768 ? 1024 : 800 });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      if (overflow > 0) problems.push(`${path} ${width}px: 가로 넘침 ${overflow}px`);
-      for (const element of await unnamedElements(page))
-        problems.push(`${path} ${width}px: 이름 없음 ${element}`);
-      if (mobile)
-        for (const element of await tinyTargets(page))
-          problems.push(`${path} ${width}px: 작은 대상 ${element}`);
+  const queue = [...paths];
+  const inspect = async (tab: Page) => {
+    for (let path = queue.shift(); path; path = queue.shift()) {
+      const response = await tab.goto(path);
+      if (response?.status() !== 200) problems.push(`${path}: HTTP ${response?.status()}`);
+      await tab.waitForLoadState("networkidle");
+      const arrived = new URL(tab.url()).pathname;
+      if (arrived !== (redirects[path] ?? path)) problems.push(`${path}: 도착 경로 ${arrived}`);
+      for (const width of mobile ? mobileWidths : [tab.viewportSize()!.width]) {
+        if (mobile) await tab.setViewportSize({ width, height: width === 768 ? 1024 : 800 });
+        const overflow = await tab.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        if (overflow > 0) problems.push(`${path} ${width}px: 가로 넘침 ${overflow}px`);
+        for (const element of await unnamedElements(tab))
+          problems.push(`${path} ${width}px: 이름 없음 ${element}`);
+        if (mobile)
+          for (const element of await tinyTargets(tab))
+            problems.push(`${path} ${width}px: 작은 대상 ${element}`);
+      }
     }
-  }
-  expect(problems).toEqual([]);
+  };
+  const others = await Promise.all(
+    Array.from({ length: Math.min(tabs, paths.length) - 1 }, () => page.context().newPage()),
+  );
+  await Promise.all([page, ...others].map(inspect));
+  await Promise.all(others.map((tab) => tab.close()));
+  expect(problems.sort()).toEqual([]);
 }
 
 test("나머지 공개 화면", async ({ page, isMobile }) => {
