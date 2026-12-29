@@ -50,6 +50,7 @@ import {
   downloadReviewerSubmissionFile,
   listFeedbackForPublication,
   listMyPublishedFeedback,
+  listMyFeedbackAssignmentIds,
   listReviewSubmissions,
   publishAssignmentFeedback,
   saveAssignmentReview,
@@ -410,7 +411,10 @@ describe.skipIf(!bin)("#162 과제 검토·피드백(격리 PostgreSQL)", () => 
   });
 
   describe("피드백 작성·제출·공개", () => {
-    it("초안 → 제출 → 관리자 공개 → 공개 취소 → 사유 있는 수정의 이력을 모두 보존합니다", () => {
+    it("초안 → 제출 → 관리자 공개 → 공개 취소 → 사유 있는 수정의 이력을 모두 보존합니다", async () => {
+      const badges = (userId: string) =>
+        listMyFeedbackAssignmentIds(principal(userId, "MEMBER"), [ids.assignment, ids.assignment]);
+
       const draft = json(save(people.reviewer, submissions.owner.submissionId, 0, "첫 피드백"));
       expect(draft).toMatchObject({ version: 1, status: "DRAFT", visibility: "PRIVATE" });
       // 초안은 공개할 수 없고, 제출해도 학생에게는 보이지 않습니다.
@@ -424,6 +428,7 @@ describe.skipIf(!bin)("#162 과제 검토·피드백(격리 PostgreSQL)", () => 
           `SELECT count(*) FROM list_published_academic_feedback('${people.owner}','${ids.assignment}')`,
         ),
       ).toBe("0");
+      expect(await badges(people.owner)).toEqual(new Set());
       // 검토자 본인은 공개할 수 없고(관리자가 아니면 HRA01), 관리자가 아닌 ADMIN도 거부합니다.
       expect(publish(people.reviewer, draft.id, 2)).toEqual({ ok: false, code: "HRA01" });
       expect(publish(people.admin, draft.id, 2)).toEqual({ ok: false, code: "HRA01" });
@@ -431,6 +436,8 @@ describe.skipIf(!bin)("#162 과제 검토·피드백(격리 PostgreSQL)", () => 
         version: 3,
         visibility: "PUBLISHED_TO_STUDENT",
       });
+      expect(await badges(people.owner)).toEqual(new Set([ids.assignment]));
+      expect(await badges(people.peer)).toEqual(new Set());
       // 학생 본인만 공개 피드백을 보고, 같은 기수의 다른 학생은 보지 못합니다.
       expect(
         value(
@@ -454,6 +461,7 @@ describe.skipIf(!bin)("#162 과제 검토·피드백(격리 PostgreSQL)", () => 
         version: 4,
         visibility: "PRIVATE",
       });
+      expect(await badges(people.owner)).toEqual(new Set());
       expect(
         value(
           `SELECT count(*) FROM list_published_academic_feedback('${people.owner}','${ids.assignment}')`,

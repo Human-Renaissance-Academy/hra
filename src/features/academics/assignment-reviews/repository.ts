@@ -90,3 +90,13 @@ export function authorizeReviewerFileRead(userId: string, submissionId: string, 
   return single(sql`SELECT public.authorize_academic_review_file_read(${userId}::uuid,
     ${submissionId}::uuid, ${fileId}::uuid) AS result`);
 }
+
+/** 한 번의 요청으로 상세와 동일한 공개 판정을 거친 과제 ID만 가져옵니다. */
+export async function selectFeedbackAssignmentIds(userId: string, assignmentIds: string[]) {
+  const result = await db.execute(sql`SELECT candidate.id AS assignment_id
+    FROM jsonb_array_elements_text(${JSON.stringify(assignmentIds)}::jsonb) AS candidate(id)
+    WHERE EXISTS (
+      SELECT 1 FROM public.list_published_academic_feedback(${userId}::uuid, candidate.id::uuid)
+    )`);
+  return result.rows;
+}
