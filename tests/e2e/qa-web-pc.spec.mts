@@ -204,8 +204,10 @@ test.describe("학생", () => {
     page,
   }) => {
     await apiLogin(page, personas.studentA.email);
-    await page.goto("/member/assignments");
+    await page.goto("/resources");
     const main = page.locator("main");
+    await main.getByRole("link", { name: "내 과제·제출 확인" }).click();
+    await expect(page).toHaveURL(/\/member\/assignments$/);
     await expect(main.getByRole("link", { name: "G1 제출 수용 과제" })).toBeVisible();
     await expect(main).not.toContainText("다른 기수 비공개 안내");
     await expect(main).not.toContainText("미공개 과제 안내");

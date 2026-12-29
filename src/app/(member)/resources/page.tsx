@@ -8,6 +8,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { logServerError } from "@/lib/errors";
 import { Plus } from "lucide-react";
 import { redirect } from "next/navigation";
 import { requireSharedResourceReader } from "@/lib/resource-access";
@@ -24,6 +25,31 @@ export const dynamic = "force-dynamic";
 type Props = {
   searchParams: Promise<{ category?: string | string[]; view?: string | string[] }>;
 };
+
+/** 자료실 이용과 과제 권한은 별개입니다. 학사 조회 실패 시 바로가기만 숨깁니다. */
+async function canOpenAssignments(role: string) {
+  if (process.env.ACADEMIC_ENABLED !== "true") return false;
+  try {
+    if (role === "MEMBER") {
+      const { getMyAcademicUiContext } =
+        await import("@/features/academics/student-assignments/ui-queries");
+      return (await getMyAcademicUiContext()).hasActiveEnrollment;
+    }
+    if (role !== "FACULTY") return false;
+    const { isAssignmentReviewEnabled } =
+      await import("@/features/academics/assignment-reviews/service");
+    if (!isAssignmentReviewEnabled()) return false;
+    const { getWebAcademicPrincipal } = await import("@/features/academics/staff/web-principal");
+    const principal = await getWebAcademicPrincipal();
+    if (principal?.role !== "FACULTY") return false;
+    const { listReviewableAssignments } =
+      await import("@/features/academics/faculty-review/service");
+    return (await listReviewableAssignments(principal)).length > 0;
+  } catch (error) {
+    logServerError("resources.assignment-navigation", error);
+    return false;
+  }
+}
 
 export default async function ResourcesPage({ searchParams }: Props) {
   const query = await searchParams;
@@ -234,6 +260,7 @@ export default async function ResourcesPage({ searchParams }: Props) {
             userCohortId={isAdmin ? null : userCohortId}
             items={items}
             preview={isAdmin}
+            showAssignments={!isAdmin && (await canOpenAssignments(userRole))}
           />
         </div>
       )}

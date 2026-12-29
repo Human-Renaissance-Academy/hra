@@ -9,9 +9,17 @@ type Props = {
   userCohortId: string | null;
   items: ResourceItem[];
   preview?: boolean;
+  showAssignments?: boolean;
 };
 
-export function ResourcePortal({ role, cohortName, userCohortId, items, preview = false }: Props) {
+export function ResourcePortal({
+  role,
+  cohortName,
+  userCohortId,
+  items,
+  showAssignments = false,
+  preview = false,
+}: Props) {
   const faculty = role === "FACULTY";
   const suffix = preview ? "&view=" + (faculty ? "faculty" : "student") : "";
   const resourceHref = (category: string) =>
@@ -74,6 +82,15 @@ export function ResourcePortal({ role, cohortName, userCohortId, items, preview 
             >
               {mainAction.label}
             </Link>
+            {!preview && showAssignments && (
+              <Link
+                href={faculty ? "/member/reviews" : "/member/assignments"}
+                prefetch={false}
+                className="inline-flex min-h-11 items-center rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                {faculty ? "담당 과제 검토" : "내 과제·제출 확인"}
+              </Link>
+            )}
             {mainAction.href !== secondaryAction.href && (
               <Link
                 href={secondaryAction.href}
