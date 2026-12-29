@@ -130,12 +130,14 @@ export async function updateArchiveItem(
     case "grant":
     case "ungrant": {
       const granted = formData.get("intent") === "grant";
+      const [facultyId, ...target] = String(formData.get("facultyId")).split(":");
       return run(granted ? "교수 열람을 허용했습니다." : "교수 열람을 철회했습니다.", () =>
         setArchiveFacultyGrant({
           itemId,
           expectedVersion,
           granted,
-          facultyId: String(formData.get("facultyId")),
+          facultyId,
+          target: target.join(":"),
         }),
       );
     }

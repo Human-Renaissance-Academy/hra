@@ -234,7 +234,7 @@ export const environmentInventory = {
       "과거 과제의 허용 교수 읽기 전용 열람",
       false,
       "#143 열람 범위·#142 보존 정책·운영 승인 후 ACADEMIC_ENABLED·ACADEMIC_ARCHIVE_ENABLED와 함께 true",
-      "정확한 true가 아니면 허용 교수 화면·다운로드 404; DB 조회 없음",
+      "ACADEMIC_FACULTY_REVIEW_ENABLED와 함께 정확한 true가 아니면 교수 화면·다운로드 404; DB 조회 없음",
       active("false"),
     ),
     variable(

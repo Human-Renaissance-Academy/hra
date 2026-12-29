@@ -75,6 +75,7 @@ describe("자료실 탭", () => {
     );
 
     fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.pointerDown(screen.getByRole("option", { name: "1기" }));
     fireEvent.click(screen.getByRole("option", { name: "1기" }));
     expect(screen.getAllByText("공통 강의 자료")).toHaveLength(2);
 
@@ -211,5 +212,60 @@ describe("자료실 탭", () => {
       "주차별 텍스트",
     ]);
     expect(screen.getByRole("combobox").textContent).toContain("전체");
+  });
+});
+
+describe("자료실 역할별 작업", () => {
+  it.each(["MEMBER", "FACULTY", "ADMIN"] as const)(
+    "%s의 강의 대상 선택과 업로드를 구분한다",
+    (userRole) => {
+      render(
+        createElement(ResourcesTabs, {
+          initialCategory: "강의 자료",
+          items,
+          cohorts: [],
+          userRole,
+          userCohortId: null,
+        }),
+      );
+      const faculty = screen.queryByRole("button", { name: "교수용" });
+      const upload = screen.queryByRole("link", { name: "자료 업로드" });
+      if (userRole === "MEMBER") {
+        expect(faculty).toBeNull();
+        expect(upload).toBeNull();
+        return;
+      }
+      expect(upload?.getAttribute("href")).toBe("/resources/class-materials");
+      fireEvent.click(screen.getByRole("button", { name: "교수용" }));
+      expect(faculty?.getAttribute("aria-pressed")).toBe("true");
+      fireEvent.click(screen.getByRole("button", { name: "학생용" }));
+      expect(faculty?.getAttribute("aria-pressed")).toBe("false");
+    },
+  );
+
+  it("학생은 타 기수의 공동 일지를 읽고 본인 기수로 돌아오면 작성할 수 있다", () => {
+    render(
+      createElement(ResourcesTabs, {
+        initialCategory: "주차별 수업일지",
+        items,
+        cohorts: [
+          { id: cohortId, name: "1기" },
+          { id: "other", name: "2기" },
+        ],
+        userRole: "MEMBER",
+        userCohortId: "other",
+      }),
+    );
+    const write = () => screen.queryByRole("link", { name: "수업일지 작성" });
+    expect(write()).toBeTruthy();
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.pointerDown(screen.getByRole("option", { name: "1기" }));
+    fireEvent.click(screen.getByRole("option", { name: "1기" }));
+    expect(screen.getAllByText("1기 수업일지")).toHaveLength(2);
+    expect(write()).toBeNull();
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.pointerDown(screen.getByRole("option", { name: "2기" }));
+    fireEvent.click(screen.getByRole("option", { name: "2기" }));
+    expect(write()).toBeTruthy();
   });
 });

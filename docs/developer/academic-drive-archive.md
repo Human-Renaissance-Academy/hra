@@ -89,7 +89,7 @@ SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절
 
 ## 학생·교수 읽기 전용 열람
 
-[#143 추가 권한안](https://github.com/Human-Renaissance-Academy/hra/issues/143#issuecomment-8119805892)에 따라 **운영 승인 전 비활성**입니다. `ACADEMIC_ENABLED`와 `ACADEMIC_ARCHIVE_ENABLED`가 모두 `true`인 경우에만 학생은 `ACADEMIC_ARCHIVE_STUDENT_ENABLED`, 교수는 `ACADEMIC_ARCHIVE_FACULTY_ENABLED`로 각각 열람을 제어합니다. 해당 값이 정확히 `true`가 아니면 화면과 다운로드가 404입니다. 이전 공통 설정은 무시합니다. 담당 수업 매핑과 검토자 지정 철회 검증 전에는 교수 열람을 켜지 않습니다.
+[#143 추가 권한안](https://github.com/Human-Renaissance-Academy/hra/issues/143#issuecomment-8119805892)에 따라 **운영 승인 전 비활성**입니다. `ACADEMIC_ENABLED`와 `ACADEMIC_ARCHIVE_ENABLED`가 모두 `true`인 경우에만 학생은 `ACADEMIC_ARCHIVE_STUDENT_ENABLED`, 교수는 `ACADEMIC_FACULTY_REVIEW_ENABLED`와 `ACADEMIC_ARCHIVE_FACULTY_ENABLED`로 각각 열람을 제어합니다. 해당 값이 정확히 `true`가 아니면 화면과 다운로드가 404입니다. 이전 공통 설정은 무시합니다. 담당 수업 매핑과 검토자 지정 철회 검증 전에는 교수 열람을 켜지 않습니다.
 
 | 대상 | 볼 수 있는 조건 (요청마다 DB에서 판정) |
 | --- | --- |
@@ -98,12 +98,12 @@ SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절
 
 - 이름·이메일·시트의 담당교수 표기·조 표기·`FACULTY`/`ADMIN` 역할·`schedule_sessions.facultyId`는 권한 근거가 아닙니다. 조별 자료도 직접 연결한 학생만 봅니다.
 - 시트에서 사라진 항목은 보이지 않습니다. 원본이 바뀐 동기화 뒤에는 학적 연결과 교수 허용을 각각 다시 승인해야 합니다.
-- 교수 허용·철회는 승인자 상세 화면에서만 합니다. #161 SQL이 없는 DB에서는 허용할 교수가 없습니다.
+- 승인자는 원본과 기수가 일치하는 과제와 담당 교수를 직접 선택합니다. 계정 연결과 수업 검토자 지정, 과제별 검토 권한을 목록·파일 요청마다 확인합니다. 연결 또는 지정이 만료되면 과거 승인은 승계되지 않습니다. 기존 허용을 철회한 뒤 새로 승인하세요. 교수 열람을 끈 상태에서도 아카이브 관리가 열려 있으면 철회할 수 있습니다. #161 SQL이 없는 DB에서는 허용할 교수가 없습니다.
 - 화면은 `/member/archive`, `/member/archive/review`(기수·분야·수업일·과제명 검색, 교수는 버전도), 다운로드는 `GET /api/academic/archive/{mine,review}/[id]/file`입니다. 볼 수 없는 항목은 404입니다.
 - 응답에는 제출자 표기, 연결 후보, 검토 코드, 해시, Drive 식별자를 담지 않습니다. 파일 이름은 담으므로 파일 이름에 다른 사람의 이름이 있으면 보입니다.
 - 다운로드는 `STUDENT_DOWNLOAD`·`FACULTY_DOWNLOAD`로 감사에 남고, 감사 함수가 권한을 다시 판정합니다. 목록 조회는 감사하지 않습니다.
 - 공개 API(`/api/v1`)와 모바일 앱에는 추가하지 않았습니다.
-- 활성화 전 결정할 것: 종료된 학적(수료생)의 열람, 이전·버전 미확인 자료의 학생 제공, 연결 승인과 별개의 공개 상태가 필요한지, 교수 지정에 #161 수업 검토자 지정까지 요구할지.
+- 활성화 전 결정할 것: 종료된 학적(수료생)의 열람, 이전·버전 미확인 자료의 학생 제공, 연결 승인과 별개의 공개 상태가 필요한지.
 
 ## 격리 E2E
 

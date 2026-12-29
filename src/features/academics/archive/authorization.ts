@@ -53,7 +53,11 @@ export function isArchivePortalEnabled(audience: ArchiveAudience): boolean {
   if (!isArchiveEnabled()) return false;
   // 기존 공통 플래그만으로 어느 쪽도 열지 않습니다.
   if (audience === "STUDENT") return process.env.ACADEMIC_ARCHIVE_STUDENT_ENABLED === "true";
-  return audience === "FACULTY" && process.env.ACADEMIC_ARCHIVE_FACULTY_ENABLED === "true";
+  return (
+    audience === "FACULTY" &&
+    process.env.ACADEMIC_FACULTY_REVIEW_ENABLED === "true" &&
+    process.env.ACADEMIC_ARCHIVE_FACULTY_ENABLED === "true"
+  );
 }
 
 export type ArchiveAudience = "STUDENT" | "FACULTY";

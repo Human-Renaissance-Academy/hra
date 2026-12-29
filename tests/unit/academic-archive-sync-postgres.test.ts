@@ -730,8 +730,9 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       (await listPortalArchive(audience, filter)).items.map((item) => item.assignmentTitle).sort();
     const link = (title: string, enrollmentId = enrollment.one) =>
       linkArchiveItem({ ...at(itemId(title)), enrollmentId });
+    let target = "";
     const grant = (title: string, granted = true) =>
-      setArchiveFacultyGrant({ ...at(itemId(title)), facultyId: professor, granted });
+      setArchiveFacultyGrant({ ...at(itemId(title)), facultyId: professor, granted, target });
     const download = (audience: "STUDENT" | "FACULTY", id: string, archive = threeFiles()) =>
       downloadArchiveFile(Promise.resolve({ id }), undefined, archive, portalAccess(audience));
     const portalAudits = () =>
@@ -746,6 +747,7 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
 
     beforeEach(() => {
       vi.stubEnv("ACADEMIC_ARCHIVE_STUDENT_ENABLED", "true");
+      vi.stubEnv("ACADEMIC_FACULTY_REVIEW_ENABLED", "true");
       vi.stubEnv("ACADEMIC_ARCHIVE_FACULTY_ENABLED", "true");
     });
 
@@ -891,9 +893,25 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       await expect(grant("합성 과제")).rejects.toMatchObject({ code: "FORBIDDEN" });
 
       login("approver");
-      expect((await getArchiveItem(id)).faculty?.candidates).toEqual([
-        { facultyId: professor, name: "합성 교수" },
+      expect((await getArchiveItem(id)).faculty?.candidates).toEqual([]);
+      const designate = () =>
+        value(`INSERT INTO academic_class_reviewer_designations
+        (faculty_id,schedule_event_id,valid_from,designated_by_user_id)
+        SELECT '${professor}',id,now(),'${ids.approver}' FROM schedule_events;`);
+      value(`INSERT INTO schedule_events VALUES(gen_random_uuid(),'${cohort18}');
+        INSERT INTO assignments(id,cohort_id,schedule_event_id,title,status)
+        SELECT gen_random_uuid(),cohort_id,id,'합성 검토 과제','PUBLISHED' FROM schedule_events;`);
+      designate();
+      const options = (await getArchiveItem(id)).faculty!.candidates;
+      expect(options).toEqual([
+        {
+          facultyId: professor,
+          name: "합성 교수",
+          target: expect.any(String),
+          assignmentTitle: "합성 검토 과제",
+        },
       ]);
+      target = options[0].target;
       await expect(grant("합성 초안 과제")).rejects.toMatchObject({ code: "NOT_GRANTABLE" });
       await grant("합성 과제");
       login("faculty", "FACULTY");
@@ -910,7 +928,7 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       login("approver");
       await sync(archive);
       expect((await getArchiveItem(id)).faculty?.grants).toEqual([
-        { facultyId: professor, name: "합성 교수", needsRecheck: true, linked: true },
+        { facultyId: professor, name: "합성 교수", needsRecheck: true, linked: true, target },
       ]);
       login("faculty", "FACULTY");
       await expect(titles("FACULTY")).resolves.toEqual([]);
@@ -920,7 +938,20 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       await expect(titles("FACULTY")).resolves.toEqual(["합성 과제"]);
 
       login("approver");
+      // 지정이 끝나고 같은 교수가 새로 지정되어도 과거 허용은 재사용하지 않습니다.
+      value(`UPDATE academic_class_reviewer_designations SET valid_to=now(), ended_at=now(),
+        ended_by_user_id='${ids.approver}', end_reason='담당 변경';`);
+      login("faculty", "FACULTY");
+      await expect(titles("FACULTY")).resolves.toEqual([]);
+      expect((await download("FACULTY", id, archive)).status).toBe(404);
+      designate();
+      expect((await download("FACULTY", id, archive)).status).toBe(404);
+      login("approver");
+      vi.stubEnv("ACADEMIC_ARCHIVE_FACULTY_ENABLED", "false");
       await grant("합성 과제", false);
+      vi.stubEnv("ACADEMIC_ARCHIVE_FACULTY_ENABLED", "true");
+      await expect(grant("합성 과제")).rejects.toMatchObject({ code: "FACULTY_UNLINKED" });
+      target = (await getArchiveItem(id)).faculty!.candidates[0].target;
       login("faculty", "FACULTY");
       await expect(titles("FACULTY")).resolves.toEqual([]);
       expect((await download("FACULTY", id, archive)).status).toBe(404);

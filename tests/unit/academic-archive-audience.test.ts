@@ -19,6 +19,10 @@ describe("과거 과제 역할별 열람", () => {
     vi.stubEnv("ACADEMIC_ARCHIVE_PORTAL_ENABLED", "true");
     vi.stubEnv("ACADEMIC_ARCHIVE_STUDENT_ENABLED", student);
     vi.stubEnv("ACADEMIC_ARCHIVE_FACULTY_ENABLED", faculty);
+    vi.stubEnv("ACADEMIC_FACULTY_REVIEW_ENABLED", "false");
+    expect(isArchivePortalEnabled("FACULTY")).toBe(false);
+    expect(isArchivePortalEnabled("STUDENT")).toBe(mine);
+    vi.stubEnv("ACADEMIC_FACULTY_REVIEW_ENABLED", "true");
     expect(isArchivePortalEnabled("STUDENT")).toBe(mine);
     expect(isArchivePortalEnabled("FACULTY")).toBe(review);
     for (const key of ["ACADEMIC_ENABLED", "ACADEMIC_ARCHIVE_ENABLED"]) {

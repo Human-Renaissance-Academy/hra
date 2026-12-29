@@ -78,9 +78,16 @@ export type ArchiveItemDetail = ArchiveItemSummary & {
 };
 
 export interface ArchiveFacultyAccess {
-  grants: { facultyId: string; name: string; needsRecheck: boolean; linked: boolean }[];
+  grants: {
+    facultyId: string;
+    name: string;
+    needsRecheck: boolean;
+    assignmentTitle: string | null;
+    linked: boolean;
+    target: string;
+  }[];
   /** 지금 유효한 계정 연결이 있고 아직 허용하지 않은 교수 */
-  candidates: { facultyId: string; name: string }[];
+  candidates: { facultyId: string; name: string; target: string; assignmentTitle: string }[];
 }
 
 export interface ArchiveEnrollmentOption {
@@ -321,24 +328,32 @@ async function loadItem(itemId: string) {
   return item;
 }
 
-async function facultyAccess(itemId: string): Promise<ArchiveFacultyAccess> {
+async function facultyAccess(itemId: string): Promise<ArchiveFacultyAccess | null> {
   const [grants, faculty] = await database(() =>
     Promise.all([
       repository.selectArchiveFacultyGrants(itemId),
-      repository.selectGrantableFaculty(),
+      isArchivePortalEnabled("FACULTY") ? repository.selectGrantableFaculty(itemId) : [],
     ]),
   );
+  if (!isArchivePortalEnabled("FACULTY") && grants.length === 0) return null;
   const granted = new Set(grants.map((row) => row.faculty_id));
   return {
     grants: grants.map((row) => ({
       facultyId: row.faculty_id,
       name: row.name,
       needsRecheck: row.needs_recheck,
-      linked: row.linked,
+      linked: row.linked && isArchivePortalEnabled("FACULTY"),
+      target: row.review_target,
+      assignmentTitle: row.assignment_title,
     })),
     candidates: faculty
       .filter((row) => !granted.has(row.faculty_id))
-      .map((row) => ({ facultyId: row.faculty_id, name: row.name })),
+      .map((row) => ({
+        facultyId: row.faculty_id,
+        name: row.name,
+        target: row.target,
+        assignmentTitle: row.assignment_title,
+      })),
   };
 }
 
@@ -358,7 +373,7 @@ export async function getArchiveItem(itemId: string): Promise<ArchiveItemDetail>
   );
   return {
     ...summary(item),
-    faculty: isArchivePortalEnabled("FACULTY") ? await facultyAccess(item.id) : null,
+    faculty: await facultyAccess(item.id),
     submitters: item.submitters,
     issues: item.issues,
     links: links.map((link) => ({
@@ -413,12 +428,20 @@ export async function setArchiveFacultyGrant(input: {
   itemId: string;
   facultyId: string;
   granted: boolean;
+  target?: string;
   expectedVersion: number;
 }) {
   const actorId = await requireArchiveApprover();
-  if (!isArchivePortalEnabled("FACULTY")) throw new ArchiveServiceError("DISABLED");
-  const { itemId, facultyId, granted, expectedVersion } = parse(
-    z.object({ itemId: uuid, facultyId: uuid, granted: z.boolean(), expectedVersion: version }),
+  if (input.granted !== false && !isArchivePortalEnabled("FACULTY"))
+    throw new ArchiveServiceError("DISABLED");
+  const { itemId, facultyId, granted, expectedVersion, target } = parse(
+    z.object({
+      itemId: uuid,
+      facultyId: uuid,
+      granted: z.boolean(),
+      target: z.string().max(110).optional(),
+      expectedVersion: version,
+    }),
     input,
   );
   await database(() =>
@@ -429,6 +452,7 @@ export async function setArchiveFacultyGrant(input: {
       facultyId,
       granted,
       expectedVersion,
+      target ?? null,
     ),
   );
 }

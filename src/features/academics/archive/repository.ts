@@ -141,19 +141,28 @@ export interface ArchiveFacultyRow {
 }
 
 export function selectArchiveFacultyGrants(itemId: string) {
-  return rows<ArchiveFacultyRow & { needs_recheck: boolean; linked: boolean }>(sql`
-    SELECT g.faculty_id, f.name, g.needs_recheck, g.faculty_id IN (
-      SELECT faculty_id FROM public.list_academic_archive_grantable_faculty()) AS linked
+  return rows<
+    ArchiveFacultyRow & {
+      needs_recheck: boolean;
+      linked: boolean;
+      review_target: string;
+      assignment_title: string | null;
+    }
+  >(sql`
+    SELECT g.faculty_id, f.name, g.needs_recheck, g.review_target, m.assignment_title, m.target IS NOT NULL AS linked
     FROM public.academic_archive_faculty_grants g
+    LEFT JOIN LATERAL public.list_academic_archive_grantable_faculty(g.item_id) m
+      ON m.faculty_id=g.faculty_id AND m.target=g.review_target
     JOIN public.faculty f ON f.id = g.faculty_id
     WHERE g.item_id = ${itemId}::uuid AND g.revoked_at IS NULL ORDER BY g.granted_at, g.id`);
 }
 
-export function selectGrantableFaculty() {
-  return rows<ArchiveFacultyRow>(sql`
-    SELECT f.id AS faculty_id, f.name FROM public.faculty f
-    WHERE f.id IN (SELECT faculty_id FROM public.list_academic_archive_grantable_faculty())
-    ORDER BY f.name, f.id`);
+export function selectGrantableFaculty(itemId: string) {
+  return rows<ArchiveFacultyRow & { target: string; assignment_title: string }>(sql`
+    SELECT f.id AS faculty_id, f.name, m.target, m.assignment_title
+    FROM public.list_academic_archive_grantable_faculty(${itemId}::uuid) m
+    JOIN public.faculty f ON f.id = m.faculty_id
+    ORDER BY f.name, f.id, m.assignment_title, m.target`);
 }
 
 export async function saveArchiveFacultyGrant(
@@ -163,10 +172,11 @@ export async function saveArchiveFacultyGrant(
   facultyId: string,
   granted: boolean,
   expectedVersion: number,
+  target: string | null,
 ) {
   await rows(sql`SELECT public.set_academic_archive_faculty_grant(${actorId}::uuid,
     ${correlationId}::uuid, ${itemId}::uuid, ${facultyId}::uuid, ${granted}::boolean,
-    ${expectedVersion}::integer)`);
+    ${expectedVersion}::integer, ${target}::text)`);
 }
 
 export function selectArchiveCohorts() {

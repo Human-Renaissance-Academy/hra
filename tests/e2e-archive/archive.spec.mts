@@ -398,6 +398,15 @@ test("학생은 본인 연결분만, 교수는 계정 연결과 항목별 허용
     verification_method,evidence_reference,verified_by_user_id) VALUES ('${qaIds.content.faculty}',
     '${personas.faculty.id}',now() - interval '1 hour','IN_PERSON',gen_random_uuid(),
     '${personas.manager.id}')`);
+  // 계정 연결만으로는 후보에 나타나지 않습니다. 같은 기수의 검토 과제와 지정을 준비합니다.
+  await page.goto(`${origin}${BASE}/${final}`);
+  await expect(page.getByLabel("허용할 교수")).toHaveCount(0);
+  await sql(`INSERT INTO assignments(id,cohort_id,schedule_event_id,title,due_at,created_by_user_id)
+    VALUES ('16400000-0000-4000-8000-000000000099','${qaIds.cohortA}','${qaIds.event}',
+      '합성 아카이브 검토',now()+interval '1 day','${personas.manager.id}')`);
+  await sql(`SELECT publish_academic_assignment('16400000-0000-4000-8000-000000000099','${personas.manager.id}')`);
+  await sql(`INSERT INTO academic_class_reviewer_designations(faculty_id,schedule_event_id,valid_from,designated_by_user_id)
+    VALUES ('${qaIds.content.faculty}','${qaIds.event}',now(),'${personas.manager.id}');`);
   const faculty = await openAs("faculty");
   await faculty.goto(`${origin}/member/archive/review`);
   await expect(faculty.getByText("열람이 허용된 과거 과제가 없습니다.")).toBeVisible();
@@ -423,10 +432,12 @@ test("학생은 본인 연결분만, 교수는 계정 연결과 항목별 허용
   await control({ studentPortal: true, facultyPortal: false });
   expect((await get(mine(final), "studentA")).status).toBe(200);
   expect((await get(review(final), "faculty")).status).toBe(404);
-  await control({ facultyPortal: true });
-
+  await page.reload();
+  await expect(page.getByLabel("허용할 교수")).toHaveCount(0);
   await page.getByRole("button", { name: /열람 철회$/ }).click();
-  await expect(page.getByText("교수 열람을 철회했습니다.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "교수 열람 허용" })).toHaveCount(0);
+  await control({ facultyPortal: true });
+  await page.reload();
   await faculty.reload();
   await expect(faculty.getByText("열람이 허용된 과거 과제가 없습니다.")).toBeVisible();
   expect((await get(review(final), "faculty")).status).toBe(404);

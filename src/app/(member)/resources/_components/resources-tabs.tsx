@@ -145,7 +145,11 @@ export function ResourcesTabs({
 
   const showClassLogUploadButton =
     activeCategory === "주차별 수업일지" &&
-    (isAdminOrFaculty || (isMember && userCohortId !== null));
+    // 다른 기수의 공동 일지는 읽을 수 있지만 작성은 본인 기수에서만 합니다.
+    (isAdminOrFaculty ||
+      (isMember &&
+        userCohortId !== null &&
+        (activeCohort === ALL_COHORT || activeCohort === userCohortId)));
 
   // 업로드 링크에 넘길 cohortId
   const uploadCohortId = isMember
@@ -340,11 +344,13 @@ export function ResourcesTabs({
         </div>
       )}
 
-      {activeCategory === "강의 자료" && (
+      {/* 학생은 서버에서 학생용만 받으므로 대상 선택이 필요 없습니다. */}
+      {activeCategory === "강의 자료" && isAdminOrFaculty && viewRole !== "MEMBER" && (
         <div className="flex gap-2 flex-wrap">
           {CLASS_MATERIAL_AUDIENCE_FILTERS.map((type) => (
             <button
               key={type}
+              aria-pressed={activeClassMaterialAudience === type}
               type="button"
               onClick={() => {
                 setActiveClassMaterialAudience(type);
