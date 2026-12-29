@@ -398,12 +398,21 @@ test.describe("자료실 역할별 동선", () => {
         await expect(main.getByRole("combobox")).toContainText(
           account === "studentA" ? "20기" : "21기",
         );
-        await tab("강의 자료").click();
+        await expect(async () => {
+          await tab("강의 자료").click();
+          await expect(tab("강의 자료")).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
+        }).toPass();
       }
+      await expect(main.getByRole("table")).toContainText("경로 시험 강의자료");
       await expect(tab("교수용")).toHaveCount(0);
       await expect(main.getByRole("link", { name: "자료 업로드" })).toHaveCount(0);
       await expect(main.getByText("교수용 시험 강의자료")).toHaveCount(0);
-      await tab("주차별 수업일지").click();
+      await expect(async () => {
+        await tab("주차별 수업일지").click();
+        await expect(tab("주차별 수업일지")).toHaveAttribute("aria-pressed", "true", {
+          timeout: 500,
+        });
+      }).toPass();
       const write = main.getByRole("link", { name: "수업일지 작성" });
       await expect(write).toHaveCount(assigned ? 1 : 0);
       if (assigned) {
@@ -423,12 +432,15 @@ test.describe("자료실 역할별 동선", () => {
       "/resources/class-materials",
     );
     const faculty = main.getByRole("button", { name: "교수용", exact: true });
-    await faculty.click();
-    await expect(faculty).toHaveAttribute("aria-pressed", "true");
+    await expect(async () => {
+      await faculty.click();
+      await expect(faculty).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
+    }).toPass();
     const list = main.getByRole("table");
     await expect(list).toContainText("교수용 시험 강의자료");
     await main.getByRole("button", { name: "학생용", exact: true }).click();
     await expect(faculty).toHaveAttribute("aria-pressed", "false");
+    await expect(list).toContainText("경로 시험 강의자료");
     await expect(list).not.toContainText("교수용 시험 강의자료");
   });
 });
