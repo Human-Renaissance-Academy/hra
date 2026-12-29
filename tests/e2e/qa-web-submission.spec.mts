@@ -87,10 +87,15 @@ test("[UPLOAD] 학생이 PDF를 최종 제출해 결과를 다시 확인한다",
       },
     );
   }
-  const assignment = await createAcademicG1Assignment(sql);
+  const assignment = await createAcademicG1Assignment(sql, { dueSeconds: 3600 });
 
   await apiLogin(page, personas.studentA.email);
-  await page.goto(`/member/assignments/${assignment}`);
+  await page.goto("/resources");
+  const next = page.locator(`main a[href="/member/assignments/${assignment}"]`);
+  await expect(next).toContainText("G1 격리 추가 과제");
+  await expectNoOverflow(page, "학사포털 미제출 과제");
+  await (isMobile ? next.tap() : next.click());
+  await expect(page).toHaveURL(new RegExp(`/member/assignments/${assignment}$`));
   await page.waitForLoadState("networkidle");
   await expectNoOverflow(page, "과제 상세");
   const file = page.getByLabel("제출할 PDF 파일", { exact: true });
@@ -116,5 +121,8 @@ test("[UPLOAD] 학생이 PDF를 최종 제출해 결과를 다시 확인한다",
       [assignment],
     ),
   ).toBe("1");
+  await page.goto("/resources");
+  await expect(page.getByRole("link", { name: "내 과제·제출 확인" })).toBeVisible();
+  await expect(next).toHaveCount(0);
   expect(blocked, "앱·격리 저장소 밖 요청").toEqual([]);
 });

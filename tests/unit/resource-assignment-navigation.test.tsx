@@ -6,6 +6,7 @@ import ResourcesPage from "@/app/(member)/resources/page";
 const qa = vi.hoisted(() => ({
   role: "MEMBER",
   context: vi.fn(),
+  next: vi.fn(),
   list: vi.fn(),
   enabled: vi.fn(),
 }));
@@ -31,6 +32,9 @@ vi.mock("@/app/(member)/resources/_components/resources-tabs", () => ({
 vi.mock("@/features/academics/student-assignments/ui-queries", () => ({
   getMyAcademicUiContext: qa.context,
 }));
+vi.mock("@/features/academics/student-assignments/queries", () => ({
+  getNextPendingAssignment: qa.next,
+}));
 vi.mock("@/features/academics/assignment-reviews/service", () => ({
   isAssignmentReviewEnabled: qa.enabled,
 }));
@@ -47,8 +51,13 @@ const show = async (role: string, view?: string) => {
 };
 beforeEach(() => {
   vi.stubEnv("ACADEMIC_ENABLED", "true");
-  qa.context.mockResolvedValue({ hasActiveEnrollment: true });
-  qa.list.mockResolvedValue([{ title: "검토 전용 과제명" }]);
+  qa.context.mockResolvedValue({ hasActiveEnrollment: true, serverNow: "2026-12-29T15:01:00Z" });
+  qa.next.mockResolvedValue({
+    assignmentId: "abc",
+    title: "독서 보고서",
+    dueAt: "2026-12-30T01:00:00Z",
+  });
+  qa.list.mockResolvedValue([{ assignmentId: "one", title: "검토 전용 과제명" }]);
   qa.enabled.mockReturnValue(true);
 });
 afterEach(() => {
@@ -65,7 +74,9 @@ it("학적 확인 학생만 과제 목록으로 이동한다", async () => {
 });
 it("담당 과제가 있는 교수만 검토 화면으로 이동하고 과제명은 노출하지 않는다", async () => {
   const html = await show("FACULTY");
-  expect(html).toContain('href="/member/reviews"');
+  expect(html).toContain('href="/member/reviews/one"');
+  qa.list.mockResolvedValue([{ assignmentId: "one" }, { assignmentId: "two" }]);
+  expect(await show("FACULTY")).toContain('href="/member/reviews"');
   expect(html).not.toContain("검토 전용 과제명");
   expect(html).not.toContain("/member/assignments");
   qa.list.mockResolvedValue([]);
@@ -80,10 +91,29 @@ it("관리자 미리보기와 비활성 기능은 조회하지 않는다", async
   expect(await show("MEMBER")).not.toContain("/member/assignments");
   expect(qa.list).not.toHaveBeenCalled();
   expect(qa.context).not.toHaveBeenCalled();
+  expect(qa.next).not.toHaveBeenCalled();
 });
 it("학사 조회 실패에도 강의자료는 이용할 수 있다", async () => {
   qa.list.mockRejectedValue(new Error("QA"));
   const html = await show("FACULTY");
   expect(html).toContain("강의자료 등록");
   expect(html).not.toContain("/member/reviews");
+});
+
+it("한국 날짜가 같은 미제출 과제에 오늘 마감과 상세 링크를 보여준다", async () => {
+  const html = await show("MEMBER");
+  expect(html).toContain("오늘 마감");
+  expect(html).toContain("10:00");
+  expect(html).toContain('href="/member/assignments/abc"');
+  expect(html).toContain("독서 보고서");
+  qa.context.mockResolvedValue({ hasActiveEnrollment: true, serverNow: "2026-12-29T14:59:00Z" });
+  expect(await show("MEMBER")).not.toContain("오늘 마감");
+});
+it("미제출 과제가 없거나 조회 실패 시 과제 목록은 계속 열 수 있다", async () => {
+  qa.next.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("QA"));
+  for (let i = 0; i < 2; i++) {
+    const html = await show("MEMBER");
+    expect(html).not.toContain("독서 보고서");
+    expect(html).toContain('href="/member/assignments"');
+  }
 });

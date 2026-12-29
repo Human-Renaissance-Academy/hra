@@ -64,6 +64,7 @@ export function buildStudentAssignmentListQuery(
   userId: string,
   page: number,
   pageSize: number,
+  pendingOnly = false,
 ) {
   return database
     .select({
@@ -87,9 +88,20 @@ export function buildStudentAssignmentListQuery(
         eq(assignmentSubmissions.submittedByUserId, userId),
       ),
     )
-    .where(visibleTargetCondition(userId))
+    .where(
+      and(
+        visibleTargetCondition(userId),
+        pendingOnly
+          ? and(
+              eq(assignments.status, "PUBLISHED"),
+              sql`${assignments.dueAt} > CURRENT_TIMESTAMP`,
+              isNull(assignmentSubmissions.id),
+            )
+          : undefined,
+      ),
+    )
     .orderBy(asc(assignments.dueAt), asc(assignments.id))
-    .limit(pageSize + 1)
+    .limit(pendingOnly ? 1 : pageSize + 1)
     .offset((page - 1) * pageSize);
 }
 

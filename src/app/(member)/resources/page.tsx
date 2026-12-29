@@ -27,27 +27,46 @@ type Props = {
 };
 
 /** 자료실 이용과 과제 권한은 별개입니다. 학사 조회 실패 시 바로가기만 숨깁니다. */
-async function canOpenAssignments(role: string) {
-  if (process.env.ACADEMIC_ENABLED !== "true") return false;
+async function assignmentNavigation(role: string) {
+  if (process.env.ACADEMIC_ENABLED !== "true") return null;
   try {
     if (role === "MEMBER") {
       const { getMyAcademicUiContext } =
         await import("@/features/academics/student-assignments/ui-queries");
-      return (await getMyAcademicUiContext()).hasActiveEnrollment;
+      const context = await getMyAcademicUiContext();
+      if (!context.hasActiveEnrollment) return null;
+      try {
+        const { getNextPendingAssignment } =
+          await import("@/features/academics/student-assignments/queries");
+        return {
+          role,
+          next: await getNextPendingAssignment(),
+          serverNow: context.serverNow,
+        } as const;
+      } catch (error) {
+        logServerError("resources.next-assignment", error);
+        return { role, next: null, serverNow: context.serverNow } as const;
+      }
     }
-    if (role !== "FACULTY") return false;
+    if (role !== "FACULTY") return null;
     const { isAssignmentReviewEnabled } =
       await import("@/features/academics/assignment-reviews/service");
-    if (!isAssignmentReviewEnabled()) return false;
+    if (!isAssignmentReviewEnabled()) return null;
     const { getWebAcademicPrincipal } = await import("@/features/academics/staff/web-principal");
     const principal = await getWebAcademicPrincipal();
-    if (principal?.role !== "FACULTY") return false;
+    if (principal?.role !== "FACULTY") return null;
     const { listReviewableAssignments } =
       await import("@/features/academics/faculty-review/service");
-    return (await listReviewableAssignments(principal)).length > 0;
+    const reviews = await listReviewableAssignments(principal);
+    if (!reviews.length) return null;
+    return {
+      role,
+      onlyId: reviews.length === 1 ? reviews[0].assignmentId : null,
+      count: reviews.length,
+    } as const;
   } catch (error) {
     logServerError("resources.assignment-navigation", error);
-    return false;
+    return null;
   }
 }
 
@@ -260,7 +279,7 @@ export default async function ResourcesPage({ searchParams }: Props) {
             userCohortId={isAdmin ? null : userCohortId}
             items={items}
             preview={isAdmin}
-            showAssignments={!isAdmin && (await canOpenAssignments(userRole))}
+            navigation={isAdmin ? null : await assignmentNavigation(userRole)}
           />
         </div>
       )}
