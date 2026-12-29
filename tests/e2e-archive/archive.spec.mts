@@ -404,7 +404,9 @@ test("학생은 본인 연결분만, 교수는 계정 연결과 항목별 허용
   await sql(`INSERT INTO assignments(id,cohort_id,schedule_event_id,title,due_at,created_by_user_id)
     VALUES ('16400000-0000-4000-8000-000000000099','${qaIds.cohortA}','${qaIds.event}',
       '합성 아카이브 검토',now()+interval '1 day','${personas.manager.id}')`);
-  await sql(`SELECT publish_academic_assignment('16400000-0000-4000-8000-000000000099','${personas.manager.id}')`);
+  await sql(
+    `SELECT publish_academic_assignment('16400000-0000-4000-8000-000000000099','${personas.manager.id}')`,
+  );
   await sql(`INSERT INTO academic_class_reviewer_designations(faculty_id,schedule_event_id,valid_from,designated_by_user_id)
     VALUES ('${qaIds.content.faculty}','${qaIds.event}',now(),'${personas.manager.id}');`);
   const faculty = await openAs("faculty");
