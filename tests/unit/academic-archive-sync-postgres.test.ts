@@ -63,6 +63,7 @@ const ids = {
   student: "16400000-0000-4000-8000-000000000005",
   studentTwo: "16400000-0000-4000-8000-000000000006",
   studentOther: "16400000-0000-4000-8000-000000000007",
+  facultyTwo: "16400000-0000-4000-8000-000000000008",
 };
 const professor = "16400000-0000-4000-8000-0000000000f1";
 const cohort18 = "16400000-0000-4000-8000-0000000000c8";
@@ -928,7 +929,14 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       login("approver");
       await sync(archive);
       expect((await getArchiveItem(id)).faculty?.grants).toEqual([
-        { facultyId: professor, name: "합성 교수", needsRecheck: true, linked: true, target },
+        {
+          facultyId: professor,
+          name: "합성 교수",
+          assignmentTitle: "합성 검토 과제",
+          needsRecheck: true,
+          linked: true,
+          target,
+        },
       ]);
       login("faculty", "FACULTY");
       await expect(titles("FACULTY")).resolves.toEqual([]);
@@ -958,6 +966,23 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
 
       login("approver");
       await grant("합성 과제");
+      // 동명이인인 두 번째 교수도 같은 수업을 검토하지만 해당 파일의 허용은 별개입니다.
+      const other = "16400000-0000-4000-8000-0000000000f2";
+      value(`INSERT INTO users VALUES ('${ids.facultyTwo}','FACULTY');
+        INSERT INTO faculty VALUES ('${other}','합성 교수');
+        INSERT INTO academic_faculty_account_links(faculty_id,user_id,valid_from,
+          verification_method,evidence_reference,verified_by_user_id) VALUES
+          ('${other}','${ids.facultyTwo}',now(),'IN_PERSON',gen_random_uuid(),'${ids.approver}');
+        INSERT INTO academic_class_reviewer_designations(faculty_id,schedule_event_id,valid_from,designated_by_user_id)
+          SELECT '${other}',id,now(),'${ids.approver}' FROM schedule_events;`);
+      expect((await getArchiveItem(id)).faculty?.candidates.map((c) => c.facultyId)).toEqual([
+        other,
+      ]);
+      login("facultyTwo", "FACULTY");
+      await expect(titles("FACULTY")).resolves.toEqual([]);
+      expect((await download("FACULTY", id, archive)).status).toBe(404);
+      login("faculty", "FACULTY");
+      await expect(titles("FACULTY")).resolves.toEqual(["합성 과제"]);
       value(`UPDATE academic_faculty_account_links SET valid_to=now(), ended_at=now(),
         ended_by_user_id='${ids.approver}', end_reason='합성 종료';`);
       login("faculty", "FACULTY");
