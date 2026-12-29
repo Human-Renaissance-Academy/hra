@@ -397,6 +397,12 @@ test.describe("자료실 역할별 동선", () => {
         "true",
       );
       if (assigned) {
+        await expect(
+          main.getByRole("link", { name: "강의자료 보기", exact: true }),
+        ).toHaveAttribute(
+          "href",
+          "/resources?category=" + encodeURIComponent("강의 자료") + "#resource-library-heading",
+        );
         await expect(main.getByRole("combobox")).toContainText(
           account === "studentA" ? "20기" : "21기",
         );

@@ -124,5 +124,12 @@ test("[UPLOAD] 학생이 PDF를 최종 제출해 결과를 다시 확인한다",
   await page.goto("/resources");
   await expect(page.getByRole("link", { name: "내 과제·제출 확인" })).toBeVisible();
   await expect(next).toHaveCount(0);
+  const history = page.getByRole("link", { name: "내 과제·제출 확인" });
+  await (isMobile ? history.tap() : history.click());
+  await expect(
+    page
+      .getByRole("listitem")
+      .filter({ has: page.locator(`a[href="/member/assignments/${assignment}"]`) }),
+  ).toContainText("제출 완료");
   expect(blocked, "앱·격리 저장소 밖 요청").toEqual([]);
 });

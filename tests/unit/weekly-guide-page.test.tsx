@@ -4,8 +4,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ auth: vi.fn() }));
+const mocks = vi.hoisted(() => ({ auth: vi.fn(), overview: vi.fn() }));
 
+vi.mock("@/features/resources/overview/service", () => ({ getResourcesOverview: mocks.overview }));
 vi.mock("@/lib/auth", () => ({ auth: mocks.auth }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
@@ -19,9 +20,18 @@ vi.mock("next/navigation", () => ({
 import WeeklyGuidePage from "@/app/(member)/resources/weekly-guide/page";
 
 const page = (q?: string) => WeeklyGuidePage({ searchParams: Promise.resolve({ q }) });
-const signIn = (role: string) =>
+const signIn = (role: string, userCohortId: string | null = "a") => {
+  mocks.overview.mockResolvedValue({
+    kind: "ok",
+    role,
+    userCohortId,
+    cohorts: [
+      { id: "a", name: "20기" },
+      { id: "b", name: "21기" },
+    ],
+  });
   mocks.auth.mockResolvedValue({ user: { id: "11111111-1111-4111-8111-111111111111", role } });
-
+};
 beforeEach(() => vi.stubEnv("WEEKLY_GUIDE_ENABLED", "true"));
 afterEach(() => {
   cleanup();
@@ -48,6 +58,26 @@ describe("주차별 수업 안내 접근", () => {
     await expect(page()).rejects.toThrow("REDIRECT:/pending");
   });
 
+  it.each(["b", null])("다른 기수나 미배정 회원 %s의 직접 주소 접근을 거부한다", async (id) => {
+    signIn("MEMBER", id);
+    await expect(page()).rejects.toThrow("NOT_FOUND");
+  });
+  it("기수명이 중복되거나 계정이 해제되면 열지 않는다", async () => {
+    signIn("MEMBER");
+    mocks.overview
+      .mockResolvedValueOnce({
+        kind: "ok",
+        role: "MEMBER",
+        userCohortId: "a",
+        cohorts: [
+          { id: "a", name: "20기" },
+          { id: "b", name: "20기" },
+        ],
+      })
+      .mockResolvedValueOnce({ kind: "unauthenticated" });
+    await expect(page()).rejects.toThrow("NOT_FOUND");
+    await expect(page()).rejects.toThrow("NOT_FOUND");
+  });
   it.each(["MEMBER", "FACULTY", "ADMIN"])(
     "%s 역할은 32개 주차와 미확정 안내를 본다",
     async (role) => {

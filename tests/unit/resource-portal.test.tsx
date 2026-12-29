@@ -72,7 +72,7 @@ describe("회원 자료실 최소 학사포털", () => {
 
     expect(html).toContain("학생 학습포털");
     expect(html).toContain("20기 · 내 학습자료");
-    expect(html).toContain("내 학습자료 보기");
+    expect(html).toContain("내 기수 주차별 텍스트");
     expect(html).toContain("20기 주간 학습 텍스트");
     expect(html).toContain("학생에게 공유한 강의자료");
     expect(html).not.toContain("다른 기수 텍스트");
