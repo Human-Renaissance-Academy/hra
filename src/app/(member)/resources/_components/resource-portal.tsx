@@ -1,6 +1,6 @@
 /** 로그인 후 최소 학사포털 요약. 자료와 권한은 기존 공통 서비스·상세 URL에서 검증합니다. */
 import Link from "next/link";
-import { formatKstDate } from "@/lib/date-time";
+import { formatKstDate, formatKstDateTime } from "@/lib/date-time";
 import type { ResourceItem } from "./resources-tabs";
 
 type Props = {
@@ -9,10 +9,29 @@ type Props = {
   userCohortId: string | null;
   items: ResourceItem[];
   preview?: boolean;
+  navigation?:
+    | {
+        role: "MEMBER";
+        next: { assignmentId: string; title: string; dueAt: string } | null;
+        serverNow: string;
+      }
+    | { role: "FACULTY"; onlyId: string | null; count: number }
+    | null;
 };
 
-export function ResourcePortal({ role, cohortName, userCohortId, items, preview = false }: Props) {
+export function ResourcePortal({
+  role,
+  cohortName,
+  userCohortId,
+  items,
+  navigation,
+  preview = false,
+}: Props) {
   const faculty = role === "FACULTY";
+  const nav = !preview && navigation?.role === role ? navigation : null;
+  const next = nav?.role === "MEMBER" ? nav.next : null;
+  const today =
+    next && nav?.role === "MEMBER" && formatKstDate(next.dueAt) === formatKstDate(nav.serverNow);
   const suffix = preview ? "&view=" + (faculty ? "faculty" : "student") : "";
   const resourceHref = (category: string) =>
     "/resources?category=" + encodeURIComponent(category) + suffix + "#resource-library-heading";
@@ -63,10 +82,26 @@ export function ResourcePortal({ role, cohortName, userCohortId, items, preview 
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
           <h3 className="text-sm font-semibold text-slate-900">
             {faculty ? "강의 준비" : "학습 바로가기"}
           </h3>
+          {next && (
+            <Link
+              href={`/member/assignments/${next.assignmentId}`}
+              prefetch={false}
+              className="mt-3 block rounded-lg bg-blue-50 p-3 text-sm focus-visible:outline-2 focus-visible:outline-blue-700"
+            >
+              <span className={today ? "font-semibold text-red-800" : "font-medium text-slate-700"}>
+                {today ? "오늘 마감" : "미제출 과제"} ·{" "}
+                <time dateTime={next.dueAt}>{formatKstDateTime(new Date(next.dueAt))}</time>{" "}
+                (한국시간)
+              </span>
+              <span className="mt-1 block wrap-anywhere font-semibold text-blue-800 underline">
+                {next.title}
+              </span>
+            </Link>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
               href={mainAction.href}
@@ -74,6 +109,25 @@ export function ResourcePortal({ role, cohortName, userCohortId, items, preview 
             >
               {mainAction.label}
             </Link>
+            {nav && (
+              <Link
+                href={
+                  nav.role === "FACULTY"
+                    ? nav.onlyId
+                      ? `/member/reviews/${nav.onlyId}`
+                      : "/member/reviews"
+                    : "/member/assignments"
+                }
+                prefetch={false}
+                className="inline-flex min-h-11 items-center rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                {nav.role === "FACULTY"
+                  ? nav.onlyId
+                    ? "담당 과제 검토"
+                    : `담당 과제 검토 (${nav.count})`
+                  : "내 과제·제출 확인"}
+              </Link>
+            )}
             {mainAction.href !== secondaryAction.href && (
               <Link
                 href={secondaryAction.href}
