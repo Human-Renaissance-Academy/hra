@@ -166,7 +166,7 @@ export function ResourcePortal({
                     {item.href ? (
                       <Link
                         href={item.href}
-                        className="min-w-0 break-words text-sm font-medium text-slate-800 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700"
+                        className="min-h-6 min-w-0 break-words text-sm font-medium text-blue-800 underline underline-offset-4 hover:text-blue-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                       >
                         {item.title}
                       </Link>
@@ -174,9 +174,9 @@ export function ResourcePortal({
                       <a
                         href={item.downloadUrl}
                         download
-                        className="min-w-0 break-words text-sm font-medium text-slate-800 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700"
+                        className="min-h-6 min-w-0 break-words text-sm font-medium text-blue-800 underline underline-offset-4 hover:text-blue-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                       >
-                        {item.title}
+                        {item.title} · 다운로드
                       </a>
                     )}
                     <span className="shrink-0 text-xs text-slate-500">
