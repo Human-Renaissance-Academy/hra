@@ -220,11 +220,11 @@ test("J2 교수 웹 강의자료 업로드를 학생이 웹과 모바일 API로 
   const student = await web(browser, "studentA");
   const view = await student.newPage();
   await view.goto("/resources");
-  const materials = view.getByRole("button", { name: "강의 자료", exact: true });
-  await expect(async () => {
-    await materials.click();
-    await expect(materials).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
-  }).toPass({ timeout: 10000 });
+  await view.getByRole("link", { name: "강의자료 보기", exact: true }).click();
+  await expect(view.getByRole("button", { name: "강의 자료", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await view.getByLabel("자료 검색").fill(title);
   await view.getByRole("table").getByRole("link", { name: title, exact: true }).click();
   await expect(view).toHaveURL(new RegExp(`/resources/class-materials/${id}$`));

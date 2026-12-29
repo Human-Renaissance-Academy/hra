@@ -77,6 +77,7 @@ it("담당 과제가 있는 교수만 검토 화면으로 이동하고 과제명
   expect(html).toContain('href="/member/reviews/one"');
   qa.list.mockResolvedValue([{ assignmentId: "one" }, { assignmentId: "two" }]);
   expect(await show("FACULTY")).toContain('href="/member/reviews"');
+  expect(await show("FACULTY")).toContain("담당 과제 2개 검토");
   expect(html).not.toContain("검토 전용 과제명");
   expect(html).not.toContain("/member/assignments");
   qa.list.mockResolvedValue([]);

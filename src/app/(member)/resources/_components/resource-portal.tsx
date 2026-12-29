@@ -56,7 +56,7 @@ export function ResourcePortal({
       ? { href: resourceHref("강의 자료"), label: "강의자료 보기" }
       : { href: "/resources/class-materials", label: "강의자료 등록" }
     : userCohortId
-      ? { href: resourceHref("주차별 텍스트"), label: "내 학습자료 보기" }
+      ? { href: resourceHref("주차별 텍스트"), label: "내 기수 주차별 텍스트" }
       : { href: resourceHref("강의 자료"), label: "공통 강의자료 보기" };
 
   const secondaryAction = faculty
@@ -109,6 +109,14 @@ export function ResourcePortal({
             >
               {mainAction.label}
             </Link>
+            {!faculty && userCohortId && (
+              <Link
+                href={resourceHref("강의 자료")}
+                className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700"
+              >
+                강의자료 보기
+              </Link>
+            )}
             {nav && (
               <Link
                 href={
@@ -124,7 +132,7 @@ export function ResourcePortal({
                 {nav.role === "FACULTY"
                   ? nav.onlyId
                     ? "담당 과제 검토"
-                    : `담당 과제 검토 (${nav.count})`
+                    : `담당 과제 ${nav.count}개 검토`
                   : "내 과제·제출 확인"}
               </Link>
             )}

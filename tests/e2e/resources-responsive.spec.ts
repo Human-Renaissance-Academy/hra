@@ -120,7 +120,7 @@ test.describe("회원 자료실 반응형 (#601)", () => {
       const portal = page.getByRole("region", { name: "학생 학습포털" });
       await expect(portal.getByRole("heading", { name: "학생 학습포털" })).toBeVisible();
       await expectWithinViewport(
-        portal.getByRole("link", { name: "내 학습자료 보기" }),
+        portal.getByRole("link", { name: "내 기수 주차별 텍스트" }),
         "학생 학습자료 바로가기",
       );
       await expect(page.getByRole("heading", { name: "자료실 전체 보기", level: 2 })).toBeVisible();
@@ -320,7 +320,7 @@ test.describe("회원 자료실 반응형 (#601)", () => {
       const initialLibraryY = await library.evaluate(
         (element) => element.getBoundingClientRect().top,
       );
-      await portal.getByRole("link", { name: "내 학습자료 보기" }).click();
+      await portal.getByRole("link", { name: "내 기수 주차별 텍스트" }).click();
       await expect(page).toHaveURL(
         `/resources?category=${encodeURIComponent("주차별 텍스트")}#resource-library-heading`,
       );
