@@ -89,7 +89,7 @@ SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절
 
 ## 학생·교수 읽기 전용 열람
 
-[#143 추가 권한안](https://github.com/Human-Renaissance-Academy/hra/issues/143#issuecomment-8119805892)의 보수적 안을 구현한 것이며 **운영 승인 전 비활성**입니다. `ACADEMIC_ENABLED`·`ACADEMIC_ARCHIVE_ENABLED`·`ACADEMIC_ARCHIVE_PORTAL_ENABLED`가 모두 `true`여야 하고, 아니면 화면과 다운로드가 404입니다.
+[#143 추가 권한안](https://github.com/Human-Renaissance-Academy/hra/issues/143#issuecomment-8119805892)에 따라 **운영 승인 전 비활성**입니다. `ACADEMIC_ENABLED`와 `ACADEMIC_ARCHIVE_ENABLED`가 모두 `true`인 경우에만 학생은 `ACADEMIC_ARCHIVE_STUDENT_ENABLED`, 교수는 `ACADEMIC_ARCHIVE_FACULTY_ENABLED`로 각각 열람을 제어합니다. 해당 값이 정확히 `true`가 아니면 화면과 다운로드가 404입니다. 이전 공통 설정은 무시합니다. 담당 수업 매핑과 검토자 지정 철회 검증 전에는 교수 열람을 켜지 않습니다.
 
 | 대상 | 볼 수 있는 조건 (요청마다 DB에서 판정) |
 | --- | --- |

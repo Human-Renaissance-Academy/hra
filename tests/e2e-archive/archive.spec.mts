@@ -336,7 +336,7 @@ test("학생·교수 열람 플래그가 꺼지면 화면·다운로드가 404�
 });
 
 test("학생은 본인 연결분만, 교수는 계정 연결과 항목별 허용이 있을 때만 본다", async () => {
-  await control({ portal: true });
+  await control({ studentPortal: true, facultyPortal: true });
   // 원본을 처음 내용으로 되돌렸으므로 다시 동기화한 뒤 연결합니다.
   await page.goto(`${origin}${BASE}/sync`);
   await page.getByRole("button", { name: "미리 보기" }).click();
@@ -416,6 +416,15 @@ test("학생은 본인 연결분만, 교수는 계정 연결과 항목별 허용
   expect((await get(review(final), "faculty")).status).toBe(200);
   expect((await get(review(group), "faculty")).status).toBe(404);
 
+  // 두 계정 모두 허용된 같은 파일로 역할별 중단과 재개를 확인합니다.
+  await control({ studentPortal: false });
+  expect((await get(mine(final), "studentA")).status).toBe(404);
+  expect((await get(review(final), "faculty")).status).toBe(200);
+  await control({ studentPortal: true, facultyPortal: false });
+  expect((await get(mine(final), "studentA")).status).toBe(200);
+  expect((await get(review(final), "faculty")).status).toBe(404);
+  await control({ facultyPortal: true });
+
   await page.getByRole("button", { name: /열람 철회$/ }).click();
   await expect(page.getByText("교수 열람을 철회했습니다.")).toBeVisible();
   await faculty.reload();
@@ -448,7 +457,7 @@ test("학생은 본인 연결분만, 교수는 계정 연결과 항목별 허용
   await expect(student.getByText(title)).toHaveCount(0);
   expect((await get(mine(final), "studentA")).status).toBe(404);
 
-  await control({ portal: false });
+  await control({ studentPortal: false, facultyPortal: false });
   expect((await get(mine(group), "studentA")).status).toBe(404);
   await student.context().close();
   await faculty.context().close();

@@ -358,7 +358,7 @@ export async function getArchiveItem(itemId: string): Promise<ArchiveItemDetail>
   );
   return {
     ...summary(item),
-    faculty: isArchivePortalEnabled() ? await facultyAccess(item.id) : null,
+    faculty: isArchivePortalEnabled("FACULTY") ? await facultyAccess(item.id) : null,
     submitters: item.submitters,
     issues: item.issues,
     links: links.map((link) => ({
@@ -416,7 +416,7 @@ export async function setArchiveFacultyGrant(input: {
   expectedVersion: number;
 }) {
   const actorId = await requireArchiveApprover();
-  if (!isArchivePortalEnabled()) throw new ArchiveServiceError("DISABLED");
+  if (!isArchivePortalEnabled("FACULTY")) throw new ArchiveServiceError("DISABLED");
   const { itemId, facultyId, granted, expectedVersion } = parse(
     z.object({ itemId: uuid, facultyId: uuid, granted: z.boolean(), expectedVersion: version }),
     input,

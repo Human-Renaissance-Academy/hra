@@ -38,7 +38,7 @@ const approverAccess: ArchiveDownloadAccess = {
 
 export function portalAccess(audience: ArchiveAudience): ArchiveDownloadAccess {
   return {
-    enabled: isArchivePortalEnabled,
+    enabled: () => isArchivePortalEnabled(audience),
     authorize: (itemId) => authorizePortalDownload(audience, itemId),
     fail: (grant) => recordPortalDownloadFailure(audience, grant),
   };

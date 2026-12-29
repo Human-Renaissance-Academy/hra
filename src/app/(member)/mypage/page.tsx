@@ -73,7 +73,8 @@ export default async function MyPage() {
             </Link>
           </section>
         )}
-        {isArchivePortalEnabled() && (user.role === "MEMBER" || user.role === "FACULTY") && (
+        {((user.role === "MEMBER" && isArchivePortalEnabled("STUDENT")) ||
+          (user.role === "FACULTY" && isArchivePortalEnabled("FACULTY"))) && (
           <section>
             <h2 className="mb-3 text-2xl font-bold">과거 과제</h2>
             <Link

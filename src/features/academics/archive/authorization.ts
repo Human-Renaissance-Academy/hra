@@ -49,8 +49,11 @@ export async function requireArchiveApprover(): Promise<string> {
 }
 
 /** 학생·교수 열람. 아카이브 플래그에 더해 별도 플래그가 정확히 "true"여야 하며 기본은 꺼짐입니다. */
-export function isArchivePortalEnabled(): boolean {
-  return isArchiveEnabled() && process.env.ACADEMIC_ARCHIVE_PORTAL_ENABLED === "true";
+export function isArchivePortalEnabled(audience: ArchiveAudience): boolean {
+  if (!isArchiveEnabled()) return false;
+  // 기존 공통 플래그만으로 어느 쪽도 열지 않습니다.
+  if (audience === "STUDENT") return process.env.ACADEMIC_ARCHIVE_STUDENT_ENABLED === "true";
+  return audience === "FACULTY" && process.env.ACADEMIC_ARCHIVE_FACULTY_ENABLED === "true";
 }
 
 export type ArchiveAudience = "STUDENT" | "FACULTY";

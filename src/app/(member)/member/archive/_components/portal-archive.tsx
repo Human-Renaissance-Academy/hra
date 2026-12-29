@@ -41,7 +41,7 @@ export async function PortalArchive({
   audience: ArchiveAudience;
   searchParams: Record<string, string | string[] | undefined>;
 }) {
-  if (!isArchivePortalEnabled()) notFound();
+  if (!isArchivePortalEnabled(audience)) notFound();
   const view = VIEWS[audience];
   if (!(await getRequestSession())?.user) {
     redirect(`/login?callbackUrl=${encodeURIComponent(view.path)}`);

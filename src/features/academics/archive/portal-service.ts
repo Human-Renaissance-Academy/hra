@@ -36,7 +36,7 @@ const PAGE_SIZE = 50;
 
 /** 요청마다 플래그 → 현재 세션을 확인해 열람 계정 ID를 돌려줍니다. 항목 권한은 별도로 판정합니다. */
 async function requireArchiveViewer(audience: ArchiveAudience): Promise<string> {
-  if (!isArchivePortalEnabled()) throw new ArchiveServiceError("DISABLED");
+  if (!isArchivePortalEnabled(audience)) throw new ArchiveServiceError("DISABLED");
   if (audience === "STUDENT") {
     try {
       return (await requireAcademicStudent()).userId;

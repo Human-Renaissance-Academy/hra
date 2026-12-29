@@ -744,7 +744,10 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       mocks.session = before;
     };
 
-    beforeEach(() => vi.stubEnv("ACADEMIC_ARCHIVE_PORTAL_ENABLED", "true"));
+    beforeEach(() => {
+      vi.stubEnv("ACADEMIC_ARCHIVE_STUDENT_ENABLED", "true");
+      vi.stubEnv("ACADEMIC_ARCHIVE_FACULTY_ENABLED", "true");
+    });
 
     it("#161 SQL이 없으면 교수 허용은 거부되고 교수 목록은 비어 있다", async () => {
       await sync(threeFiles());
@@ -849,7 +852,8 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       expect((await download("STUDENT", id, archive)).status).toBe(404);
 
       await asApprover(() => link("합성 과제"));
-      vi.stubEnv("ACADEMIC_ARCHIVE_PORTAL_ENABLED", "false");
+      vi.stubEnv("ACADEMIC_ARCHIVE_STUDENT_ENABLED", "false");
+      vi.stubEnv("ACADEMIC_ARCHIVE_FACULTY_ENABLED", "false");
       await expect(titles("STUDENT")).rejects.toMatchObject({ code: "DISABLED" });
       expect((await download("STUDENT", id, archive)).status).toBe(404);
       login("approver");
