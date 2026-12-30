@@ -375,7 +375,7 @@ test("학생은 본인 연결분만, 교수는 계정 연결과 항목별 허용
     student.waitForEvent("download"),
     student.getByRole("link", { name: `${title} 내려받기` }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe(archiveFiles[0].name);
+  expect(download.suggestedFilename()).toBe("과거 과제.pdf");
   expect(readFileSync(await download.path(), "utf8")).toBe(archiveFiles[0].content);
 
   const mine = (id: string) => `/api/academic/archive/mine/${id}/file`;
