@@ -176,7 +176,7 @@ async function buildPlan(source: ArchiveSource) {
   const rows = await source.provider.readRows();
   const listing = await source.provider.listFiles();
   const existing = await database(() => repository.selectArchiveSnapshot());
-  const records = normalizeArchiveRows(rows);
+  const records = normalizeArchiveRows(rows, listing.files);
   // 폴더 공유를 해제하면 목록은 오류 없이 빌 수 있습니다. 빈 원본을 삭제·철회로 기록하지 않습니다.
   const stored = existing.filter((item) => item.source_scope === source.scope);
   const filesUnseen =
