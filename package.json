@@ -142,7 +142,7 @@
       "zod": "^4.6.6"
     },
     "hanspell": {
-      "minimatch": "11.0.13"
+      "minimatch": "11.0.31"
     },
     "@esbuild-kit/core-utils": {
       "esbuild": "0.28.2"
