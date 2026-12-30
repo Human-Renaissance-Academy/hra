@@ -93,7 +93,7 @@ export default async function ReviewSubmissionsPage({
               </a>
             )}
             {submission.review && (
-              <p className="text-sm">
+              <p role="status" className="text-sm">
                 내 피드백: {REVIEW_STATUS_LABELS[submission.review.status]} ·{" "}
                 {REVIEW_VISIBILITY_LABELS[submission.review.visibility]} ·{" "}
                 {submission.review.version}판
