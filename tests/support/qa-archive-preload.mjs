@@ -32,6 +32,9 @@ function refresh() {
     return; // 쓰는 중이면 다음 주기에 다시 읽습니다.
   }
   process.env.ACADEMIC_ARCHIVE_ENABLED = state.enabled ? "true" : "false";
+  process.env.ACADEMIC_ARCHIVE_STUDENT_ENABLED = state.studentPortal ? "true" : "false";
+  process.env.ACADEMIC_FACULTY_REVIEW_ENABLED = "true";
+  process.env.ACADEMIC_ARCHIVE_FACULTY_ENABLED = state.facultyPortal ? "true" : "false";
   process.env.ACADEMIC_ARCHIVE_APPLY_ENABLED = state.approvedPlanHash ? "true" : "false";
   process.env.ACADEMIC_ARCHIVE_APPROVED_PLAN_HASH = state.approvedPlanHash ?? "";
 }

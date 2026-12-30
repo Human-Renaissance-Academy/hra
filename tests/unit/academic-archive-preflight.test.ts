@@ -25,7 +25,7 @@ const digest = (algorithm: string, value: string) =>
   createHash(algorithm).update(value).digest("hex");
 const meta = (id: string) => ({
   id,
-  name: "synthetic-private-name.pdf",
+  name: id === FILE_A ? "synthetic-private-name.pdf" : "second.pdf",
   mimeType: "application/pdf",
   size: String(bodies[id].length),
   md5Checksum: digest("md5", bodies[id]),
@@ -39,6 +39,7 @@ interface World {
   outsideShared?: boolean;
   chips?: boolean;
   tampered?: boolean;
+  multi?: boolean;
 }
 
 function google(world: World = {}) {
@@ -54,7 +55,11 @@ function google(world: World = {}) {
             note: "원본 메일 제출자 표시명: 합성학생",
             chipRuns: [{ chip: { personProperties: { email: "student@example.invalid" } } }],
           }),
-    fileLink: cell("열기", { hyperlink: driveUrl(FILE_A) }),
+    fileLink: world.multi
+      ? cell([driveUrl(FILE_A), driveUrl(FILE_B)].join("\n"))
+      : cell("열기", { hyperlink: driveUrl(FILE_A) }),
+    fileName: world.multi ? cell([meta(FILE_A).name, meta(FILE_B).name].join("\n")) : cell(""),
+    versionStatus: cell("최종본"),
   };
   const data = { values: columns.map((key) => values[key] ?? {}) };
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -115,6 +120,12 @@ describe("아카이브 실제 연결 사전 점검", () => {
     expect(output).toContain("preflight=PASS");
     for (const secret of [TOKEN, ROOT, SHEET, OUTSIDE, FILE_A, "@", "합성학생", "private-name"])
       expect(output).not.toContain(secret);
+  });
+
+  it("복수 첨부만 있는 시트도 행과 연결된 파일을 구분한다", async () => {
+    const result = await run({ multi: true });
+    expect(result.exitCode).toBe(0);
+    expect(result.lines.join("\n")).toContain("rows=2 ranges=2 chipRows=2 noteRows=2 linked=2");
   });
 
   it("connect 없이는 네트워크를 쓰지 않고, 배포·DB 설정이나 설정 부족이면 거부한다", async () => {

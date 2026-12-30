@@ -211,3 +211,24 @@ describe("가짜 공급자", () => {
     await expect(provider.getFile(FILE_B)).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
+
+it("실제 폴더의 파일명과 한 줄씩 일치하는 최종본만 파일별로 검토한다", () => {
+  const names = ["보고서.hwp", "발표.pdf"];
+  const links = [driveUrl(FILE_A), driveUrl(FILE_B)].map((url) => url + "?usp=drivesdk");
+  const files = [FILE_A, FILE_B].map((fileId, i) => ({ fileId, name: names[i] }));
+  const read = (labels: string[], urls: string[]) =>
+    normalizeArchiveRows([row({ fileName: labels.join("\n"), fileLink: urls.join("\n") })], files);
+  const records = read(names, links);
+  expect(records.map((r) => r.driveFileId)).toEqual([FILE_A, FILE_B]);
+  expect(records.every((r) => r.issues.includes("MULTIPLE_FILE_LINKS"))).toBe(true);
+  expect(read(names.toReversed(), links.toReversed()).toReversed()).toEqual(records);
+  for (const result of [
+    read(names.toReversed(), links),
+    read(names, [links[0], links[0]]),
+    read(names, [links[0], "https://example.invalid/b"]),
+    read([names[0]], links),
+  ]) {
+    expect(result).toHaveLength(1);
+    expect(result[0].driveFileId).toBeNull();
+  }
+});

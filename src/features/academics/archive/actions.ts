@@ -10,6 +10,7 @@ import {
   confirmArchiveUnit,
   linkArchiveItem,
   previewArchiveSync,
+  setArchiveFacultyGrant,
   unlinkArchiveItem,
   type ArchiveSyncPreview,
 } from "./application-service";
@@ -32,6 +33,8 @@ const MESSAGES: Partial<Record<ArchiveServiceErrorCode, string>> = {
     "원본 시트나 폴더 목록이 비어 있어 동기화를 중단했습니다. 공유 설정과 시트 내용을 확인해 주세요. 저장된 자료는 바꾸지 않았습니다.",
   ITEM_STALE:
     "화면을 연 뒤 이 항목이 바뀌어 저장하지 않았습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요.",
+  FACULTY_UNLINKED: "지금 유효한 계정 연결이 있는 교수만 허용할 수 있습니다.",
+  NOT_GRANTABLE: "이전 버전은 교수에게 열람을 허용할 수 없습니다.",
   APPLY_NOT_ALLOWED: "이 계획은 검토·승인 설정이 없어 반영할 수 없습니다.",
   NOT_CONFIGURED: "원본 연결 설정이 없어 동기화할 수 없습니다.",
 };
@@ -102,7 +105,7 @@ async function run(success: string, work: () => Promise<void>): Promise<ArchiveF
   return { success };
 }
 
-/** 연결·재승인·해제·과제 단위 확인. 어떤 작업인지는 intent로 구분합니다. */
+/** 연결·재승인·해제·과제 단위 확인·교수 열람 허용. 어떤 작업인지는 intent로 구분합니다. */
 export async function updateArchiveItem(
   _previous: ArchiveFormState,
   formData: FormData,
@@ -124,6 +127,20 @@ export async function updateArchiveItem(
           unit: formData.get("unit") as "INDIVIDUAL" | "GROUP",
         }),
       );
+    case "grant":
+    case "ungrant": {
+      const granted = formData.get("intent") === "grant";
+      const [facultyId, ...target] = String(formData.get("facultyId")).split(":");
+      return run(granted ? "교수 열람을 허용했습니다." : "교수 열람을 철회했습니다.", () =>
+        setArchiveFacultyGrant({
+          itemId,
+          expectedVersion,
+          granted,
+          facultyId,
+          target: target.join(":"),
+        }),
+      );
+    }
     default:
       return { error: MESSAGES.INVALID_INPUT };
   }

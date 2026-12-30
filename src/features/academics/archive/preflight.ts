@@ -122,11 +122,11 @@ export async function runArchivePreflight(
   let linked = new Set<string>();
   await check("sheet_read", async () => {
     const rows: RawArchiveRow[] = await sheet.readRows();
-    const records = normalizeArchiveRows(rows);
+    const records = normalizeArchiveRows(rows, files);
     linked = new Set(records.flatMap((record) => record.driveFileId ?? []));
     const chips = rows.filter((row) => row.cells.submitter.people.length > 0);
     const counts = {
-      rows: records.length,
+      rows: rows.length,
       ranges: sheetRanges,
       chipRows: chips.length,
       noteRows: chips.filter((row) => row.cells.submitter.note.trim()).length,

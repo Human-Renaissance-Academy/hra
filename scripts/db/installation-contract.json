@@ -199,15 +199,15 @@
       "fresh": {
         "disposition": "unresolved",
         "required": true,
-        "reason": "#164 과거 과제 아카이브 메타데이터·학적 연결·감사의 격리 검증 후보이며 #142 보존 정책과 운영 승인 전에는 설치를 확정하지 않는다."
+        "reason": "#164 과거 과제 아카이브 메타데이터·학적 연결·교수 열람 허용·감사의 격리 검증 후보이며 #142 보존 정책과 운영 승인 전에는 설치를 확정하지 않는다."
       },
       "objects": ["academic-archive-tables", "academic-archive-functions", "academic-archive-triggers"],
       "requires": ["web-base", "academic-students"],
       "checks": [
-        "소유 PostgreSQL에서 재적용·열 불일치 롤백, 중복 방지, 반영 실패 전체 롤백, 수동 연결의 기수 일치와 이력 삭제 거부를 확인한다."
+        "소유 PostgreSQL에서 재적용·열 불일치 롤백, 중복 방지, 반영 실패 전체 롤백, 수동 연결의 기수 일치, 학생·교수 열람 판정과 이력 삭제 거부를 확인한다."
       ],
       "evidence": [
-        { "file": "scripts/migrate-academic-archive.sql", "line": 1, "note": "users·cohorts·cohort_enrollments를 외래키·조회로만 참조하는 추가형 표·함수·트리거의 검토 후보 원문이다. 운영 적용 이력이 아니다." },
+        { "file": "scripts/migrate-academic-archive.sql", "line": 1, "note": "users·cohorts·faculty·cohort_enrollments를 외래키·조회로, #161 교수 계정 연결은 있을 때만 조회로 참조하는 추가형 표·함수·트리거의 검토 후보 원문이다. 운영 적용 이력이 아니다." },
         { "file": "tests/unit/academic-archive-sync-postgres.test.ts", "line": 1, "note": "소유 PostgreSQL의 동기화·연결·인가 회귀이며 전체 신규 설치를 증명하지 않는다." }
       ],
       "unresolved": [

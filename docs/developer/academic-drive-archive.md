@@ -2,7 +2,7 @@
 
 [#164](https://github.com/Human-Renaissance-Academy/hra/issues/164)의 2026-12-27 운영자 결정에 따라, 비공개 Drive와 관리 시트에 정리된 16~20기 과거 과제를 **읽기 전용**으로 활용합니다. 원본을 Blob으로 복제하지 않습니다.
 
-**현재 상태:** 계약·정규화·공급자, DB 표 SQL(미적용), dry-run·apply·수동 연결·인가 서비스, 승인자 화면·다운로드 경로, 합성 시험, 운영자용 아래 "실제 연결 사전 점검" 명령이 있습니다. 실제 Google 접속은 한 번도 하지 않았습니다. 기능 플래그는 기본 비활성이며 운영에서 사용하는 기능이 아닙니다.
+**현재 상태:** 계약·정규화·공급자, DB 표 SQL(미적용), dry-run·apply·수동 연결·인가 서비스, 승인자 화면·다운로드 경로, 학생 본인·허용 교수의 읽기 전용 화면(별도 플래그, 기본 비활성), 합성 시험, 운영자용 아래 "실제 연결 사전 점검" 명령이 있습니다. 실제 Google 접속은 한 번도 하지 않았습니다. 기능 플래그는 기본 비활성이며 운영에서 사용하는 기능이 아닙니다.
 
 ## 모듈 경계
 
@@ -17,6 +17,7 @@
 | `google-sheets-provider.ts`, `google-drive-provider.ts` | 실제 REST 공급자 (전송 계층 주입) | 1 |
 | `fake-provider.ts` | 합성 환경용 메모리 공급자 | 1 |
 | `repository.ts`, `application-service.ts`, `authorization.ts`, `sync-planner.ts`, `provider-config.ts` | 저장, 동기화, 연결, 인가 | 2 |
+| `portal-service.ts` | 학생 본인·허용 교수의 목록·다운로드 인가 | 4 |
 | `preflight.ts` | 합성 폴더·시트의 실제 연결 사전 점검 | 1 |
 | download-service, 승인자 화면·경로 | 다운로드와 조회 | 3 |
 
@@ -32,7 +33,7 @@
 - 출처 키는 salt 없는 SHA-256이고 재료에 제출자 이메일·이름이 들어갑니다. 후보 값을 대입해 확인할 수 있으므로 **개인정보로 취급**해 로그·외부에 내보내지 않고 보존·파기 대상에 포함합니다(#142).
 - 키 충돌: 메타데이터가 같고 파일·버전상태·비고 등이 다른 행은 같은 `sourceKey`를 가지며 모두 `SOURCE_KEY_COLLISION`입니다. 파일 ID가 다르면 `(sourceKey, driveFileId)`로 구분됩니다. 파일 ID까지 같거나 둘 다 없으면 저장 키가 겹치므로 자동 반영하지 않고 검토 대상으로 남깁니다.
 - 조 표기는 `개인`, 숫자(`2`, `2조`, `2팀`, `1, 2조`), 문자+`조`/`팀`, `조별`·`팀별`만 인정합니다. `-`, `없음`, `X` 등 그 밖의 값은 `UNKNOWN`입니다.
-- Google 문서 형식 링크(`docs.google.com`, `rtpof=true` 제외)는 원본 파일이 아니므로 `EXTERNAL_LINK`입니다. 파일 링크가 여러 개면 어느 파일인지 정하지 않아 `driveFileId`는 비우고 `availability` 값은 `MISSING`이 됩니다. 다만 파일이 없다는 뜻의 `NO_DRIVE_FILE` 표시는 붙이지 않고 `MULTIPLE_FILE_LINKS`로 표시해 사람이 고를 때까지 검토 대상으로 둡니다. 메일 열의 `-`·`없음`은 메일 근거로 보지 않습니다.
+- Google 문서 형식 링크(`docs.google.com`, `rtpof=true` 제외)는 원본 파일이 아니므로 `EXTERNAL_LINK`입니다. 최종본의 일반 Drive 파일 URL과 고유한 파일명이 한 줄씩 대응하고 허용 폴더 목록과 모두 일치하면 파일별로 분리합니다. 각 파일에 MULTIPLE_FILE_LINKS를 남기고 별도로 확인·승인합니다. 그 밖에 파일 링크가 여러 개면 어느 파일인지 정하지 않아 `driveFileId`는 비우고 `availability` 값은 `MISSING`이 됩니다. 다만 파일이 없다는 뜻의 `NO_DRIVE_FILE` 표시는 붙이지 않고 `MULTIPLE_FILE_LINKS`로 표시해 사람이 고를 때까지 검토 대상으로 둡니다. 메일 열의 `-`·`없음`은 메일 근거로 보지 않습니다.
 - 완전 중복 행, 키 충돌, 한 파일을 여러 행이 가리키는 경우를 각각 표시합니다. 내용 동일성은 이름·크기가 아니라 파일 ID와 MD5/SHA-256으로 판정합니다.
 
 ## 다운로드 검증 계약
@@ -50,6 +51,7 @@ SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절
 | --- | --- | --- |
 | `academic_archive_items` | 출처 키, Drive 파일 ID·revision·해시·형식·크기, 시트 메타데이터, 접근·원본·연결 상태, `row_version` | `(source_key, drive_file_id)` 유일(NULL 포함), 삭제 거부 |
 | `academic_archive_links` | 승인자가 확인한 학적 연결과 해제 시각 | 활성 연결 유일, 기수 일치, 개인 항목은 한 명, 삭제 거부 |
+| `academic_archive_faculty_grants` | 승인자가 항목별로 허용한 교수 열람과 철회 시각, 재확인 표시 | 활성 허용 유일, 삭제 거부 |
 | `academic_archive_access_log` | 행위·결과·상관 ID | 추가 전용. 파일명·이메일·Drive ID·URL 저장 안 함 |
 
 - 제출자 이메일·표시명은 미연결 검토에 필요한 동안만 두며 보존 기간은 [#142](https://github.com/Human-Renaissance-Academy/hra/issues/142)에서 정합니다. 그전에는 삭제 거부 트리거를 유지하고, 파기 방법은 별도 SQL로 정합니다. `source_key`도 개인정보로 취급해 화면·로그에 내보내지 않는 것이 원칙이며, dry-run 결과의 값은 승인자 서버 처리에만 씁니다. 메일 제목·링크 원문은 저장하지 않습니다.
@@ -73,7 +75,7 @@ SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절
 
 - 1차 범위는 `ACADEMIC_APPROVER_USER_ID`로 지정한 학사 승인자의 읽기 전용입니다(기존 `requireAcademicApprover` 재사용, 요청마다 확인).
 - 홈페이지 `ADMIN`, `FACULTY` 역할, 어드바이저·조교 배정([#143](https://github.com/Human-Renaissance-Academy/hra/issues/143))만으로는 권한이 생기지 않습니다. 비로그인·`PENDING`·철회 계정은 거부합니다.
-- 학생·교수 공개는 기본 비활성이며 별도 정책 결정 전에는 구현하지 않습니다.
+- 학생·교수 열람은 아래 "학생·교수 읽기 전용 열람"의 별도 플래그 뒤에 있으며 기본 비활성입니다.
 - 다운로드는 인증 → 내부 ID 검증 → 객체 인가 → 감사 → 공급자 재확인 → 스트리밍 순서입니다. 클라이언트에게 Drive ID·URL을 받지도 보내지도 않습니다. 응답은 [제출 파일 다운로드](academic-submission-files.md)와 같은 `attachment`, `private, no-store`, `nosniff` 원칙을 씁니다.
 - 학적 개인정보 저장 게이트 `ACADEMIC_ENROLLMENT_WRITES_ENABLED`([#142](https://github.com/Human-Renaissance-Academy/hra/issues/142))는 아카이브 동기화·연결에 적용되지 않습니다. 활성화 전에 이 쓰기를 같은 게이트에 묶을지 운영자가 결정해야 합니다.
 - 기능 플래그는 `ACADEMIC_ENABLED`와 `ACADEMIC_ARCHIVE_ENABLED`(기본 비활성)입니다.
@@ -82,8 +84,28 @@ SQL은 `scripts/migrate-academic-archive.sql`입니다. 적용은 [DB 변경 절
 
 - 화면은 `/admin/academics/archive`(목록·조건 검색·학생별 이력), `.../[id]`(상세·버전·수동 연결), `.../sync`(미리보기·반영)입니다. 플래그가 꺼지면 메뉴가 없고 404입니다.
 - 다운로드는 `GET /api/academic/archive/[id]/file` 하나이며 내부 항목 ID만 받습니다. 비로그인 401, 비승인자 403, 플래그 비활성·없는 항목 404, 원본 변경·제공 불가 409, 200MiB 초과 413, 공급자 요청 제한 429, 그 밖의 공급자 실패 503입니다.
-- 아카이브는 현재 과제의 제출 상태·미제출자 집계에 반영되지 않습니다. 학생·교수 화면은 만들지 않았습니다.
+- 아카이브는 현재 과제의 제출 상태·미제출자 집계에 반영되지 않습니다. 학생·교수 화면은 아래 절을 따릅니다.
 - 앱 수준의 동시 다운로드 제한은 두지 않았습니다. 공개 범위를 넓히기 전에 다시 검토합니다.
+
+## 학생·교수 읽기 전용 열람
+
+[#143 추가 권한안](https://github.com/Human-Renaissance-Academy/hra/issues/143#issuecomment-8119805892)에 따라 **운영 승인 전 비활성**입니다. `ACADEMIC_ENABLED`와 `ACADEMIC_ARCHIVE_ENABLED`가 모두 `true`인 경우에만 학생은 `ACADEMIC_ARCHIVE_STUDENT_ENABLED`, 교수는 `ACADEMIC_FACULTY_REVIEW_ENABLED`와 `ACADEMIC_ARCHIVE_FACULTY_ENABLED`로 각각 열람을 제어합니다. 해당 값이 정확히 `true`가 아니면 화면과 다운로드가 404입니다. 이전 공통 설정은 무시합니다. 담당 수업 매핑과 검토자 지정 철회 검증 전에는 교수 열람을 켜지 않습니다.
+
+| 대상 | 볼 수 있는 조건 (요청마다 DB에서 판정) |
+| --- | --- |
+| 학생 (`MEMBER`) | 본인 계정에 연결된 학적이 유효(`ENROLLED`, 종료 시각 없음)하고, 그 학적에 직접 연결된 최종본이며, 연결이 해제·재확인 상태가 아니고, 항목의 기수가 학적 기수와 같음 |
+| 교수 | #161 교수 계정 연결이 지금 유효하고, 승인자가 그 교수에게 항목을 허용했으며, 허용이 철회·재확인 상태가 아니고, 과제의 기수와 한국 시간 수업일이 같은 담당 수업의 최종본 |
+
+- 이름·이메일·시트의 담당교수 표기·조 표기·`FACULTY`/`ADMIN` 역할·`schedule_sessions.facultyId`는 권한 근거가 아닙니다. 조별 자료도 직접 연결한 학생만 봅니다.
+- 시트에서 사라진 항목은 보이지 않습니다. 원본이 바뀐 동기화 뒤에는 학적 연결과 교수 허용을 각각 다시 승인해야 합니다.
+- 승인자는 원본과 기수·수업일이 일치하는 과제와 담당 교수를 직접 선택합니다. 계정 연결과 수업 검토자 지정, 과제별 검토 권한을 목록·파일 요청마다 확인합니다. 연결 또는 지정이 만료되면 과거 승인은 승계되지 않습니다. 기존 허용을 철회한 뒤 새로 승인하세요. 교수 열람을 끈 상태에서도 아카이브 관리가 열려 있으면 철회할 수 있습니다. #161 SQL이 없는 DB에서는 허용할 교수가 없습니다.
+- 화면은 `/member/archive`, `/member/archive/review`(기수·분야·수업일·과제명 검색), 다운로드는 `GET /api/academic/archive/{mine,review}/[id]/file`입니다. 볼 수 없는 항목은 404입니다.
+- 응답에는 제출자 표기, 연결 후보, 검토 코드, 해시, Drive 식별자를 담지 않습니다. 화면과 내려받기에는 원본 파일명 대신 일반 이름과 허용한 확장자만 씁니다. 문서 자체의 개인정보는 승인 전에 확인합니다.
+- 다운로드는 `STUDENT_DOWNLOAD`·`FACULTY_DOWNLOAD`로 감사에 남고, 감사 함수가 권한을 다시 판정합니다. 목록 조회는 감사하지 않습니다.
+- 공개 API(`/api/v1`)와 모바일 앱에는 추가하지 않았습니다.
+- 수료·종료 학적, 미래 생성·등록 학적, 이전·미확인 버전은 열람을 허용하지 않습니다.
+- 이음오피스에서 편집할 때는 지원 형식의 사본을 내려받아 새 이름으로 저장합니다. 포털은 원본을 덮어쓰거나 외부 편집기로 자동 전송하지 않습니다.
+- 구버전 감사 제약이 남아 있으면 설치가 중단됩니다. 감사 이력을 보존하는 별도 전환을 검토한 뒤 다시 진행합니다.
 
 ## 격리 E2E
 
