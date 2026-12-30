@@ -6,7 +6,11 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod/v4";
-import { ArchiveServiceError, requireArchiveApprover } from "./authorization";
+import {
+  ArchiveServiceError,
+  isArchivePortalEnabled,
+  requireArchiveApprover,
+} from "./authorization";
 import type { ArchiveIssue, ArchiveSubmitter } from "./contracts";
 import { normalizeArchiveRows } from "./metadata-normalizer";
 import { getConfiguredArchiveSource, type ArchiveSource } from "./provider-config";
@@ -69,7 +73,22 @@ export type ArchiveItemDetail = ArchiveItemSummary & {
   versions: ArchiveItemSummary[];
   /** 같은 기수의 연결 후보. 자동 선택·유사도 정렬을 하지 않습니다. */
   candidates: ArchiveEnrollmentOption[];
+  /** 교수 열람 허용 관리. 학생·교수 열람 플래그가 꺼져 있으면 null입니다. */
+  faculty: ArchiveFacultyAccess | null;
 };
+
+export interface ArchiveFacultyAccess {
+  grants: {
+    facultyId: string;
+    name: string;
+    needsRecheck: boolean;
+    assignmentTitle: string | null;
+    linked: boolean;
+    target: string;
+  }[];
+  /** 지금 유효한 계정 연결이 있고 아직 허용하지 않은 교수 */
+  candidates: { facultyId: string; name: string; target: string; assignmentTitle: string }[];
+}
 
 export interface ArchiveEnrollmentOption {
   enrollmentId: string;
@@ -125,9 +144,11 @@ const DATABASE_ERRORS = new Map([
   ["archive_plan_stale", "PLAN_STALE"],
   ["archive_item_stale", "ITEM_STALE"],
   ["archive_invalid_unit", "INVALID_INPUT"],
+  ["archive_faculty_unlinked", "FACULTY_UNLINKED"],
+  ["archive_not_grantable", "NOT_GRANTABLE"],
 ] as const);
 
-async function database<T>(work: () => Promise<T>): Promise<T> {
+export async function database<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
@@ -155,7 +176,7 @@ async function buildPlan(source: ArchiveSource) {
   const rows = await source.provider.readRows();
   const listing = await source.provider.listFiles();
   const existing = await database(() => repository.selectArchiveSnapshot());
-  const records = normalizeArchiveRows(rows);
+  const records = normalizeArchiveRows(rows, listing.files);
   // 폴더 공유를 해제하면 목록은 오류 없이 빌 수 있습니다. 빈 원본을 삭제·철회로 기록하지 않습니다.
   const stored = existing.filter((item) => item.source_scope === source.scope);
   const filesUnseen =
@@ -307,6 +328,35 @@ async function loadItem(itemId: string) {
   return item;
 }
 
+async function facultyAccess(itemId: string): Promise<ArchiveFacultyAccess | null> {
+  const [grants, faculty] = await database(() =>
+    Promise.all([
+      repository.selectArchiveFacultyGrants(itemId),
+      isArchivePortalEnabled("FACULTY") ? repository.selectGrantableFaculty(itemId) : [],
+    ]),
+  );
+  if (!isArchivePortalEnabled("FACULTY") && grants.length === 0) return null;
+  const granted = new Set(grants.map((row) => row.faculty_id));
+  return {
+    grants: grants.map((row) => ({
+      facultyId: row.faculty_id,
+      name: row.name,
+      needsRecheck: row.needs_recheck,
+      linked: row.linked && isArchivePortalEnabled("FACULTY"),
+      target: row.review_target,
+      assignmentTitle: row.assignment_title,
+    })),
+    candidates: faculty
+      .filter((row) => !granted.has(row.faculty_id))
+      .map((row) => ({
+        facultyId: row.faculty_id,
+        name: row.name,
+        target: row.target,
+        assignmentTitle: row.assignment_title,
+      })),
+  };
+}
+
 /** 제출자 표기를 보여 주는 상세 조회는 감사에 남깁니다. */
 export async function getArchiveItem(itemId: string): Promise<ArchiveItemDetail> {
   const actorId = await requireArchiveApprover();
@@ -323,6 +373,7 @@ export async function getArchiveItem(itemId: string): Promise<ArchiveItemDetail>
   );
   return {
     ...summary(item),
+    faculty: await facultyAccess(item.id),
     submitters: item.submitters,
     issues: item.issues,
     links: links.map((link) => ({
@@ -370,6 +421,40 @@ export function linkArchiveItem(input: ArchiveLinkInput) {
 
 export function unlinkArchiveItem(input: ArchiveLinkInput) {
   return setLink(input, false);
+}
+
+/** 승인자가 고른 교수에게만 항목 하나의 열람을 허용·철회합니다. 시트의 교수명은 쓰지 않습니다. */
+export async function setArchiveFacultyGrant(input: {
+  itemId: string;
+  facultyId: string;
+  granted: boolean;
+  target?: string;
+  expectedVersion: number;
+}) {
+  const actorId = await requireArchiveApprover();
+  if (input.granted !== false && !isArchivePortalEnabled("FACULTY"))
+    throw new ArchiveServiceError("DISABLED");
+  const { itemId, facultyId, granted, expectedVersion, target } = parse(
+    z.object({
+      itemId: uuid,
+      facultyId: uuid,
+      granted: z.boolean(),
+      target: z.string().max(110).optional(),
+      expectedVersion: version,
+    }),
+    input,
+  );
+  await database(() =>
+    repository.saveArchiveFacultyGrant(
+      actorId,
+      randomUUID(),
+      itemId,
+      facultyId,
+      granted,
+      expectedVersion,
+      target ?? null,
+    ),
+  );
 }
 
 export async function confirmArchiveUnit(input: {

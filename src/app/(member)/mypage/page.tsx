@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { canManageAcademics } from "@/lib/academic-access";
+import { isArchivePortalEnabled } from "@/features/academics/archive/authorization";
 import { requireMember } from "@/lib/member";
 import { getDisplayEmail } from "@/lib/auth-email";
 import { logServerError } from "@/lib/errors";
@@ -69,6 +70,18 @@ export default async function MyPage() {
             <h2 className="mb-3 text-2xl font-bold">내 과제</h2>
             <Link href="/member/assignments" className="text-[#2563EB] underline">
               과제와 제출 결과 확인
+            </Link>
+          </section>
+        )}
+        {((user.role === "MEMBER" && isArchivePortalEnabled("STUDENT")) ||
+          (user.role === "FACULTY" && isArchivePortalEnabled("FACULTY"))) && (
+          <section>
+            <h2 className="mb-3 text-2xl font-bold">과거 과제</h2>
+            <Link
+              href={user.role === "MEMBER" ? "/member/archive" : "/member/archive/review"}
+              className="text-[#2563EB] underline"
+            >
+              {user.role === "MEMBER" ? "내 과거 과제 보기" : "담당 과거 과제 보기"}
             </Link>
           </section>
         )}

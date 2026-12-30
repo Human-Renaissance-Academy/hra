@@ -243,13 +243,67 @@ function normalizeRow({ cells, rowNumber }: RawArchiveRow): ArchiveRecord {
   return { ...values, sourceKey, contentHash, issues, rowNumber };
 }
 
+/** 줄마다 적힌 파일명과 URL을 허용 폴더 목록과 대조합니다. 복수 첨부의 승인 단위는 파일입니다. */
+function normalizeAttachments(
+  row: RawArchiveRow,
+  listing: ReadonlyMap<string, string>,
+): ArchiveRecord[] {
+  const { fileName, fileLink } = row.cells;
+  const lines = (text: string) =>
+    text
+      .trim()
+      .split(/\r?\n/)
+      .map((value) => value.trim().normalize("NFC"));
+  const urls = lines(fileLink.text);
+  if (urls.length < 2 || !urls.some((url) => url.startsWith("https://")))
+    return [normalizeRow(row)];
+  const labels = lines(fileName.text);
+  const ids = urls.map(parseDriveFileId);
+  if (
+    readVersion(row.cells.versionStatus.text) === "FINAL" &&
+    labels.length === urls.length &&
+    new Set(labels).size === labels.length &&
+    new Set(ids).size === ids.length &&
+    !fileName.links.length &&
+    !fileLink.links.length &&
+    urls.every(
+      (url, index) =>
+        /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view(?:\?usp=drivesdk)?$/.test(url) &&
+        ids[index] &&
+        labels[index] &&
+        listing.get(ids[index]!) === labels[index],
+    )
+  ) {
+    return urls.map((url, index) => {
+      const record = normalizeRow({
+        ...row,
+        cells: {
+          ...row.cells,
+          fileName: { ...fileName, text: labels[index] },
+          fileLink: { ...fileLink, text: url },
+        },
+      });
+      record.issues.push("MULTIPLE_FILE_LINKS");
+      return record;
+    });
+  }
+  // 하나만 파싱되는 혼합 링크도 임의로 선택하지 않습니다.
+  const pending = normalizeRow(row);
+  if (!pending.issues.includes("MULTIPLE_FILE_LINKS")) pending.issues.push("MULTIPLE_FILE_LINKS");
+  return [{ ...pending, driveFileId: null, availability: "MISSING" }];
+}
+
 /** 빈 행은 버리고, 행 사이의 중복·키 충돌·파일 공유를 표시합니다. 입력 순서에 결과 키가 좌우되지 않습니다. */
-export function normalizeArchiveRows(rows: RawArchiveRow[]): ArchiveRecord[] {
+export function normalizeArchiveRows(
+  rows: RawArchiveRow[],
+  listing?: readonly { fileId: string; name: string }[],
+): ArchiveRecord[] {
+  const names = new Map(listing?.map((file) => [file.fileId, file.name.normalize("NFC")]));
   const records = rows
     .filter((row) =>
       Object.values(row.cells).some((cell) => cell.text.trim() || cell.people.length),
     )
-    .map(normalizeRow);
+    .flatMap((row) => normalizeAttachments(row, names));
   const byKey = Map.groupBy(records, (record) => record.sourceKey);
   const byFile = Map.groupBy(
     records.filter((record) => record.driveFileId),

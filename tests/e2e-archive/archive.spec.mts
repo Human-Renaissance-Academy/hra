@@ -1,15 +1,15 @@
 /**
- * #164 과거 과제 아카이브의 PC·모바일 화면과 보호 다운로드를 격리 PostgreSQL·가짜 Google에서 확인합니다.
+ * #164 과거 과제 아카이브의 PC·모바일 화면(승인자·학생·교수)과 보호 다운로드를 격리 PostgreSQL·가짜 Google에서 확인합니다.
  * 서버 상태(플래그·계획 승인·원본 변경)는 실행 폴더의 제어 파일로만 바꿉니다.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { academicG1Ids, academicG1Sql } from "../support/academic-g1-fixture.mjs";
 import { archiveFiles } from "../support/qa-archive-data.mjs";
 import { startBrowserBoundary } from "../support/qa/browser-boundary.mjs";
 import { webCookie } from "../support/qa/check.mjs";
-import { personas } from "../support/qa/personas.mjs";
+import { personas, qaIds } from "../support/qa/personas.mjs";
 
 const origin = process.env.HRA_G1_APP_ORIGIN ?? "";
 const screens = process.env.HRA_ARCHIVE_SCREENS;
@@ -33,6 +33,7 @@ async function control(patch: Record<string, unknown>) {
 
 let boundary: Awaited<ReturnType<typeof startBrowserBoundary>>;
 let context: BrowserContext;
+let shared: Browser;
 let page: Page;
 const received: string[] = [];
 const cookies: Record<string, string> = {};
@@ -53,6 +54,35 @@ const itemId = (name: string, version = "FINAL") =>
   sql(`SELECT id::text FROM academic_archive_items WHERE assignment_title LIKE '${name}%'
     AND version_status='${version}' AND source_status='PRESENT'`);
 
+/** 다른 계정의 새 브라우저 컨텍스트. 받은 응답은 원본 식별자 검사에 함께 모읍니다. */
+async function openAs(name: keyof typeof personas) {
+  const session = await shared.newContext({
+    ...boundary.contextOptions,
+    viewport: viewports.pc,
+    acceptDownloads: true,
+  });
+  await session.addCookies(
+    (await cookie(name)).split("; ").map((pair) => ({
+      name: pair.slice(0, pair.indexOf("=")),
+      value: pair.slice(pair.indexOf("=") + 1),
+      url: origin,
+    })),
+  );
+  const opened = await session.newPage();
+  collect(opened);
+  return opened;
+}
+
+function collect(target: Page) {
+  target.on("response", (response) => {
+    if (!response.url().startsWith(origin) || response.url().includes("/_next/")) return;
+    void response.text().then(
+      (body) => received.push(body),
+      () => undefined,
+    );
+  });
+}
+
 /** 화면에 가로 넘침이 없는지 확인하고, 요청하면 합성 데이터 화면을 저장합니다. */
 async function shot(name: string, target: Page = page) {
   for (const [kind, size] of Object.entries(viewports)) {
@@ -72,6 +102,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async ({ browser }) => {
   await control({ enabled: false });
   boundary = await startBrowserBoundary([origin]);
+  shared = browser;
   context = await browser.newContext({
     ...boundary.contextOptions,
     viewport: viewports.pc,
@@ -86,13 +117,7 @@ test.beforeAll(async ({ browser }) => {
   );
   page = await context.newPage();
   // 클라이언트가 받는 모든 앱 응답 본문(HTML·RSC·Action)을 모아 원본 식별자 노출을 검사합니다.
-  page.on("response", (response) => {
-    if (!response.url().startsWith(origin) || response.url().includes("/_next/")) return;
-    void response.text().then(
-      (body) => received.push(body),
-      () => undefined,
-    );
-  });
+  collect(page);
 });
 
 test.afterAll(async () => {
@@ -289,6 +314,169 @@ test("원본이 바뀌면 재확인하고 다시 승인한다", async () => {
   await expect(page.getByText("연결한 뒤 원본이 바뀌었습니다.")).toHaveCount(0);
   await page.getByRole("button", { name: "시험 학생 가 연결 해제" }).click();
   await expect(page.getByText("연결된 학적이 없습니다(미연결).")).toBeVisible();
+});
+
+test("학생·교수 열람 플래그가 꺼지면 화면·다운로드가 404이고 허용 관리가 없다", async () => {
+  await control({ changed: "" });
+  const final = await itemId("합성 고전 서평");
+  for (const [path, name] of [
+    [`/api/academic/archive/mine/${final}/file`, "studentA"],
+    [`/api/academic/archive/review/${final}/file`, "faculty"],
+  ] as const) {
+    expect((await get(path, name)).status, path).toBe(404);
+  }
+  const student = await openAs("studentA");
+  for (const path of ["/member/archive", "/member/archive/review"]) {
+    await student.goto(`${origin}${path}`);
+    await expect(student.getByText("요청하신 페이지를 찾을 수 없습니다.")).toBeVisible();
+  }
+  await student.context().close();
+  await page.goto(`${origin}${BASE}/${final}`);
+  await expect(page.getByRole("heading", { name: "교수 열람 허용" })).toHaveCount(0);
+});
+
+test("학생은 본인 연결분만, 교수는 계정 연결과 항목별 허용이 있을 때만 본다", async () => {
+  await control({ studentPortal: true, facultyPortal: true });
+  // 원본을 처음 내용으로 되돌렸으므로 다시 동기화한 뒤 연결합니다.
+  await page.goto(`${origin}${BASE}/sync`);
+  await page.getByRole("button", { name: "미리 보기" }).click();
+  await control({
+    approvedPlanHash: (await page.getByText(/^계획 식별값:/).innerText()).split(": ")[1],
+  });
+  await page.getByRole("button", { name: "다시 미리 보기" }).click();
+  await page.getByLabel("미리보기의 추가·갱신 건수와 검토 항목을 확인했습니다.").check();
+  await page.getByRole("button", { name: "확인한 계획 반영" }).click();
+  await expect(page.getByText("반영했습니다. 추가 0건 · 갱신 1건.")).toBeVisible();
+  await control({ approvedPlanHash: "" });
+
+  const final = await itemId("합성 고전 서평");
+  const group = await itemId("합성 조별 발표");
+  const draft = await itemId("합성 고전 서평", "PREVIOUS");
+  await page.goto(`${origin}${BASE}/${final}`);
+  await expect(page.getByText("더 허용할 수 있는 계정 연결 교수가 없습니다.")).toBeVisible();
+  await page.getByLabel("연결할 학생").selectOption({ label: studentA });
+  await page.getByLabel("근거를 확인했으며").check();
+  await page.getByRole("button", { name: "연결 승인" }).click();
+  await expect(page.getByRole("button", { name: "시험 학생 가 연결 해제" })).toBeVisible();
+
+  const student = await openAs("studentA");
+  await student.goto(`${origin}/mypage`);
+  await student.getByRole("link", { name: "내 과거 과제 보기" }).click();
+  const list = student.getByRole("list", { name: "과거 과제" }).getByRole("listitem");
+  await expect(list).toHaveCount(2); // 최종본과 직접 연결한 조 과제. 이전 버전은 없습니다.
+  await expect(student.getByText("가상학생")).toHaveCount(0);
+  await shot("09-student-list", student);
+  await student.getByLabel("분야").selectOption("고전");
+  await student.getByRole("searchbox", { name: "과제명" }).fill("서평");
+  await student.getByLabel("수업일").fill("2025-03-08");
+  await student.getByRole("button", { name: "조회" }).click();
+  await expect(list).toHaveCount(1);
+  const [download] = await Promise.all([
+    student.waitForEvent("download"),
+    student.getByRole("link", { name: `${title} 내려받기` }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("과거 과제.pdf");
+  expect(readFileSync(await download.path(), "utf8")).toBe(archiveFiles[0].content);
+
+  const mine = (id: string) => `/api/academic/archive/mine/${id}/file`;
+  const review = (id: string) => `/api/academic/archive/review/${id}/file`;
+  expect((await get(mine(draft), "studentA")).status).toBe(404);
+  // 같은 기수의 다른 학생(조 과제 미연결 조원 포함)과 다른 기수는 볼 수 없습니다.
+  for (const name of ["peerA", "studentB"] as const) {
+    for (const id of [final, group]) expect((await get(mine(id), name)).status, name).toBe(404);
+    const other = await openAs(name);
+    await other.goto(`${origin}/member/archive`);
+    await expect(other.getByText("열람할 수 있는 과거 과제가 없습니다.")).toBeVisible();
+    await other.context().close();
+  }
+  expect((await get(mine(final))).status).toBe(401);
+  expect((await get(mine(final), "admin")).status).toBe(403);
+  expect((await get(review(final), "admin")).status).toBe(404);
+
+  // 교수: 역할·시트 표기·계정 연결만으로는 빈 목록입니다.
+  await sql(`INSERT INTO academic_faculty_account_links(faculty_id,user_id,valid_from,
+    verification_method,evidence_reference,verified_by_user_id) VALUES ('${qaIds.content.faculty}',
+    '${personas.faculty.id}',now() - interval '1 hour','IN_PERSON',gen_random_uuid(),
+    '${personas.manager.id}')`);
+  // 계정 연결만으로는 후보에 나타나지 않습니다. 같은 기수의 검토 과제와 지정을 준비합니다.
+  await page.goto(`${origin}${BASE}/${final}`);
+  await expect(page.getByLabel("허용할 교수")).toHaveCount(0);
+  await sql(
+    `UPDATE schedule_events SET event_date = TIMESTAMP '2025-03-08 01:00' WHERE id = '${qaIds.event}'`,
+  );
+  await sql(`INSERT INTO assignments(id,cohort_id,schedule_event_id,title,due_at,created_by_user_id)
+    VALUES ('16400000-0000-4000-8000-000000000099','${qaIds.cohortA}','${qaIds.event}',
+      '합성 아카이브 검토',now()+interval '1 day','${personas.manager.id}')`);
+  await sql(
+    `SELECT publish_academic_assignment('16400000-0000-4000-8000-000000000099','${personas.manager.id}')`,
+  );
+  await sql(`INSERT INTO academic_class_reviewer_designations(faculty_id,schedule_event_id,valid_from,designated_by_user_id)
+    VALUES ('${qaIds.content.faculty}','${qaIds.event}',now(),'${personas.manager.id}');`);
+  const faculty = await openAs("faculty");
+  await faculty.goto(`${origin}/member/archive/review`);
+  await expect(faculty.getByText("열람이 허용된 과거 과제가 없습니다.")).toBeVisible();
+  expect((await get(review(final), "faculty")).status).toBe(404);
+
+  await page.goto(`${origin}${BASE}/${final}`);
+  await page.getByLabel("허용할 교수").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "열람 허용", exact: true }).click();
+  await expect(page.getByText("교수 열람을 허용했습니다.")).toBeVisible();
+  await shot("10-faculty-grant");
+  await faculty.reload();
+  await expect(faculty.getByRole("list", { name: "과거 과제" }).getByRole("listitem")).toHaveCount(
+    1,
+  );
+  await shot("11-faculty-list", faculty);
+  expect((await get(review(final), "faculty")).status).toBe(200);
+  expect((await get(review(group), "faculty")).status).toBe(404);
+
+  // 두 계정 모두 허용된 같은 파일로 역할별 중단과 재개를 확인합니다.
+  await control({ studentPortal: false });
+  expect((await get(mine(final), "studentA")).status).toBe(404);
+  expect((await get(review(final), "faculty")).status).toBe(200);
+  await control({ studentPortal: true, facultyPortal: false });
+  expect((await get(mine(final), "studentA")).status).toBe(200);
+  expect((await get(review(final), "faculty")).status).toBe(404);
+  await page.reload();
+  await expect(page.getByLabel("허용할 교수")).toHaveCount(0);
+  await page.getByRole("button", { name: /열람 철회$/ }).click();
+  await expect(page.getByRole("heading", { name: "교수 열람 허용" })).toHaveCount(0);
+  await control({ facultyPortal: true });
+  await page.reload();
+  await faculty.reload();
+  await expect(faculty.getByText("열람이 허용된 과거 과제가 없습니다.")).toBeVisible();
+  expect((await get(review(final), "faculty")).status).toBe(404);
+
+  // 다시 허용한 뒤 계정 연결이 만료되면 거부합니다.
+  await page.getByLabel("허용할 교수").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "열람 허용", exact: true }).click();
+  await expect(page.getByText("교수 열람을 허용했습니다.")).toBeVisible();
+  expect((await get(review(final), "faculty")).status).toBe(200);
+  await sql(`UPDATE academic_faculty_account_links SET valid_to=now(), ended_at=now(),
+    ended_by_user_id='${personas.manager.id}', end_reason='합성 종료'`);
+  expect((await get(review(final), "faculty")).status).toBe(404);
+
+  // 원본이 바뀌어 재확인 상태가 되면 학생에게도 보이지 않습니다.
+  await control({ changed: archiveFiles[0].id });
+  await page.goto(`${origin}${BASE}/sync`);
+  await page.getByRole("button", { name: "미리 보기" }).click();
+  await control({
+    approvedPlanHash: (await page.getByText(/^계획 식별값:/).innerText()).split(": ")[1],
+  });
+  await page.getByRole("button", { name: "다시 미리 보기" }).click();
+  await page.getByLabel("미리보기의 추가·갱신 건수와 검토 항목을 확인했습니다.").check();
+  await page.getByRole("button", { name: "확인한 계획 반영" }).click();
+  await expect(page.getByText("반영했습니다. 추가 0건 · 갱신 1건.")).toBeVisible();
+  await control({ approvedPlanHash: "" });
+  await student.goto(`${origin}/member/archive`);
+  await expect(list).toHaveCount(1);
+  await expect(student.getByText(title)).toHaveCount(0);
+  expect((await get(mine(final), "studentA")).status).toBe(404);
+
+  await control({ studentPortal: false, facultyPortal: false });
+  expect((await get(mine(group), "studentA")).status).toBe(404);
+  await student.context().close();
+  await faculty.context().close();
 });
 
 test("클라이언트가 받은 응답에 원본 식별자·출처 키·토큰이 없다", async () => {

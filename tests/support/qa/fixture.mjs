@@ -18,6 +18,9 @@ export function installQaEnvironmentFixture(cluster, repository) {
     "migrate-mobile-sessions.sql",
     "migrate-class-log-documents.sql",
     "migrate-class-log-document-requests.sql",
+    // 아카이브의 교수 열람은 #165 운영 인력·#161 계정 연결 표를 씁니다.
+    "migrate-academic-staff-assignments.sql",
+    "migrate-academic-faculty-reviewers.sql",
     "migrate-academic-archive.sql",
   ]) {
     cluster.sql(readFileSync(`${repository}/scripts/${file}`, "utf8"));

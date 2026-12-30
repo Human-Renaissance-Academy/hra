@@ -18,6 +18,7 @@ import {
   unavailableReason,
 } from "@/features/academics/archive/labels";
 import { formatKstDateTime } from "@/lib/date-time";
+import { FacultyForms } from "../_components/faculty-forms";
 import { LinkForms } from "../_components/link-forms";
 
 export const metadata: Metadata = { title: "과거 과제 상세" };
@@ -145,6 +146,16 @@ export default async function ArchiveItemPage({ params }: { params: Promise<{ id
         links={item.links}
         candidates={item.candidates}
       />
+
+      {item.faculty && (
+        <FacultyForms
+          key={`faculty-${item.id}`}
+          itemId={item.id}
+          rowVersion={item.rowVersion}
+          previous={item.versionStatus === "PREVIOUS"}
+          {...item.faculty}
+        />
+      )}
     </div>
   );
 }
