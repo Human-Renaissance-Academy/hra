@@ -6,6 +6,7 @@ import { z } from "zod/v4";
 import { requireAdmin } from "@/lib/admin";
 import { auth } from "@/lib/auth";
 import { getAdminMutationTarget, updateAdminMaterial, deleteAdminMaterial } from "@/features/class-materials/admin/service";
+import { materialScopeMode } from "@/features/class-materials/scope";
 import { createUploadedMaterial } from "@/features/class-materials/upload/service";
 import { logServerError } from "@/lib/errors";
 import { validateResourceUploadReference } from "@/lib/resource-upload-server";
@@ -81,8 +82,11 @@ export async function createClassMaterial(
   }
 
   try {
+    if (materialScopeMode() !== "legacy" && (!parsed.data.classDate || !z.iso.date().safeParse(parsed.data.classDate).success)) {
+      return { success: false, error: "등록된 수업 날짜를 선택해 주세요." };
+    }
     const classDateObj = parsed.data.classDate
-      ? new Date(`${parsed.data.classDate}T00:00:00`)
+      ? new Date(`${parsed.data.classDate}T00:00:00${materialScopeMode() === "legacy" ? "" : "Z"}`)
       : null;
 
     if (classDateObj && Number.isNaN(classDateObj.getTime())) {
@@ -109,6 +113,9 @@ export async function createClassMaterial(
 
     return { success: true };
   } catch (error) {
+    if (error instanceof Error && error.message === "MATERIAL_SCOPE_REQUIRED") {
+      return { success: false, error: "해당 날짜의 담당 수업을 하나로 확인할 수 없습니다. 학사 담당자에게 문의해 주세요." };
+    }
     logServerError("class-materials/create", error, {
       audience: parsed.data.audience,
       hasUploadedBlob: true,
@@ -168,7 +175,7 @@ export async function updateClassMaterial(id: string, formData: FormData): Promi
       lectureTitle: parsed.data.lectureTitle === "" || parsed.data.lectureTitle === undefined ? null : parsed.data.lectureTitle,
       audience: parsed.data.audience,
       // 관리자 폼에는 날짜 입력이 없으므로 필드가 빠졌다면 기존 날짜를 보존합니다.
-      classDate: formData.has("classDate") ? classDateObj : target.classDate,
+      classDate: materialScopeMode() === "legacy" && formData.has("classDate") ? classDateObj : target.classDate,
     };
 
     const fileEntry = formData.get("file");

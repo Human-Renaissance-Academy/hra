@@ -103,6 +103,7 @@ export function ClassMaterialForm({ action, defaultValues, userId }: ClassMateri
             />
           </div>
 
+          {!defaultValues && <div className="space-y-2"><Label htmlFor="classDate">수업 날짜</Label><Input id="classDate" name="classDate" type="date" /></div>}
           <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="weekNumber" className="text-slate-700">
