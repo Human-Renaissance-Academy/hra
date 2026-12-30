@@ -184,6 +184,16 @@
       ]
     },
     {
+      "ref": "scripts/migrate-class-material-scopes.sql",
+      "phase": "academic",
+      "fresh": { "disposition": "unresolved", "required": true, "reason": "#718 기수 분류와 기존 자료 복구 검증 전에는 운영에 적용하지 않는다." },
+      "objects": ["class-material-scopes", "class-material-scope-function", "class-material-scope-trigger"],
+      "requires": ["web-base", "academic-students", "academic-faculty-review-tables"],
+      "checks": ["재적용, 누락 자료 비공개, 기수 변경과 수업 지정 철회 회귀를 확인한다."],
+      "evidence": [{ "file": "scripts/migrate-class-material-scopes.sql", "line": 1, "note": "수업·기수별 강의자료 연결 후보 원문이다." }],
+      "unresolved": ["#280 운영 승인과 기존 자료 분류, 복구 검증이 필요하다."]
+    },
+    {
       "ref": "scripts/migrate-academic-archive.sql",
       "phase": "academic",
       "fresh": {
@@ -2270,6 +2280,39 @@
       "requiredForFresh": true
     },
     {
+      "id": "class-material-scopes",
+      "kind": "table-set",
+      "names": ["public.class_material_scopes"],
+      "owner": "scripts/migrate-class-material-scopes.sql",
+      "definitions": [{ "source": "scripts/migrate-class-material-scopes.sql", "relationship": "primary", "reason": "기수와 수업을 강의자료에 연결한다." }],
+      "requires": ["web-base", "academic-students", "academic-faculty-review-tables"],
+      "checks": ["기수·수업 외래키 및 자료별 단일 연결을 확인한다."],
+      "unresolved": ["운영 기수 분류와 복구 검증은 #718에서 추적한다."],
+      "requiredForFresh": true
+    },
+    {
+      "id": "class-material-scope-trigger",
+      "kind": "trigger-set",
+      "names": ["public.class_materials.class_material_scope_required"],
+      "owner": "scripts/migrate-class-material-scopes.sql",
+      "definitions": [{ "source": "scripts/migrate-class-material-scopes.sql", "relationship": "primary", "reason": "수업 범위가 누락된 신규 등록을 거부한다." }],
+      "requires": ["web-base", "academic-students", "academic-faculty-review-tables"],
+      "checks": ["기수·수업 외래키 및 자료별 단일 연결을 확인한다."],
+      "unresolved": ["운영 기수 분류와 복구 검증은 #718에서 추적한다."],
+      "requiredForFresh": true
+    },
+    {
+      "id": "class-material-scope-function",
+      "kind": "function-set",
+      "names": ["public.require_class_material_scope"],
+      "owner": "scripts/migrate-class-material-scopes.sql",
+      "definitions": [{ "source": "scripts/migrate-class-material-scopes.sql", "relationship": "primary", "reason": "수업 범위가 누락된 신규 등록을 거부한다." }],
+      "requires": ["web-base", "academic-students", "academic-faculty-review-tables"],
+      "checks": ["기수·수업 외래키 및 자료별 단일 연결을 확인한다."],
+      "unresolved": ["운영 기수 분류와 복구 검증은 #718에서 추적한다."],
+      "requiredForFresh": true
+    },
+    {
       "id": "academic-archive-tables",
       "kind": "table-set",
       "names": ["public.academic_archive_items", "public.academic_archive_links", "public.academic_archive_access_log"],
@@ -3964,6 +4007,7 @@
         { "ref": "scripts/migrate-academic-faculty-reviewers.sql", "reason": "G2 교수 과제 검토 권한 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-staff-assignments.sql", "reason": "G2 운영 인력 배정 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-attendance.sql", "reason": "G2 출결 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
+        { "ref": "scripts/migrate-class-material-scopes.sql", "reason": "#718 별도 기수 배정 검증용이며 기존 fixture 설치 범위에 포함하지 않는다." },
         { "ref": "scripts/migrate-academic-archive.sql", "reason": "#164 아카이브 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-completion.sql", "reason": "G3 수료 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-mobile-sessions.sql", "reason": "이 기존 학사 fixture는 모바일 로그인 설치를 수행하지 않는다." },
@@ -4167,6 +4211,7 @@
         { "ref": "scripts/migrate-academic-faculty-reviewers.sql", "reason": "G2 교수 과제 검토 권한 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-staff-assignments.sql", "reason": "G2 운영 인력 배정 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-attendance.sql", "reason": "G2 출결 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
+        { "ref": "scripts/migrate-class-material-scopes.sql", "reason": "#718 별도 기수 배정 검증용이며 기존 fixture 설치 범위에 포함하지 않는다." },
         { "ref": "scripts/migrate-academic-archive.sql", "reason": "#164 아카이브 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-academic-completion.sql", "reason": "G3 수료 후보는 이 fixture 범위 밖이며 전용 격리 회귀로 검증한다. fresh bundle·운영 편입은 미해결이다." },
         { "ref": "scripts/migrate-mobile-sessions.sql", "reason": "이 기존 경로 fixture는 모바일 로그인 설치를 수행하지 않는다." },

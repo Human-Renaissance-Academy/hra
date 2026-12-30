@@ -100,107 +100,55 @@ try {
   if (rows.some((r) => r.tablename === "hra_qa_712")) {
     const marker = (await q("select project from hra_qa_712")).rows;
     if (marker.length !== 1 || marker[0].project !== env.VERCEL_PROJECT_ID) throw Error();
-  } else {
-    if (rows.length) throw Error();
-    const parts = [];
-    installAcademicG1Base({ sql: (s) => parts.push(s) });
-    const migrations = [
-      ...academicG1Migrations,
-      "migrate-academic-staff-assignments.sql",
-      "migrate-academic-faculty-reviewers.sql",
-      "migrate-academic-assignment-reviews.sql",
-    ];
-    const unwrap = (s) => s.replace(/^BEGIN;\s*$/gm, "").replace(/^COMMIT;\s*$/gm, "");
+    stage = "QA 718";
+    // 전용 프로젝트와 기존 합성 계정에 한정. 운영 데이터와 실제 Google은 사용하지 않는다.
+    const emails=roles.map(([name])=>name.toLowerCase()+"@hra-712.invalid");
+    const actors=(await q("select id,email from users where email=any($1::text[])",[emails])).rows;
+    if(actors.length!==6 || process.env.ACADEMIC_ARCHIVE_GOOGLE_PRIVATE_KEY) throw Error();
+    if(process.argv.includes("--close")){
+      await q("update users set password_hash=null,session_version=session_version+1 where email=any($1::text[])",[emails]);
+      if((await q("select 1 from users where password_hash is not null and email=any($1::text[])",[emails])).rowCount)throw Error();
+      console.log("QA 718 disabled");
+      await db.end();
+      process.exit(0);
+    }
+    for(const name of ["migrate-academic-archive.sql","migrate-class-material-scopes.sql"]){
+      stage=name;
+      await q(readFileSync("scripts/"+name,"utf8"));
+    }
     await q("BEGIN");
-    stage = "base";
-    for (const s of parts) await q(unwrap(s));
-    await q(`CREATE TABLE faculty(id uuid primary key,name text not null);
- CREATE TABLE hra_qa_712(project text primary key);
- CREATE TABLE class_logs(id uuid primary key,title text,class_date timestamp,created_at timestamp,author_id uuid,cohort_id uuid);
- CREATE TABLE weekly_texts(id uuid primary key,title text,body text,file_url text,class_date timestamp,created_at timestamp,cohort_id uuid,text_type text);
- CREATE TABLE report_templates(id uuid primary key,title text,category text,slug text,published boolean,"order" integer,created_at timestamp);
- CREATE TABLE markdown_image_assets(id uuid primary key default gen_random_uuid(),url text unique,uploaded_by_id uuid,created_at timestamptz default now(),deleted_at timestamptz);
- ALTER TABLE guidebooks ADD title text, ADD created_at timestamp;
- ALTER TABLE class_materials ALTER id SET DEFAULT gen_random_uuid(), ADD created_at timestamp default now(), ADD updated_at timestamp default now(), ADD class_date timestamp, ADD week_number integer, ADD lecture_title text, ADD uploaded_by_id uuid, ADD "order" integer default 0;
- DELETE FROM class_materials; DELETE FROM guidebooks;
- UPDATE users SET password_hash=NULL;`);
-    for (const name of migrations) {
-      stage = name;
-      const sql = unwrap(readFileSync("scripts/" + name, "utf8"));
-      if (/^(BEGIN|COMMIT);/m.test(sql)) throw Error();
-      await q(sql);
+    const manager=actors.find(a=>a.email===emails[5]).id;
+    for(const [num,student,teacher] of [[20,0,3],[21,2,4]]){
+      stage="qa event "+num;
+      const events=(await q("select s.id,s.cohort_id,(s.event_date at time zone 'UTC' at time zone 'Asia/Seoul')::date::text as day from schedule_events s join cohorts c on c.id=s.cohort_id where s.title=$1 and c.name=$2",[num+"기 QA 수업",num+"기"])).rows;
+      if(events.length!==1)throw Error();
+      const [event]=events;
+      const sourceDigest=createHash("sha256").update("hra718-"+num).digest("hex");
+      const exists=await q("select id from academic_archive_items where source_key=$1",[sourceDigest]);
+      if(exists.rowCount===1)continue;
+      stage="qa private resource";
+      const {put}=await import("@vercel/blob");
+      const blob=await put("qa-718/"+num+"-"+randomUUID()+".pdf",resourceQaPdfBytes(),{access:"private",token:env.RESOURCE_PRIVATE_READ_WRITE_TOKEN,contentType:"application/pdf"});
+      if(new URL(blob.url).hostname!==env.RESOURCE_PRIVATE_BLOB_HOST)throw Error();
+      const m=randomUUID();
+      await q("insert into class_materials(id,title,file_url,file_name,audience,class_date) values($1,$2,$3,'qa.pdf','STUDENT',$4)",[m,num+"기 합성 강의자료",blob.url,event.day]);
+      await q("insert into class_material_scopes values($1,$2,$3)",[m,event.id,event.cohort_id]);
+      stage="qa archive";
+      const item=randomUUID(), pdf=resourceQaPdfBytes();
+      await q(`insert into academic_archive_items(id,source_scope,source_key,drive_file_id,head_revision_id,sha256,mime_type,size_bytes,file_name,cohort,class_date,professor,field,assignment_title,group_label,unit,submitters,version_status,availability,has_mail_reference,issues,content_hash,access_status,source_status,link_status)
+        values($1,$2,$2,$3,'1',$4,'application/pdf',$5,'qa-synthetic.pdf',$6,$7,'합성 교수','문학',$8,'개인','INDIVIDUAL','[]','FINAL','DRIVE',false,'[]',$2,'ACCESSIBLE','PRESENT','LINKED')`,[item,sourceDigest,"synthetic-718-"+num,createHash("sha256").update(pdf).digest("hex"),pdf.length,num,event.day,num+"기 합성 서평"]);
+      const linked=await q(`insert into academic_archive_links(item_id,enrollment_id,linked_by) select $1,e.id,$2 from cohort_enrollments e join academic_students a on a.id=e.student_id join users u on u.id=a.user_id where u.email=$3 and e.cohort_id=$4`,[item,manager,emails[student],event.cohort_id]);
+      if(linked.rowCount!==1)throw Error();
+      stage="qa faculty "+num;
+      const granted=await q(`insert into academic_archive_faculty_grants(item_id,faculty_id,review_target,granted_by) select $1,f.faculty_id,f.target,$2 from list_academic_archive_grantable_faculty($1) f join users u on u.id=f.user_id where u.email=$3 and f.assignment_title=$4`,[item,manager,emails[teacher],num+"기 실습 과제"]);
+      if(granted.rowCount!==1)throw Error();
     }
-    stage = "identities";
-    users.second = { id: randomUUID() };
-    await q(
-      "insert into users(id,name,email,role) values($1,'QA','second@test.invalid','FACULTY')",
-      [users.second.id],
-    );
-    for (const [key, label] of roles) {
-      await q("update users set email=$1,name=$2,password_hash=$3 where id=$4", [
-        key.toLowerCase() + "@hra-712.invalid",
-        label,
-        hashSync(env.HRA_QA_PASSWORD, 12),
-        users[key].id,
-      ]);
-    }
-    const manager = users.manager.id;
-    const approver = users.faculty.id;
-    stage = "designation";
-    await q(
-      "select designate_academic_operations_manager($1,$2,$2,$3,$4,NULL,NULL,'IN_PERSON',$5)",
-      [randomUUID(), approver, randomUUID(), manager, randomUUID()],
-    );
-    for (const [cohort, teacher, students, num] of [
-      [ids.cohortA, approver, ["studentA", "peerA"], 20],
-      [ids.cohortB, users.second.id, ["studentB"], 21],
-    ]) {
-      stage = "cohort " + num;
-      await q("update cohorts set name=$1 where id=$2", [num + "기", cohort]);
-      for (const key of students) {
-        const id = randomUUID();
-        await q("update users set cohort_id=$1 where id=$2", [cohort, users[key].id]);
-        await q("insert into academic_students(id,user_id,display_name) values($1,$2,$3)", [
-          id,
-          users[key].id,
-          roles.find((a) => a[0] === key)[1],
-        ]);
-        await q(
-          "insert into cohort_enrollments(student_id,cohort_id,created_by_user_id) values($1,$2,$3)",
-          [id, cohort, manager],
-        );
-      }
-      const event = randomUUID(),
-        faculty = randomUUID(),
-        assignment = randomUUID();
-      await q(
-        "insert into schedule_events(id,cohort_id,title,event_date,event_type) values($1,$2,$3,now(),'CLASS')",
-        [event, cohort, num + "기 QA 수업"],
-      );
-      await q("insert into faculty values($1,$2)", [faculty, num + "기 교수"]);
-      await q("select link_academic_faculty_account($1,$2,$3,$4,$5,NULL,NULL,'IN_PERSON',$6)", [
-        randomUUID(),
-        manager,
-        randomUUID(),
-        faculty,
-        teacher,
-        randomUUID(),
-      ]);
-      await q("select designate_academic_class_reviewer($1,$2,$3,$4,$5,NULL,NULL,NULL)", [
-        randomUUID(),
-        manager,
-        randomUUID(),
-        faculty,
-        event,
-      ]);
-      await q(
-        "insert into assignments(id,cohort_id,schedule_event_id,title,due_at,created_by_user_id) values($1,$2,$3,$4,now()+interval '1 day',$5)",
-        [assignment, cohort, event, num + "기 실습 과제", manager],
-      );
-      await q("select publish_academic_assignment($1,$2)", [assignment, manager]);
-    }
-    await q("insert into hra_qa_712 values($1)", [env.VERCEL_PROJECT_ID]);
+    stage="qa sign in";
+    const password=createHash("sha256").update(env.HRA_QA_PASSWORD+env.HRA_QA_UNTIL).digest("hex");
+    await q("update users set password_hash=$1,session_version=session_version+1 where email=any($2::text[])",[hashSync(password,12),emails]);
     await q("COMMIT");
+  } else {
+    throw Error("QA marker missing");
   }
   console.log("QA schema ready");
 } catch (e) {
@@ -253,7 +201,7 @@ replace(
 replace("src/proxy.ts", "matcher: [", 'matcher: ["/api/:path*",');
 writeFileSync(
   "src/app/(auth)/login/page.tsx",
-  'import { auth,signIn,signOut } from "@/lib/auth";\nconst roles=[["studentA","20기 학생 가"],["peerA","20기 학생 나"],["studentB","21기 학생"],["faculty","20기 교수"],["second","21기 교수"],["manager","학사 운영 담당"]] as const;\nfunction check(){\n if(process.env.VERCEL_PROJECT_ID!=="QA_PROJECT_PIN" || process.env.VERCEL_ENV!=="preview" || !(Number(process.env.HRA_QA_UNTIL)>Date.now()) || !process.env.HRA_QA_PASSWORD)throw Error("QA closed");\n}\nasync function enter(form:FormData){\n "use server";\n check();\n const who=roles.find(([id])=>id===form.get("actor"));\n if(!who||await auth()) throw Error("Sign out first");\n await signIn("credentials",{email:who[0].toLowerCase()+"@hra-712.invalid",password:process.env.HRA_QA_PASSWORD,redirectTo:who[0]==="manager"?"/member/academic-operations/feedback":"/resources"});\n}\nasync function leave(){\n "use server";\n check();\n await signOut({redirectTo:"/login"});\n}\nexport const dynamic="force-dynamic";\nexport default async function LoginPage(){\n check();\n const session=await auth();\n return <section className="mx-auto max-w-lg rounded-lg bg-white p-5 text-slate-950">\n <h1 className="text-xl font-bold">HRA · Preview 테스트 로그인</h1>\n <p>합성 계정 전용 · 실제 개인정보 입력 금지</p>\n <a href="/qa-712.pdf" className="underline" download="qa-712.pdf">시나리오용 PDF 다운로드</a>\n {session?<form action={leave}><p>{session.user?.name}</p><button className="p-3 underline">로그아웃</button></form>:\n <form action={enter} className="grid gap-2 py-4">{roles.map(([id,name])=><button key={id} name="actor" value={id} className="rounded bg-blue-800 p-2 text-white">{name} 로그인</button>)}</form>}\n </section>\n}'.replaceAll(
+  'import { auth,signIn,signOut } from "@/lib/auth";\nconst roles=[["studentA","20기 학생 가"],["peerA","20기 학생 나"],["studentB","21기 학생"],["faculty","20기 교수"],["second","21기 교수"],["manager","학사 운영 담당"]] as const;\nfunction check(){\n if(process.env.VERCEL_PROJECT_ID!=="QA_PROJECT_PIN" || process.env.VERCEL_ENV!=="preview" || !(Number(process.env.HRA_QA_UNTIL)>Date.now()) || !process.env.HRA_QA_PASSWORD)throw Error("QA closed");\n}\nasync function enter(form:FormData){\n "use server";\n check();\n const who=roles.find(([id])=>id===form.get("actor"));\n if(!who||await auth()) throw Error("Sign out first");\n await signIn("credentials",{email:who[0].toLowerCase()+"@hra-712.invalid",password:(await import("node:crypto")).createHash("sha256").update(process.env.HRA_QA_PASSWORD+String(process.env.HRA_QA_UNTIL)).digest("hex"),redirectTo:who[0]==="manager"?"/member/academic-operations/feedback":"/resources"});\n}\nasync function leave(){\n "use server";\n check();\n await signOut({redirectTo:"/login"});\n}\nexport const dynamic="force-dynamic";\nexport default async function LoginPage(){\n check();\n const session=await auth();\n return <section className="mx-auto max-w-lg rounded-lg bg-white p-5 text-slate-950">\n <h1 className="text-xl font-bold">HRA · Preview 테스트 로그인</h1>\n <p>합성 계정 전용 · 실제 개인정보 입력 금지</p>\n <a href="/qa-712.pdf" className="underline" download="qa-712.pdf">시나리오용 PDF 다운로드</a>\n {session?<form action={leave}><p>{session.user?.name}</p><button className="p-3 underline">로그아웃</button></form>:\n <form action={enter} className="grid gap-2 py-4">{roles.map(([id,name])=><button key={id} name="actor" value={id} className="rounded bg-blue-800 p-2 text-white">{name} 로그인</button>)}</form>}\n </section>\n}'.replaceAll(
     "QA_PROJECT_PIN",
     env.VERCEL_PROJECT_ID,
   ),
@@ -293,3 +241,14 @@ export default function QaPdf(){
  return <aside className="fixed bottom-1 left-1 z-50 bg-white text-sm text-black"><button type="button" onClick={choose} className="border p-2">QA PDF 선택</button><span role="status">{status}</span></aside>
 }`,
 );
+
+// 합성 PDF만 사용하며 운영 빌드에는 반영하지 않습니다.
+const pdf=JSON.stringify(resourceQaPdfBytes().toString("utf8"));
+writeFileSync("src/features/academics/archive/provider-config.ts",
+readFileSync("src/features/academics/archive/provider-config.ts","utf8").split("export function getConfiguredArchiveSource")[0]+
+`import {createFakeArchiveProvider} from "./fake-provider";
+export function getConfiguredArchiveSource(): ArchiveSource {
+ if(process.env.VERCEL_ENV !== "preview" || process.env.VERCEL_PROJECT_ID !== "${env.VERCEL_PROJECT_ID}" || !(Number(process.env.HRA_QA_UNTIL)>Date.now()))throw new ArchiveServiceError("NOT_CONFIGURED");
+ const content=${pdf};
+ return {scope:"qa",synthetic:true,provider:createFakeArchiveProvider({files:{"synthetic-718-20":{name:"qa.pdf",content},"synthetic-718-21":{name:"qa.pdf",content}}})};
+}`);
