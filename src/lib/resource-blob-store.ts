@@ -15,6 +15,10 @@ export function resourceUploadStore(): ResourceBlobStore {
     // NODE_ENV=production만으로 판별하면 Preview까지 차단하므로 VERCEL_ENV를 사용합니다.
     // 과거 공개 파일의 읽기·점진적 이전은 별도 경로에서 수행되며 이 검사는
     // 기존 URL을 이미 비공개로 전환했다고 보증하지 않습니다.
+    const scope = process.env.CLASS_MATERIAL_SCOPE_ENABLED;
+    if (scope !== undefined && scope !== "false") {
+      throw new Error("기수 제한 사용 중에는 비공개 자료 저장소가 필요합니다.");
+    }
     if (process.env.VERCEL_ENV === "production") {
       throw new Error("운영 보호 자료 저장소가 비활성화되어 있습니다.");
     }

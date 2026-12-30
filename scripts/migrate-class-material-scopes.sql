@@ -24,4 +24,20 @@ BEGIN
   THEN RAISE EXCEPTION 'class_material_scope_shape_mismatch'; END IF;
 END;
 $verify$;
+-- 등록과 연결을 같은 트랜잭션 안에서 끝내야 합니다. 설정이 꺼진 서버의 저장도 거부합니다.
+CREATE OR REPLACE FUNCTION public.require_class_material_scope()
+RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public AS $scope$
+BEGIN
+  IF EXISTS (SELECT FROM public.class_materials WHERE id = NEW.id) AND NOT EXISTS (
+    SELECT FROM public.class_material_scopes m JOIN public.schedule_events se
+      ON se.id = m.event_id AND se.cohort_id = m.cohort_id
+    WHERE m.material_id = NEW.id AND se.event_type = 'CLASS'
+  ) THEN RAISE EXCEPTION 'class_material_scope_required'; END IF;
+  RETURN NULL;
+END;
+$scope$;
+REVOKE ALL ON FUNCTION public.require_class_material_scope() FROM PUBLIC;
+DROP TRIGGER IF EXISTS class_material_scope_required ON public.class_materials;
+CREATE CONSTRAINT TRIGGER class_material_scope_required AFTER INSERT ON public.class_materials
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.require_class_material_scope();
 COMMIT;

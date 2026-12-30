@@ -57,7 +57,9 @@ export function ClassMaterialForm({ action, defaultValues, userId }: ClassMateri
   const [submissionState, submissionAction, isSubmitting] = useActionState(
     async (_previous: ClassMaterialActionState, formData: FormData) => {
       const prepared = await prepareResourceUpload(formData, "class-materials", userId, !isEdit);
-      return "error" in prepared ? { success: false, error: prepared.error } : action(prepared.formData);
+      return "error" in prepared
+        ? { success: false, error: prepared.error }
+        : action(prepared.formData);
     },
     initialState,
   );
@@ -103,7 +105,12 @@ export function ClassMaterialForm({ action, defaultValues, userId }: ClassMateri
             />
           </div>
 
-          {!defaultValues && <div className="space-y-2"><Label htmlFor="classDate">수업 날짜</Label><Input id="classDate" name="classDate" type="date" /></div>}
+          {!defaultValues && (
+            <div className="space-y-2">
+              <Label htmlFor="classDate">수업 날짜</Label>
+              <Input id="classDate" name="classDate" type="date" />
+            </div>
+          )}
           <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="weekNumber" className="text-slate-700">
@@ -125,13 +132,21 @@ export function ClassMaterialForm({ action, defaultValues, userId }: ClassMateri
               <Label htmlFor="audience" className="text-slate-700">
                 대상
               </Label>
-              <Select name="audience" defaultValue={defaultValues?.audience ?? "STUDENT"} items={{ STUDENT: "학생용", FACULTY: "교수용" }}>
+              <Select
+                name="audience"
+                defaultValue={defaultValues?.audience ?? "STUDENT"}
+                items={{ STUDENT: "학생용", FACULTY: "교수용" }}
+              >
                 <SelectTrigger id="audience" className="h-10 w-full border-slate-300 bg-white">
                   <SelectValue placeholder="대상을 선택하세요" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="STUDENT" label="학생용">학생용</SelectItem>
-                  <SelectItem value="FACULTY" label="교수용">교수용</SelectItem>
+                  <SelectItem value="STUDENT" label="학생용">
+                    학생용
+                  </SelectItem>
+                  <SelectItem value="FACULTY" label="교수용">
+                    교수용
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>

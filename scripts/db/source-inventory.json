@@ -4,7 +4,7 @@
     {
       "path": "scripts/migrate-class-material-scopes.sql",
       "role": "versioned_candidate",
-      "sha256": "5bf32fdd70d19edbaaad7a24e2fcb2dcd0f9f93f96b4415a4cdd267a3a367220",
+      "sha256": "fe130b0aecf4ea027690d822886dae2e274614b192f23e08c397fe9c04a3e51b",
       "id": "class-material-scopes",
       "predecessors": [
         "g1-students",

@@ -64,8 +64,11 @@ it.skipIf(!bin)(
       const migration = readFileSync("scripts/migrate-class-material-scopes.sql", "utf8");
       await run(migration);
       await run(migration);
+      await expect(
+        run(`insert into class_materials values ('${id(7)}','blocked','STUDENT')`),
+      ).rejects.toThrow();
       for (const n of [20, 21]) {
-        await run(`insert into cohorts values ('${id(n)}');
+        await run(`begin; insert into cohorts values ('${id(n)}');
       insert into schedule_events values ('${id(n)}','${id(n)}','2026-03-07 16:00','CLASS');
       insert into users values ('${id(n)}','MEMBER','${id(n)}'),('${id(n + 10)}','FACULTY',null);
       insert into academic_students values ('${id(n)}','${id(n)}');
@@ -73,7 +76,7 @@ it.skipIf(!bin)(
       insert into academic_faculty_account_links values ('${id(n + 10)}','${id(n + 10)}',now(),null);
       insert into academic_class_reviewer_designations values ('${id(n + 10)}','${id(n)}',null,'${id(9)}',now(),null);
       insert into class_materials values ('${id(n)}','${n}A','STUDENT'),('${id(n + 10)}','${n}B','FACULTY');
-      insert into class_material_scopes values ('${id(n)}','${id(n)}','${id(n)}'),('${id(n + 10)}','${id(n)}','${id(n)}');`);
+      insert into class_material_scopes values ('${id(n)}','${id(n)}','${id(n)}'),('${id(n + 10)}','${id(n)}','${id(n)}');commit;`);
       }
       for (const n of [20, 21]) {
         expect(await read(n)).toBe(n + "A");
