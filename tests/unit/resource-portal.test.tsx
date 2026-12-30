@@ -72,7 +72,7 @@ describe("회원 자료실 최소 학사포털", () => {
 
     expect(html).toContain("학생 학습포털");
     expect(html).toContain("20기 · 내 학습자료");
-    expect(html).toContain("내 학습자료 보기");
+    expect(html).toContain("내 기수 주차별 텍스트");
     expect(html).toContain("20기 주간 학습 텍스트");
     expect(html).toContain("학생에게 공유한 강의자료");
     expect(html).not.toContain("다른 기수 텍스트");
@@ -137,6 +137,13 @@ describe("회원 자료실 최소 학사포털", () => {
     expect(html).toContain("/api/resources/weekly-texts/file-1/download");
     expect(html).not.toContain("다운로드 전용 텍스트 2");
     expect(html).not.toContain("다운로드 전용 텍스트 3");
-    expect(html).toContain("download");
+    expect(html).toContain("다운로드 전용 텍스트 1 · 다운로드");
+    for (const title of ["학생에게 공유한 강의자료", "다운로드 전용 텍스트 1"]) {
+      const link = html.split("<a ").find((part) => part.split("</a>")[0].includes(title));
+      expect(link).toContain(" underline ");
+      expect(link).toContain("focus-visible:outline-2");
+      expect(link).toContain("break-words");
+      if (title.startsWith("다운로드")) expect(link).toContain('download=""');
+    }
   });
 });

@@ -47,7 +47,6 @@ const roleBadgeMap = {
   },
 };
 
-
 export default async function AdminUsersPage() {
   const session = await requireAdmin();
   const actor = { userId: session.user.id, role: session.user.role };
@@ -72,8 +71,16 @@ export default async function AdminUsersPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-10">
       <div className="mb-4 sm:mb-6">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">회원 관리</h1>
-        <p className="mt-1 text-sm text-slate-500">전체 회원 목록을 확인하고 역할을 변경하거나 삭제할 수 있습니다.</p>
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+          회원 관리
+        </h1>
+        <p className="mt-2 text-sm text-amber-900">
+          회원 기수를 바꿔도 학적과 과제 대상은 바뀌지 않습니다. 이전 기수 과제가 계속 보일 수
+          있으니 학사 운영 책임자에게 등록 이력 확인을 요청하세요.
+        </p>
+        <p className="mt-1 text-sm text-slate-500">
+          전체 회원 목록을 확인하고 역할을 변경하거나 삭제할 수 있습니다.
+        </p>
       </div>
 
       <Card className="border-slate-200 bg-white py-0 shadow-sm">
@@ -109,7 +116,10 @@ export default async function AdminUsersPage() {
                   rows.map((row) => (
                     <TableRow key={row.id}>
                       <TableCell className="font-medium text-slate-900">
-                        <Link href={`/admin/users/${row.id}`} className="hover:text-[#2563EB] hover:underline">
+                        <Link
+                          href={`/admin/users/${row.id}`}
+                          className="hover:text-[#2563EB] hover:underline"
+                        >
                           {row.name}
                         </Link>
                       </TableCell>

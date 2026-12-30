@@ -5,9 +5,11 @@
  * 사용 위치: /resources/weekly-guide (자료실에서 진입)
  *
  * - 운영자 검수 전에는 게시하지 않으므로 `WEEKLY_GUIDE_ENABLED` 가 정확히 "true"가 아니면 404입니다.
- * - 승인 회원(MEMBER·FACULTY·ADMIN)만 볼 수 있습니다. DB 쓰기·과제 제출·마감 계산은 하지 않습니다.
+ * - 20기 회원과 교수·관리자만 볼 수 있습니다. DB 쓰기·과제 제출·마감 계산은 하지 않습니다.
  * - 기존 '주차별 텍스트'(회원 작성 자료)와 학사 '과제 제출'과는 별개의 화면입니다.
  */
+import { canReadWeeklyGuide } from "@/features/weekly-guide/access";
+import { getResourcesOverview } from "@/features/resources/overview/service";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -93,8 +95,15 @@ function WeekCard({ entry }: { entry: WeeklyGuideEntry }) {
 
 export default async function WeeklyGuidePage({ searchParams }: Props) {
   // 인가를 먼저 검사해 비로그인·승인 대기 사용자에게는 기능 존재 여부를 드러내지 않습니다.
-  await requireSharedResourceReader();
+  const session = await requireSharedResourceReader();
   if (process.env.WEEKLY_GUIDE_ENABLED !== "true") notFound();
+
+  const current = await getResourcesOverview({ userId: session.user.id, role: session.user.role });
+  if (
+    current.kind !== "ok" ||
+    !canReadWeeklyGuide(current.role, current.userCohortId, current.cohorts)
+  )
+    notFound();
 
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim() : "";

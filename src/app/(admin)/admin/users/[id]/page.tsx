@@ -44,11 +44,22 @@ export default async function AdminUserDetailPage({ params }: AdminUserDetailPag
   return (
     <section className="mx-auto max-w-3xl px-4 sm:px-6 py-6 sm:py-10">
       <div className="mb-6">
-        <Button variant="ghost" size="sm" className="mb-4 text-slate-600" render={<Link href="/admin/users" />}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-4 text-slate-600"
+          render={<Link href="/admin/users" />}
+        >
           <ArrowLeft className="mr-1 size-4" />
           회원 목록
         </Button>
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">회원 상세</h1>
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+          회원 상세
+        </h1>
+        <p className="mt-2 text-sm text-amber-900">
+          회원 기수를 바꿔도 학적과 과제 대상은 바뀌지 않습니다. 이전 기수 과제가 계속 보일 수
+          있으니 학사 운영 책임자에게 등록 이력 확인을 요청하세요.
+        </p>
       </div>
 
       <div className="space-y-6">
@@ -83,7 +94,9 @@ export default async function AdminUserDetailPage({ params }: AdminUserDetailPag
                 </div>
                 <div>
                   <p className="text-sm text-slate-500">로그인 방식</p>
-                  <p className="text-slate-700">{isOAuthUser ? "소셜 로그인 (카카오/구글)" : "이메일/비밀번호"}</p>
+                  <p className="text-slate-700">
+                    {isOAuthUser ? "소셜 로그인 (카카오/구글)" : "이메일/비밀번호"}
+                  </p>
                 </div>
               </div>
             </div>
@@ -99,7 +112,9 @@ export default async function AdminUserDetailPage({ params }: AdminUserDetailPag
               <div className="flex items-center gap-3">
                 <p className="text-sm text-slate-500">현재 역할</p>
                 <Badge
-                  variant={user.role === "ADMIN" || user.role === "FACULTY" ? "default" : "secondary"}
+                  variant={
+                    user.role === "ADMIN" || user.role === "FACULTY" ? "default" : "secondary"
+                  }
                   className={
                     user.role === "ADMIN"
                       ? "bg-blue-100 text-blue-700"

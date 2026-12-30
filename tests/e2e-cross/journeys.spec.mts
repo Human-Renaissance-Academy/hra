@@ -205,7 +205,8 @@ test("J2 교수 웹 강의자료 업로드를 학생이 웹과 모바일 API로 
   const original = Buffer.concat([pdf, Buffer.from(`% ${randomUUID()}\n`)]);
   const faculty = await web(browser, "faculty");
   const page = await faculty.newPage();
-  await page.goto("/resources/class-materials");
+  await page.goto("/resources");
+  await page.getByRole("link", { name: "강의자료 등록", exact: true }).click();
   await page.locator("#title").fill(title);
   await page
     .locator("#file")
@@ -218,7 +219,15 @@ test("J2 교수 웹 강의자료 업로드를 학생이 웹과 모바일 API로 
 
   const student = await web(browser, "studentA");
   const view = await student.newPage();
-  await view.goto(`/resources/class-materials/${id}`);
+  await view.goto("/resources");
+  await view.getByRole("link", { name: "강의자료 보기", exact: true }).click();
+  await expect(view.getByRole("button", { name: "강의 자료", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await view.getByLabel("자료 검색").fill(title);
+  await view.getByRole("table").getByRole("link", { name: title, exact: true }).click();
+  await expect(view).toHaveURL(new RegExp(`/resources/class-materials/${id}$`));
   await expect(view.getByRole("heading", { name: title })).toBeVisible();
   const download = await student.request.get(`/api/resources/class-materials/${id}/download`);
   expect(download.status()).toBe(200);

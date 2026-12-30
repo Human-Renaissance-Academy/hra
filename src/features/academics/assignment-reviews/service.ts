@@ -1,7 +1,7 @@
 /**
  * #162 과제 검토·피드백의 Application Service입니다.
  *
- * - 호출자: `actions.ts`(Server Action), `/member/reviews`·`/member/academic-operations/feedback`·학생 과제 상세 화면,
+ * - 호출자: `actions.ts`(Server Action), `/member/reviews`·`/member/academic-operations/feedback`·학생 과제 목록·상세 화면,
  *   검토자 제출 파일 다운로드 Route. 화면·Route는 DB를 직접 호출하지 않고 이 서비스만 호출합니다.
  * - 요청 주체(Principal)는 호출자가 실제 세션에서 확정해 넘깁니다. 클라이언트 입력으로 받지 않습니다.
  * - 기능 플래그: `ACADEMIC_ENABLED`·`ACADEMIC_FACULTY_REVIEW_ENABLED`·`ACADEMIC_ASSIGNMENT_REVIEW_ENABLED`가 모두
@@ -41,6 +41,7 @@ import {
   saveReview,
   selectFeedbackForPublication,
   selectPublishedFeedback,
+  selectFeedbackAssignmentIds,
   selectReviewSubmissions,
   submitReview,
 } from "./repository";
@@ -190,4 +191,24 @@ export async function downloadReviewerSubmissionFile(
       }
     },
   });
+}
+
+/** 학생 과제 한 페이지(최대 50개)에 한정하고 본문·평가는 반환하지 않습니다. */
+export async function listMyFeedbackAssignmentIds(
+  principal: unknown,
+  assignmentIds: unknown,
+): Promise<Set<string>> {
+  if (
+    !isAcademicStaffPrincipal(principal) ||
+    principal.role !== "MEMBER" ||
+    !isAssignmentReviewEnabled()
+  )
+    return new Set();
+  const ids = z.array(z.uuid()).min(1).max(50).safeParse(assignmentIds);
+  if (!ids.success) return new Set();
+  const candidates = new Set(ids.data);
+  const rows = await run(z.array(z.object({ assignment_id: z.uuid() })).max(candidates.size), () =>
+    selectFeedbackAssignmentIds(principal.userId, [...candidates]),
+  );
+  return new Set(rows.map((row) => row.assignment_id).filter((id) => candidates.has(id)));
 }

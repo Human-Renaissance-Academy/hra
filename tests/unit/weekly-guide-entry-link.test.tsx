@@ -4,6 +4,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const qa = vi.hoisted(() => ({ cohort: "a" as string | null }));
 vi.mock("@/lib/resource-access", () => ({
   requireSharedResourceReader: async () => ({
     user: { id: "11111111-1111-4111-8111-111111111111", role: "MEMBER" },
@@ -13,8 +14,11 @@ vi.mock("@/features/resources/overview/service", () => ({
   getResourcesOverview: async () => ({
     kind: "ok",
     role: "MEMBER",
-    cohorts: [],
-    userCohortId: null,
+    cohorts: [
+      { id: "a", name: "20기" },
+      { id: "b", name: "21기" },
+    ],
+    userCohortId: qa.cohort,
     logs: [],
     weeklyTexts: [],
     classMaterials: [],
@@ -36,6 +40,7 @@ const renderPage = async () => render(await ResourcesPage({ searchParams: Promis
 const entryLink = () => screen.queryByRole("link", { name: "20기 주차별 수업 안내" });
 
 afterEach(() => {
+  qa.cohort = "a";
   cleanup();
   vi.unstubAllEnvs();
 });
@@ -47,6 +52,12 @@ describe("자료실의 주차별 수업 안내 진입 링크", () => {
     expect(entryLink()?.getAttribute("href")).toBe("/resources/weekly-guide");
   });
 
+  it.each(["b", null])("다른 기수나 미배정 회원 %s에게 링크가 없다", async (id) => {
+    vi.stubEnv("WEEKLY_GUIDE_ENABLED", "true");
+    qa.cohort = id;
+    await renderPage();
+    expect(entryLink()).toBeNull();
+  });
   it.each([undefined, "", "false", "TRUE", "1", " true"])(
     "플래그가 %j이면 링크를 숨긴다",
     async (value) => {

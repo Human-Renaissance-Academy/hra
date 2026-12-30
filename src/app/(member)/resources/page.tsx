@@ -8,6 +8,8 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { canReadWeeklyGuide } from "@/features/weekly-guide/access";
+import { logServerError } from "@/lib/errors";
 import { Plus } from "lucide-react";
 import { redirect } from "next/navigation";
 import { requireSharedResourceReader } from "@/lib/resource-access";
@@ -24,6 +26,50 @@ export const dynamic = "force-dynamic";
 type Props = {
   searchParams: Promise<{ category?: string | string[]; view?: string | string[] }>;
 };
+
+/** 자료실 이용과 과제 권한은 별개입니다. 학사 조회 실패 시 바로가기만 숨깁니다. */
+async function assignmentNavigation(role: string) {
+  if (process.env.ACADEMIC_ENABLED !== "true") return null;
+  try {
+    if (role === "MEMBER") {
+      const { getMyAcademicUiContext } =
+        await import("@/features/academics/student-assignments/ui-queries");
+      const context = await getMyAcademicUiContext();
+      if (!context.hasActiveEnrollment) return null;
+      try {
+        const { getNextPendingAssignment } =
+          await import("@/features/academics/student-assignments/queries");
+        return {
+          role,
+          next: await getNextPendingAssignment(),
+          serverNow: context.serverNow,
+        } as const;
+      } catch (error) {
+        logServerError("resources.next-assignment", error);
+        return { role, next: null, serverNow: context.serverNow } as const;
+      }
+    }
+    if (role !== "FACULTY") return null;
+    const { isAssignmentReviewEnabled } =
+      await import("@/features/academics/assignment-reviews/service");
+    if (!isAssignmentReviewEnabled()) return null;
+    const { getWebAcademicPrincipal } = await import("@/features/academics/staff/web-principal");
+    const principal = await getWebAcademicPrincipal();
+    if (principal?.role !== "FACULTY") return null;
+    const { listReviewableAssignments } =
+      await import("@/features/academics/faculty-review/service");
+    const reviews = await listReviewableAssignments(principal);
+    if (!reviews.length) return null;
+    return {
+      role,
+      onlyId: reviews.length === 1 ? reviews[0].assignmentId : null,
+      count: reviews.length,
+    } as const;
+  } catch (error) {
+    logServerError("resources.assignment-navigation", error);
+    return null;
+  }
+}
 
 export default async function ResourcesPage({ searchParams }: Props) {
   const query = await searchParams;
@@ -217,14 +263,15 @@ export default async function ResourcesPage({ searchParams }: Props) {
       </section>
 
       {/* 운영자 검수 후 켜는 20기 주차별 수업 안내 진입점입니다(#621). */}
-      {process.env.WEEKLY_GUIDE_ENABLED === "true" && (
-        <Link
-          href="/resources/weekly-guide"
-          className="mb-6 inline-flex rounded-md border border-[#D9D9D9] px-3 py-2 text-sm font-medium text-[#2563EB] hover:bg-gray-50"
-        >
-          20기 주차별 수업 안내
-        </Link>
-      )}
+      {process.env.WEEKLY_GUIDE_ENABLED === "true" &&
+        canReadWeeklyGuide(previewRole ?? userRole, isAdmin ? null : userCohortId, cohortRows) && (
+          <Link
+            href="/resources/weekly-guide"
+            className="mb-6 inline-flex rounded-md border border-[#D9D9D9] px-3 py-2 text-sm font-medium text-[#2563EB] hover:bg-gray-50"
+          >
+            20기 주차별 수업 안내
+          </Link>
+        )}
 
       {portalRole && (
         <div className="mb-6">
@@ -234,6 +281,7 @@ export default async function ResourcesPage({ searchParams }: Props) {
             userCohortId={isAdmin ? null : userCohortId}
             items={items}
             preview={isAdmin}
+            navigation={isAdmin ? null : await assignmentNavigation(userRole)}
           />
         </div>
       )}

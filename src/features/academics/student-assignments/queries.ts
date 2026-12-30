@@ -70,6 +70,17 @@ function toSummary(row: SummaryRow): StudentAssignmentSummary {
   };
 }
 
+/** 마감 전 미제출 과제를 전체 대상에서 먼저 걸러 가장 가까운 한 건만 반환합니다. */
+export async function getNextPendingAssignment() {
+  const { userId } = await requireAcademicStudent();
+  const [row] = await withAcademicQueryErrors(() =>
+    buildStudentAssignmentListQuery(db, userId, 1, 1, true),
+  );
+  if (!row) return null;
+  const { assignmentId, title, dueAt } = toSummary(row);
+  return { assignmentId, title, dueAt };
+}
+
 export async function getMyAssignments(input: unknown = {}): Promise<StudentAssignmentPage> {
   const { userId } = await requireAcademicStudent();
   const parsed = pagination.safeParse(input);

@@ -126,6 +126,9 @@ async function readUploadResponse(
   if (failure.success) {
     const reference = readAcademicRequestReference(failure.data.referenceId);
     if (reference) onRequestReference?.(reference);
+    if (response.status === 409 && failure.data.code === "CONFLICT") {
+      throw new AcademicUploadError("CONFLICT");
+    }
     if (response.status === 429 && failure.data.code === "RATE_LIMITED") {
       const wait = z.number().int().min(1).max(60).safeParse(failure.data.retryAfterSeconds);
       throw new AcademicUploadError("RATE_LIMITED", wait.success ? wait.data : 60);
