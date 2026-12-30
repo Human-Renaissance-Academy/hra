@@ -212,3 +212,11 @@ it.each(["intent","token","verify"])("%s 차단은 대기 시간과 같은 요�
  expect(saved?.uploadIntentId).toBe(phase==="intent"?undefined:intentId);
  expect(mocks.cancel).not.toHaveBeenCalled();expect(mocks.refresh).not.toHaveBeenCalled();
 });
+
+it("진행 중인 다른 업로드와 충돌하면 기존 탭과 만료 후 복구 방법을 안내한다",async()=>{
+ mocks.upload.mockRejectedValueOnce(new AcademicUploadError("CONFLICT"));
+ render(createElement(FileSubmissionForm,{assignment,open:true}));select();fireEvent.click(screen.getByRole("button",{name:"최종 제출"}));
+ await waitFor(()=>expect(screen.getByRole("status").textContent).toContain("기존 탭"));
+ expect(screen.getByRole("status").textContent).toContain("만료된 뒤");
+ expect(mocks.finalize).not.toHaveBeenCalled();
+});

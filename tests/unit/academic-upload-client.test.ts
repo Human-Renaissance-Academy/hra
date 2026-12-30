@@ -56,3 +56,13 @@ it("429가 아닌 오류의 대기 시간은 신뢰하지 않는다",async()=>{
  const failure=await uploadAssignmentFile({assignmentId:id,file:new File(["%PDF-1.7"],"과제.pdf",{type:"application/pdf"})}).catch((error:unknown)=>error);
  expect(failure).not.toHaveProperty("retryAfterSeconds");expect(failure).toMatchObject({message:expect.not.stringContaining("37초")});
 });
+
+it.each([[409,"CONFLICT",true],[503,"CONFLICT",false],[409,"UNAVAILABLE",false]] as const)("충돌 응답의 상태와 코드를 함께 확인한다 %i %s",async(status,code,match)=>{
+ vi.stubGlobal("fetch",vi.fn().mockResolvedValue(Response.json({code,error:"private detail"},{status})));
+ const result=await uploadAssignmentFile({assignmentId:id,file:new File(["%PDF-1.7"],"과제.pdf",{type:"application/pdf"})}).catch((error:unknown)=>error);
+ expect(result).toBeInstanceOf(Error);
+ expect(result).toMatchObject({message:expect.not.stringContaining("private detail")});
+ if(match) expect(result).toMatchObject({code:"CONFLICT"});
+ else expect(result).not.toHaveProperty("code");
+ expect(mocks.upload).not.toHaveBeenCalled();
+});

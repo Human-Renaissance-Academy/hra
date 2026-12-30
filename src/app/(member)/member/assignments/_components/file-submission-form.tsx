@@ -77,7 +77,9 @@ export function FileSubmissionForm({ assignment, open }: { assignment: StudentAs
       if (!result.success) { setStage("error"); setMessage(result.code==="RATE_LIMITED"?new AcademicUploadError("RATE_LIMITED",result.retryAfterSeconds).message:result.message); setReferenceId(readAcademicRequestReference(result.referenceId)); return; }
       await confirm();
     } catch (error) {
-      setStage("error"); setMessage(error instanceof AcademicUploadError && error.code==="RATE_LIMITED"?error.message:"전송 또는 제출 결과를 확인하지 못했습니다. 선택한 파일과 같은 요청으로 다시 시도해 주세요.");
+      setStage("error"); setMessage(error instanceof AcademicUploadError && error.code==="CONFLICT"
+        ? "진행 중이거나 완료된 제출이 있습니다. 제출 결과를 새로 확인하세요. 미제출이면 기존 탭에서 이어서 제출하거나 이전 업로드 요청이 만료된 뒤 마감 전에 다시 시도하세요."
+        : error instanceof AcademicUploadError && error.code==="RATE_LIMITED"?error.message:"전송 또는 제출 결과를 확인하지 못했습니다. 선택한 파일과 같은 요청으로 다시 시도해 주세요.");
     } finally { inFlight.current = false; }
   }
   async function startNewUpload() {
