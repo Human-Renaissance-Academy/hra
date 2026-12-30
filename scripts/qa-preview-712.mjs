@@ -246,3 +246,38 @@ writeFileSync(
     env.VERCEL_PROJECT_ID,
   ),
 );
+
+// 원격 브라우저가 OS 파일 대화상자를 조작할 수 없을 때도 합성 PDF만 선택 가능.
+// 실제 폼의 change부터 업로드, 검증, 최종 제출은 원래 코드를 그대로 사용한다.
+replace(
+  "src/app/layout.tsx",
+  "export default async function RootLayout",
+  `import QaPdf from "./qa-pdf";
+export default async function RootLayout`,
+);
+replace("src/app/layout.tsx", "<Toaster />", "<Toaster /><QaPdf />");
+writeFileSync(
+  "src/app/qa-pdf.tsx",
+  `"use client";
+import { useState } from "react";
+export default function QaPdf(){
+ const [status,setStatus]=useState("");
+ async function choose(){
+   const fields=document.querySelectorAll<HTMLInputElement>('input[type="file"]:enabled');
+   if(fields.length!==1){setStatus("파일 입력 한 개를 먼저 열어주세요");return}
+   const input=fields[0];
+   if(input.files?.length){setStatus("이미 파일이 선택되었습니다");return}
+   try{
+     const res=await fetch("/qa-712.pdf",{redirect:"error"});
+     if(!res.ok || !res.headers.get("content-type")?.startsWith("application/pdf")) throw Error();
+     const data=new DataTransfer();
+     data.items.add(new File([await res.blob()],"qa-712.pdf",{type:"application/pdf"}));
+     if(!input.isConnected || input.disabled || input.files?.length)return;
+     input.files=data.files;
+     input.dispatchEvent(new Event("change",{bubbles:true}));
+     setStatus("파일 선택 이벤트 전달됨 · 폼에서 결과 확인");
+   }catch{setStatus("합성 파일 선택 실패")}
+ }
+ return <aside className="fixed bottom-1 left-1 z-50 bg-white text-sm text-black"><button type="button" onClick={choose} className="border p-2">QA PDF 선택</button><span role="status">{status}</span></aside>
+}`,
+);
