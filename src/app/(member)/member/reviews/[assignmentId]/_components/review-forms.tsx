@@ -105,7 +105,7 @@ export function ReviewForm(props: {
       <button type="submit" disabled={pending} className={primaryButton}>
         {pending ? "저장 중…" : "초안 저장"}
       </button>
-      <Result state={state} />
+      {(!props.requiresReason || state.status !== "success") && <Result state={state} />}
     </form>
   );
 }

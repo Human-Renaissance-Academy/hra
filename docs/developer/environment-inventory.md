@@ -111,6 +111,7 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 
 | 이름 | 목적 | 적용 환경·격리 | 비밀값 | 필수 조건 | 기본·누락 동작 | 예시 |
 | --- | --- | --- | --- | --- | --- | --- |
+| `DATABASE_URL_UNPOOLED` | Neon 초기화 전용 비풀링 연결 | 전용 Vercel Preview; 합성 계정·비운영 전용 자원만 허용 | 예 | #712 전용 빌드 | 누락 또는 불일치 시 중단 | 앱 예시에 넣지 않음 |
 | `HRA_ACADEMIC_ATTENDANCE_QA` | 출결 화면 격리 QA 시나리오 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 전용 출결 UI 실행기가 true로 전달 | true가 아니면 출결 UI QA skip; 통과 증거 아님 | 앱 예시에 넣지 않음 |
 | `HRA_ACADEMIC_QA_CALLBACK_URL` | 격리 앱에 연결되는 QA callback 터널 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 실제 공급자 callback 전달을 검증할 때 | 없으면 .invalid 주소로 callback 유실 후 verify 복구만 검사 | 앱 예시에 넣지 않음 |
 | `HRA_ACADEMIC_QA_COHORT_ID` | 합성 QA 기수 ID | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 전용 admin/roster 검사 | 없으면 해당 시나리오 준비 불가; 운영 기수 사용 금지 | 앱 예시에 넣지 않음 |
@@ -142,9 +143,11 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `HRA_PUBLIC_E2E_ORIGIN` | 확장 공개 브라우저의 허용 원점 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 격리 공개 실행기가 생성한 숫자 루프백 HTTP 원점 | 미설정이면 일반 Playwright 동작; 확장 실행기는 반드시 자체 앱 주소를 전달 | 앱 예시에 넣지 않음 |
 | `HRA_QA_CHROME` | Markdown 경계 브라우저 검증에 사용할 Chrome 실행 파일 경로 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 전용 Markdown 브라우저 검증에서 설치한 Chrome 위치가 기본값과 다를 때 | 미설정이면 /usr/bin/google-chrome 사용; 지정 경로를 신뢰할 수 없거나 실행할 수 없으면 검증 실패 | 앱 예시에 넣지 않음 |
 | `HRA_QA_EDGE` | QA 웹 매트릭스의 Edge 프로젝트 추가 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | QA 웹 브라우저 매트릭스 실행 | 1이 아니면 Edge 프로젝트 없음 | 앱 예시에 넣지 않음 |
+| `HRA_QA_PASSWORD` | 합성 계정용 임시 암호 | 전용 Vercel Preview; 합성 계정·비운영 전용 자원만 허용 | 예 | #712 전용 빌드 | 누락 또는 불일치 시 중단 | 앱 예시에 넣지 않음 |
 | `HRA_QA_PRIVATE_BLOB_SHA256` | 합성 QA PDF의 선택 기준 해시 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 알려진 QA PDF 해시를 명시할 때 | 없으면 내장 합성 PDF 기준 사용; 다르면 중단 | 앱 예시에 넣지 않음 |
 | `HRA_QA_PRIVATE_BLOB_URL` | 승인된 합성 보호 자료의 private QA URL | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 실제 공급자 resource QA 실행 | 미설정·허용 호스트 불일치 시 검증 중단; 실제 자료 URL 공개 금지 | 앱 예시에 넣지 않음 |
 | `HRA_QA_SUBMISSION_STORAGE_KEY` | 이번 승인 QA 제출 객체의 키 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 제출 파일 공급자 검증 실행 | 전용 QA 조건을 충족하지 않으면 중단; 실제 사용자 객체 키 공개 금지 | 앱 예시에 넣지 않음 |
+| `HRA_QA_UNTIL` | 접근 만료 시각(Unix 밀리초) | 전용 Vercel Preview; 합성 계정·비운영 전용 자원만 허용 | 아니요 | #712 전용 빌드 | 누락 또는 불일치 시 중단 | 앱 예시에 넣지 않음 |
 | `HRA_QA_WEBKIT_LIBS` | 로컬 WebKit 보조 라이브러리 경로 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | QA 웹 브라우저 매트릭스 실행 | 없으면 전달하지 않음 | 앱 예시에 넣지 않음 |
 | `HRA_RESOURCE_QA_ROOT` | 이번 격리 PG fixture 디렉터리 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | QA preload·transport 실행기 | 없거나 scope 파일과 다르면 격리 DB 연결 거부 | 앱 예시에 넣지 않음 |
 | `HRA_RESOURCES_RESPONSIVE_QA` | 회원 자료실 반응형 격리 QA 시나리오 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 전용 자료실 반응형 실행기가 true로 전달 | true가 아니면 자료실 반응형 QA skip; 통과 증거 아님 | 앱 예시에 넣지 않음 |
@@ -153,10 +156,15 @@ Production·Preview·Development는 DB·공개/비공개 Blob·OAuth·세션 비
 | `HRA_TEST_PG_BIN` | 격리 테스트 PostgreSQL 실행 파일 디렉터리 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 로컬 PG 기반 회귀 검사 | 미설정 시 실행기/테스트별 실패·skip 가능; 통과로 간주하지 않음 | 주석 예시·실행 시에만 지정 |
 | `LC_ALL` | QA 웹 시험의 브라우저 locale | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | QA 웹 브라우저 매트릭스 실행 | 없으면 C.UTF-8 전달 | 앱 예시에 넣지 않음 |
 | `LD_LIBRARY_PATH` | 로컬 브라우저 공유 라이브러리 경로 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | QA 웹 브라우저 매트릭스 실행 | 없으면 전달하지 않음 | 앱 예시에 넣지 않음 |
+| `NEON_PROJECT_ID` | 전용 Neon 프로젝트 검증 | 전용 Vercel Preview; 합성 계정·비운영 전용 자원만 허용 | 아니요 | #712 전용 빌드 | 누락 또는 불일치 시 중단 | 앱 예시에 넣지 않음 |
+| `PGDATABASE` | 격리 DB 이름 대조 | 전용 Vercel Preview; 합성 계정·비운영 전용 자원만 허용 | 아니요 | #712 전용 빌드 | 누락 또는 불일치 시 중단 | 앱 예시에 넣지 않음 |
+| `PGHOST` | 런타임 연결 호스트 대조 | 전용 Vercel Preview; 합성 계정·비운영 전용 자원만 허용 | 아니요 | #712 전용 빌드 | 누락 또는 불일치 시 중단 | 앱 예시에 넣지 않음 |
+| `PGHOST_UNPOOLED` | 초기화 연결 호스트 대조 | 전용 Vercel Preview; 합성 계정·비운영 전용 자원만 허용 | 아니요 | #712 전용 빌드 | 누락 또는 불일치 시 중단 | 앱 예시에 넣지 않음 |
 | `PGPORT` | 격리 실행기가 생성한 로컬 PG 소켓 포트 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | QA preload에서만 전달 | 없거나 격리 scope와 다르면 QA 연결 실패; 운영 앱 설정 아님 | 앱 예시에 넣지 않음 |
 | `PLAYWRIGHT_BASE_URL` | Playwright의 합성 검증 앱 주소 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | 외부에서 준비한 검증 서버를 사용할 때 | 미설정이면 로컬 webServer 준비와 기본 localhost 사용 | 앱 예시에 넣지 않음 |
 | `PLAYWRIGHT_BROWSERS_PATH` | Playwright 브라우저 설치 위치 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | QA 웹 브라우저 매트릭스 실행 | 없으면 Playwright 기본 위치 | 앱 예시에 넣지 않음 |
 | `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` | 로컬 Playwright 호스트 점검 생략 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | QA 웹 브라우저 매트릭스 실행 | 없으면 Playwright 기본 점검 | 앱 예시에 넣지 않음 |
+| `VERCEL_PROJECT_ID` | 전용 Vercel 프로젝트 검증 | 전용 Vercel Preview; 합성 계정·비운영 전용 자원만 허용 | 아니요 | #712 전용 빌드 | 누락 또는 불일치 시 중단 | 앱 예시에 넣지 않음 |
 | `XDG_DATA_HOME` | 로컬 브라우저 글꼴 위치 | Development 합성 검증 / CI 격리 실행; 합성 계정·격리 DB; 공급자 QA는 승인한 전용 namespace·원장만 | 아니요 | QA 웹 브라우저 매트릭스 실행 | 없으면 시스템 기본 위치 | 앱 예시에 넣지 않음 |
 
 ## 개발·CI 도구
