@@ -5,7 +5,12 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod/v4";
 import { requireAdmin } from "@/lib/admin";
 import { auth } from "@/lib/auth";
-import { getAdminMutationTarget, updateAdminMaterial, deleteAdminMaterial } from "@/features/class-materials/admin/service";
+import {
+  getAdminMutationTarget,
+  updateAdminMaterial,
+  deleteAdminMaterial,
+} from "@/features/class-materials/admin/service";
+import { materialScopeMode } from "@/features/class-materials/scope";
 import { createUploadedMaterial } from "@/features/class-materials/upload/service";
 import { logServerError } from "@/lib/errors";
 import { validateResourceUploadReference } from "@/lib/resource-upload-server";
@@ -22,7 +27,10 @@ const classMaterialIdSchema = z.uuid("유효하지 않은 강의 자료 ID입니
 const classMaterialFormSchema = z.object({
   title: z.string().trim().min(1, "제목을 입력해주세요.").max(300, "제목은 300자 이하여야 합니다."),
   weekNumber: z
-    .union([z.literal(""), z.coerce.number().int("주차는 정수로 입력해주세요.").min(1, "주차는 1 이상이어야 합니다.")])
+    .union([
+      z.literal(""),
+      z.coerce.number().int("주차는 정수로 입력해주세요.").min(1, "주차는 1 이상이어야 합니다."),
+    ])
     .optional(),
   lectureTitle: z
     .union([z.literal(""), z.string().trim().max(200, "강의명은 200자 이하여야 합니다.")])
@@ -39,9 +47,7 @@ const revalidateClassMaterialPaths = () => {
   revalidatePath("/resources/class-materials");
 };
 
-export async function createClassMaterial(
-  formData: FormData,
-): Promise<ClassMaterialActionState> {
+export async function createClassMaterial(formData: FormData): Promise<ClassMaterialActionState> {
   const session = await auth();
   const role = session?.user?.role;
 
@@ -81,34 +87,57 @@ export async function createClassMaterial(
   }
 
   try {
+    if (
+      materialScopeMode() !== "legacy" &&
+      (!parsed.data.classDate || !z.iso.date().safeParse(parsed.data.classDate).success)
+    ) {
+      return { success: false, error: "등록된 수업 날짜를 선택해 주세요." };
+    }
     const classDateObj = parsed.data.classDate
-      ? new Date(`${parsed.data.classDate}T00:00:00`)
+      ? new Date(`${parsed.data.classDate}T00:00:00${materialScopeMode() === "legacy" ? "" : "Z"}`)
       : null;
 
     if (classDateObj && Number.isNaN(classDateObj.getTime())) {
       return { success: false, error: "유효한 수업 날짜를 입력해주세요." };
     }
 
-    const uploaded = await validateResourceUploadReference("class-materials", session.user.id, uploadedFileUrl, uploadedFileName);
+    const uploaded = await validateResourceUploadReference(
+      "class-materials",
+      session.user.id,
+      uploadedFileUrl,
+      uploadedFileName,
+    );
     if ("error" in uploaded) return { success: false, error: uploaded.error };
 
-    await createUploadedMaterial({ userId: session.user.id, role }, {
-      title: parsed.data.title,
-      fileUrl: uploaded.url,
-      fileName: uploaded.fileName,
-      weekNumber: parsed.data.weekNumber === "" || parsed.data.weekNumber === undefined ? null : parsed.data.weekNumber,
-      lectureTitle:
-        parsed.data.lectureTitle === "" || parsed.data.lectureTitle === undefined
-          ? null
-          : parsed.data.lectureTitle,
-      audience: parsed.data.audience,
-      classDate: classDateObj,
-    });
+    await createUploadedMaterial(
+      { userId: session.user.id, role },
+      {
+        title: parsed.data.title,
+        fileUrl: uploaded.url,
+        fileName: uploaded.fileName,
+        weekNumber:
+          parsed.data.weekNumber === "" || parsed.data.weekNumber === undefined
+            ? null
+            : parsed.data.weekNumber,
+        lectureTitle:
+          parsed.data.lectureTitle === "" || parsed.data.lectureTitle === undefined
+            ? null
+            : parsed.data.lectureTitle,
+        audience: parsed.data.audience,
+        classDate: classDateObj,
+      },
+    );
 
     revalidateClassMaterialPaths();
 
     return { success: true };
   } catch (error) {
+    if (error instanceof Error && error.message === "MATERIAL_SCOPE_REQUIRED") {
+      return {
+        success: false,
+        error: "해당 날짜의 담당 수업을 하나로 확인할 수 없습니다. 학사 담당자에게 문의해 주세요.",
+      };
+    }
     logServerError("class-materials/create", error, {
       audience: parsed.data.audience,
       hasUploadedBlob: true,
@@ -128,12 +157,18 @@ export async function createClassMaterial(
  * 기존 강의 자료 수정 — 텍스트 필드 변경, 파일 교체(선택)
  * 새 파일이 없으면 기존 파일을 그대로 유지한다.
  */
-export async function updateClassMaterial(id: string, formData: FormData): Promise<ClassMaterialActionState> {
+export async function updateClassMaterial(
+  id: string,
+  formData: FormData,
+): Promise<ClassMaterialActionState> {
   const session = await requireAdmin();
 
   const parsedId = classMaterialIdSchema.safeParse(id);
   if (!parsedId.success) {
-    return { success: false, error: parsedId.error.issues[0]?.message ?? "유효하지 않은 ID입니다." };
+    return {
+      success: false,
+      error: parsedId.error.issues[0]?.message ?? "유효하지 않은 ID입니다.",
+    };
   }
 
   const parsed = classMaterialFormSchema.safeParse({
@@ -164,11 +199,20 @@ export async function updateClassMaterial(id: string, formData: FormData): Promi
 
     const textFields = {
       title: parsed.data.title,
-      weekNumber: parsed.data.weekNumber === "" || parsed.data.weekNumber === undefined ? null : parsed.data.weekNumber,
-      lectureTitle: parsed.data.lectureTitle === "" || parsed.data.lectureTitle === undefined ? null : parsed.data.lectureTitle,
+      weekNumber:
+        parsed.data.weekNumber === "" || parsed.data.weekNumber === undefined
+          ? null
+          : parsed.data.weekNumber,
+      lectureTitle:
+        parsed.data.lectureTitle === "" || parsed.data.lectureTitle === undefined
+          ? null
+          : parsed.data.lectureTitle,
       audience: parsed.data.audience,
       // 관리자 폼에는 날짜 입력이 없으므로 필드가 빠졌다면 기존 날짜를 보존합니다.
-      classDate: formData.has("classDate") ? classDateObj : target.classDate,
+      classDate:
+        materialScopeMode() === "legacy" && formData.has("classDate")
+          ? classDateObj
+          : target.classDate,
     };
 
     const fileEntry = formData.get("file");
@@ -182,18 +226,27 @@ export async function updateClassMaterial(id: string, formData: FormData): Promi
     if (hasNewFile) {
       // 새 파일 검증 및 업로드 후 DB 참조를 교체합니다. 이전 파일은 소유권이
       // 확인되지 않아 즉시 삭제하지 않습니다 (#93).
-      if (typeof uploadedFileName !== "string") return { success: false, error: "파일을 다시 업로드해주세요." };
-      const uploaded = await validateResourceUploadReference("class-materials", session.user.id, uploadedFileUrl, uploadedFileName);
+      if (typeof uploadedFileName !== "string")
+        return { success: false, error: "파일을 다시 업로드해주세요." };
+      const uploaded = await validateResourceUploadReference(
+        "class-materials",
+        session.user.id,
+        uploadedFileUrl,
+        uploadedFileName,
+      );
       if ("error" in uploaded) return { success: false, error: uploaded.error };
 
       const updated = await updateAdminMaterial(actor, {
-        id: parsedId.data, textFields,
+        id: parsedId.data,
+        textFields,
         file: { url: uploaded.url, fileName: uploaded.fileName, previousUrl: target.fileUrl },
       });
       if (!updated) {
-        return { success: false, error: "강의 자료 정보가 변경됐습니다. 새로고침 후 다시 시도해주세요." };
+        return {
+          success: false,
+          error: "강의 자료 정보가 변경됐습니다. 새로고침 후 다시 시도해주세요.",
+        };
       }
-
     } else {
       // 파일 교체 없이 텍스트 필드만 수정
       const updated = await updateAdminMaterial(actor, { id: parsedId.data, textFields });
@@ -223,7 +276,10 @@ export async function deleteClassMaterial(id: string): Promise<ClassMaterialActi
   }
 
   try {
-    const deleted = await deleteAdminMaterial({ userId: session.user.id, role: session.user.role }, parsedId.data);
+    const deleted = await deleteAdminMaterial(
+      { userId: session.user.id, role: session.user.role },
+      parsedId.data,
+    );
     if (!deleted) return { success: false, error: "강의 자료를 찾을 수 없습니다." };
 
     revalidateClassMaterialPaths();

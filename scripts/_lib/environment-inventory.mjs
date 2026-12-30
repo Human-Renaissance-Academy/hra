@@ -391,6 +391,15 @@ export const environmentInventory = {
       active("false"),
     ),
     variable(
+      "CLASS_MATERIAL_SCOPE_ENABLED",
+      "application",
+      "강의자료의 수업·기수 제한(#718)",
+      false,
+      "기존 자료 분류와 범위 SQL 설치 후 학사 기능과 함께 true",
+      "미설정·false는 기존 대상 정책이므로 분류 후 해제 금지. 오설정은 일반 열람과 등록 차단",
+      active("false"),
+    ),
+    variable(
       "ACADEMIC_ENABLED",
       "application",
       "학사 사용자 기능 공개",
