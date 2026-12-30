@@ -26,7 +26,7 @@ const VIEWS = {
     path: "/member/archive/review",
     file: "/api/academic/archive/review",
     title: "담당 과거 과제",
-    intro: "학사 운영 책임자가 열람을 허용한 과거 과제만 보입니다.",
+    intro: "담당 수업에서 열람 승인을 받은 과제 최종본만 보입니다.",
     empty: "열람이 허용된 과거 과제가 없습니다.",
   },
 } as const;
@@ -90,6 +90,10 @@ export async function PortalArchive({
   return frame(
     <>
       <p className="text-[#666666]">{view.intro}</p>
+      <p className="text-sm text-[#666666]">
+        문서를 수정하려면 내려받은 사본을 이음오피스에서 열어 다른 이름으로 저장하세요. 보관된
+        원본은 바뀌지 않습니다.
+      </p>
       <form
         method="get"
         action={view.path}
@@ -136,16 +140,6 @@ export async function PortalArchive({
             className={control}
           />
         </label>
-        {audience === "FACULTY" && (
-          <label className="min-w-0 space-y-1">
-            버전
-            <select name="version" defaultValue={query.version ?? ""} className={control}>
-              <option value="">전체</option>
-              <option value="FINAL">{VERSION_LABELS.FINAL}</option>
-              <option value="UNKNOWN">{VERSION_LABELS.UNKNOWN}</option>
-            </select>
-          </label>
-        )}
         <div className="flex items-end gap-3">
           <button type="submit" className="rounded bg-[#1a1a1a] px-4 py-2 text-white">
             조회

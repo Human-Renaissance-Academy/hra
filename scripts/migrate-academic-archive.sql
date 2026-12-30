@@ -137,6 +137,13 @@ DO $verification$
 DECLARE
   expected record;
 BEGIN
+  -- 구버전 감사 제약은 새 동작을 기록하지 못하므로 별도 전환 전 설치를 중단합니다.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.academic_archive_access_log'::regclass
+      AND conname = 'academic_archive_access_log_action_check'
+      AND pg_get_constraintdef(oid) LIKE ALL (ARRAY['%''GRANT''%', '%''UNGRANT''%', '%''STUDENT_DOWNLOAD''%', '%''FACULTY_DOWNLOAD''%'])
+  ) THEN RAISE EXCEPTION 'archive_access_log_upgrade_required'; END IF;
   FOR expected IN SELECT * FROM (VALUES
     ('academic_archive_items', 'id:uuid:t,source_type:text:t,source_scope:text:t,source_key:text:t,drive_file_id:text:f,head_revision_id:text:f,md5:text:f,sha256:text:f,mime_type:text:f,size_bytes:bigint:f,file_name:text:t,cohort:integer:f,class_date:date:f,submitted_date:date:f,submitted_time:text:f,professor:text:t,field:text:t,assignment_title:text:t,group_label:text:t,unit:text:t,unit_confirmed_by:uuid:f,unit_confirmed_at:timestamp with time zone:f,submitters:jsonb:t,version_status:text:t,availability:text:t,has_mail_reference:boolean:t,issues:jsonb:t,content_hash:text:t,access_status:text:t,source_status:text:t,link_status:text:t,row_version:integer:t,registered_at:timestamp with time zone:t,updated_at:timestamp with time zone:t', 14),
     ('academic_archive_links', 'id:uuid:t,item_id:uuid:t,enrollment_id:uuid:t,linked_by:uuid:t,linked_at:timestamp with time zone:t,revoked_by:uuid:f,revoked_at:timestamp with time zone:f,needs_recheck:boolean:t', 6),
@@ -378,7 +385,7 @@ RETURNS SETOF uuid LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $
     JOIN public.users u ON u.id = s.user_id
     WHERE l.item_id = i.id AND l.revoked_at IS NULL AND NOT l.needs_recheck
       AND s.user_id = p_user AND u.role::text = 'MEMBER'
-      AND e.status::text = 'ENROLLED' AND e.ended_at IS NULL AND e.enrolled_at <= now()
+      AND e.status::text = 'ENROLLED' AND e.ended_at IS NULL AND e.enrolled_at <= now() AND e.created_at <= now()
       AND i.cohort IS NOT NULL AND c.name ~ ('^\s*' || i.cohort::text || '\s*기'));
 $student$;
 
@@ -399,7 +406,8 @@ BEGIN
     JOIN public.academic_class_reviewer_designations d ON d.schedule_event_id = e.id
       AND (d.schedule_session_id IS NULL OR d.schedule_session_id = a.schedule_session_id)
     JOIN public.academic_faculty_account_links l ON l.faculty_id = d.faculty_id
-    WHERE i.id = p_item AND i.source_status = 'PRESENT' AND i.version_status <> 'PREVIOUS'
+    WHERE i.id = p_item AND i.source_status = 'PRESENT' AND i.version_status = 'FINAL'
+      AND i.class_date = (e.event_date AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Seoul')::date
       AND d.valid_from <= now() AND (d.valid_to IS NULL OR now() < d.valid_to)
       AND l.valid_from <= now() AND (l.valid_to IS NULL OR now() < l.valid_to)
       AND d.designated_by_user_id <> l.user_id AND public.can_review_assignment(l.user_id, a.id);
@@ -428,7 +436,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'archive_not_found'; END IF;
   IF item.row_version IS DISTINCT FROM p_expected THEN RAISE EXCEPTION 'archive_item_stale'; END IF;
   IF p_granted THEN
-    IF item.version_status = 'PREVIOUS' THEN RAISE EXCEPTION 'archive_not_grantable'; END IF;
+    IF item.version_status <> 'FINAL' THEN RAISE EXCEPTION 'archive_not_grantable'; END IF;
     IF NOT EXISTS (SELECT 1 FROM public.list_academic_archive_grantable_faculty(p_item) f
         WHERE f.faculty_id = p_faculty AND f.target = p_target) THEN
       RAISE EXCEPTION 'archive_faculty_unlinked';

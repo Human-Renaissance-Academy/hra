@@ -181,7 +181,7 @@
     {
       "path": "scripts/migrate-academic-archive.sql",
       "role": "versioned_candidate",
-      "sha256": "5c6e028fa4c8408fa34c687790c6efe8a7b1b665f35ff2983cc794dee0ef5eda",
+      "sha256": "bda64aed9521442b5b6dad4a9559ccc868fa4c26237ee430379adb9719aaaa61",
       "id": "g1-archive",
       "predecessors": [
         "g1-students"

@@ -774,6 +774,7 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       const { items } = await listPortalArchive("STUDENT");
       // 이전 버전과 다른 조원에게만 연결한 조 과제는 보이지 않습니다.
       expect(items.map((item) => item.assignmentTitle)).toEqual(["합성 과제"]);
+      expect(items[0].fileName).toBe("과거 과제.pdf");
       expect(Object.keys(items[0]).sort()).toEqual(
         [
           "id",
@@ -870,7 +871,8 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
     });
 
     it("교수는 유효한 계정 연결과 항목별 허용이 모두 있어야 본다", async () => {
-      value(`CREATE TABLE schedule_events(id uuid PRIMARY KEY, cohort_id uuid REFERENCES cohorts(id));
+      value(`CREATE TABLE schedule_events(id uuid PRIMARY KEY, cohort_id uuid REFERENCES cohorts(id),
+          event_date timestamp NOT NULL DEFAULT TIMESTAMP '2025-03-07 16:00');
         CREATE TABLE schedule_sessions(id uuid PRIMARY KEY,
           schedule_event_id uuid NOT NULL REFERENCES schedule_events(id), faculty_id uuid REFERENCES faculty(id));
         CREATE TABLE assignments(id uuid PRIMARY KEY, cohort_id uuid NOT NULL REFERENCES cohorts(id),
@@ -924,6 +926,11 @@ describe.skipIf(!bin)("#164 과거 과제 아카이브(격리 PostgreSQL)", () =
       await expect(titles("FACULTY")).resolves.toEqual([]);
       expect((await download("FACULTY", id)).status).toBe(404);
 
+      login("faculty", "FACULTY");
+      value("UPDATE schedule_events SET event_date = event_date + interval '1 day'");
+      await expect(titles("FACULTY")).resolves.toEqual([]);
+      expect((await download("FACULTY", id)).status).toBe(404);
+      value("UPDATE schedule_events SET event_date = DEFAULT");
       // 원본이 바뀌면 다시 허용해야 합니다.
       archive.provider.files.set(FILE_A, { name: "synthetic.pdf", content: "a2", revision: "2" });
       login("approver");

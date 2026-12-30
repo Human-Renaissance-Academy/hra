@@ -107,7 +107,7 @@ function toPortalItem(row: repository.ArchiveItemRow): ArchivePortalItem {
     assignmentTitle: row.assignment_title,
     unit: row.unit,
     versionStatus: row.version_status,
-    fileName: row.file_name,
+    fileName: portalFileName(row.file_name),
     sizeBytes: row.size_bytes,
     unavailable: unavailableReason({
       availability: row.availability,
@@ -145,7 +145,7 @@ export async function authorizePortalDownload(
     itemId: item.id,
     driveFileId: item.drive_file_id!,
     expected: { md5: item.md5, sha256: item.sha256, headRevisionId: item.head_revision_id },
-    fileName: item.file_name,
+    fileName: portalFileName(item.file_name),
     mimeType: item.mime_type,
     sizeBytes: item.size_bytes,
   };
@@ -164,4 +164,10 @@ export async function recordPortalDownloadFailure(
       "FAILED",
     ),
   );
+}
+
+// 원본 이름에 제출자 이름이나 연락처가 포함될 수 있습니다.
+function portalFileName(original: string) {
+  const extension = /[.](pdf|hwp|hwpx|docx?|pptx?|xlsx?|txt|odt|png|jpe?g|zip)$/i.exec(original);
+  return "과거 과제" + (extension?.[0].toLowerCase() ?? "");
 }
