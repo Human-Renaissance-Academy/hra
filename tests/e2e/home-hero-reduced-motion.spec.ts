@@ -8,6 +8,7 @@
  * - 서버 HTML 의 sr-only 전체 제목이 유지되는지 확인합니다.
  */
 
+import { prepareHomeAfterLectureDismissal } from "../support/home-lectures";
 import { expect, test } from "../support/expanded-public-test";
 import type { Page } from "../support/expanded-public-test";
 
@@ -24,11 +25,15 @@ const viewports = [
 
 /** layout-shift 항목을 페이지 로드 전부터 누적하는 관측기를 설치한다. */
 async function installLayoutShiftObserver(page: Page) {
+  await prepareHomeAfterLectureDismissal(page);
   await page.addInitScript(() => {
     const holder = window as unknown as { __cls: number };
     holder.__cls = 0;
     new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as unknown as Array<{ value: number; hadRecentInput: boolean }>) {
+      for (const entry of list.getEntries() as unknown as Array<{
+        value: number;
+        hadRecentInput: boolean;
+      }>) {
         if (!entry.hadRecentInput) holder.__cls += entry.value;
       }
     }).observe({ type: "layout-shift", buffered: true });
@@ -41,7 +46,9 @@ test.describe("[HERO-MOTION] 일반 모션의 레이아웃 안정성", () => {
   test.use({ reducedMotion: "no-preference" });
 
   for (const viewport of viewports) {
-    test(`[PUBLIC:HERO_CLS_${viewport.name}] 타이핑 완료 후에도 CTA 위치가 유지되고 CLS 가 거의 0 이다`, async ({ page }, testInfo) => {
+    test(`[PUBLIC:HERO_CLS_${viewport.name}] 타이핑 완료 후에도 CTA 위치가 유지되고 CLS 가 거의 0 이다`, async ({
+      page,
+    }, testInfo) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await installLayoutShiftObserver(page);
       await page.goto("/");
@@ -87,7 +94,9 @@ test.describe("[HERO-MOTION] 일반 모션의 레이아웃 안정성", () => {
 test.describe("[HERO-MOTION] 모션 감소 설정", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("[PUBLIC:HERO_REDUCED] 로드 즉시 전체 제목이 최종 크기로 보이고 CTA 가 움직이지 않는다", async ({ page }) => {
+  test("[PUBLIC:HERO_REDUCED] 로드 즉시 전체 제목이 최종 크기로 보이고 CTA 가 움직이지 않는다", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await installLayoutShiftObserver(page);
     await page.goto("/");
@@ -102,7 +111,10 @@ test.describe("[HERO-MOTION] 모션 감소 설정", () => {
     const clsBefore = await readCls(page);
     // 타이핑 연출이 있었다면 끝났을 만큼 충분히 이벤트 루프를 돌려 본 뒤에도 위치가 같아야 한다.
     await expect
-      .poll(async () => Math.abs(((await cta.boundingBox())?.y ?? Number.NaN) - first), { timeout: 5_000, intervals: [500, 1000] })
+      .poll(async () => Math.abs(((await cta.boundingBox())?.y ?? Number.NaN) - first), {
+        timeout: 5_000,
+        intervals: [500, 1000],
+      })
       .toBeLessThan(1);
     expect((await readCls(page)) - clsBefore).toBeLessThan(0.01);
   });
@@ -111,7 +123,9 @@ test.describe("[HERO-MOTION] 모션 감소 설정", () => {
 test.describe("[HERO-MOTION] 모션 감소 + JavaScript 비활성", () => {
   test.use({ reducedMotion: "reduce", javaScriptEnabled: false });
 
-  test("[PUBLIC:HERO_SSR] 서버 HTML 만으로 전체 제목이 보이고 sr-only 제목이 있다", async ({ page }) => {
+  test("[PUBLIC:HERO_SSR] 서버 HTML 만으로 전체 제목이 보이고 sr-only 제목이 있다", async ({
+    page,
+  }) => {
     await page.goto("/");
     const heading = page.getByTestId("hero-heading");
     await expect(heading.locator(".sr-only")).toHaveText(srTitle);

@@ -1,7 +1,9 @@
 /** #128 공개 페이지의 주요 탐색 요소를 키보드로 조작할 수 있는지 검증합니다. */
+import { prepareHomeAfterLectureDismissal } from "../support/home-lectures";
 import { expect, test } from "../support/expanded-public-test";
 
 test("[PUBLIC:KEYBOARD_HEADER] 헤더 하위 메뉴를 Tab과 Enter로 이동한다", async ({ page }) => {
+  await prepareHomeAfterLectureDismissal(page);
   await page.goto("/");
   const header = page.locator("header");
   const intro = header.getByRole("button", { name: "소개" });
@@ -39,7 +41,10 @@ test("[PUBLIC:KEYBOARD_CONTENT] 월별 커리큘럼과 FAQ 연락처를 키보�
   await expect(contact).toHaveAttribute("aria-expanded", "false");
 });
 
-test("[PUBLIC:KEYBOARD_CALENDAR] 달력 버튼에 이름이 있고 홈 제목이 서버 HTML에 포함된다", async ({ page }) => {
+test("[PUBLIC:KEYBOARD_CALENDAR] 달력 버튼에 이름이 있고 홈 제목이 서버 HTML에 포함된다", async ({
+  page,
+}) => {
+  await prepareHomeAfterLectureDismissal(page);
   const response = await page.goto("/");
   expect(await response?.text()).toContain("정답보다 중요한 것");
   await expect(page.getByRole("button", { name: "이전 달 보기" })).toBeVisible();
@@ -47,7 +52,9 @@ test("[PUBLIC:KEYBOARD_CALENDAR] 달력 버튼에 이름이 있고 홈 제목이
 });
 
 /** #410 390px 모바일 헤더 메뉴의 확장 상태 노출과 Escape 닫기·포커스 복귀를 검증한다. */
-test("[PUBLIC:KEYBOARD_MOBILE_HEADER] 390px 모바일 메뉴가 확장 상태를 노출하고 Escape로 닫힌다", async ({ page }) => {
+test("[PUBLIC:KEYBOARD_MOBILE_HEADER] 390px 모바일 메뉴가 확장 상태를 노출하고 Escape로 닫힌다", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/about");
   const toggle = page.getByRole("button", { name: "메뉴 열기/닫기" });
@@ -68,7 +75,9 @@ test("[PUBLIC:KEYBOARD_MOBILE_HEADER] 390px 모바일 메뉴가 확장 상태를
   await page.keyboard.press("Enter");
   await expect(intro).toHaveAttribute("aria-expanded", "true");
   const subId = await intro.getAttribute("aria-controls");
-  await expect(page.locator(`[id="${subId}"]`).getByRole("link", { name: "커리큘럼" })).toBeVisible();
+  await expect(
+    page.locator(`[id="${subId}"]`).getByRole("link", { name: "커리큘럼" }),
+  ).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(intro).toHaveAttribute("aria-expanded", "false");
 
@@ -91,7 +100,9 @@ test("[PUBLIC:KEYBOARD_MOBILE_HEADER] 390px 모바일 메뉴가 확장 상태를
 });
 
 /** #410 767px→768px 경계에서 열린 모바일 메뉴가 닫히고 스크롤 잠금이 풀리는지 검증한다. */
-test("[PUBLIC:KEYBOARD_MOBILE_HEADER_768] 768px 이상으로 넓어지면 모바일 메뉴가 닫힌다", async ({ page }) => {
+test("[PUBLIC:KEYBOARD_MOBILE_HEADER_768] 768px 이상으로 넓어지면 모바일 메뉴가 닫힌다", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 767, height: 900 });
   await page.goto("/about");
   const toggle = page.getByRole("button", { name: "메뉴 열기/닫기" });

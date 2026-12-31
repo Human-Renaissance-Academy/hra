@@ -8,6 +8,7 @@ vi.mock("@/components/admin/markdown-editor", () => ({
 }));
 vi.mock("@/app/(public)/_components/calendar-section", () => ({
   CalendarSection: () => null,
+  CurrentLectures: () => null,
 }));
 
 import { AlumniStoryForm } from "@/app/(admin)/admin/alumni/_components/alumni-story-form";
@@ -25,12 +26,14 @@ function containsCarousel(node: ReactNode): boolean {
 
 describe("수료생 이야기 등록·노출", () => {
   it("사진 파일 입력과 메인 노출 체크박스를 제출 폼에 제공한다", () => {
-    const view = render(createElement(AlumniStoryForm, {
-      userId: "22222222-2222-4222-8222-222222222222",
-      title: "새 수료생 이야기",
-      submitLabel: "등록",
-      action: async () => ({ success: false, message: "" }),
-    }));
+    const view = render(
+      createElement(AlumniStoryForm, {
+        userId: "22222222-2222-4222-8222-222222222222",
+        title: "새 수료생 이야기",
+        submitLabel: "등록",
+        action: async () => ({ success: false, message: "" }),
+      }),
+    );
 
     const imageInput = view.container.querySelector<HTMLInputElement>('input[name="images"]');
     expect(imageInput?.type).toBe("file");
