@@ -120,7 +120,7 @@
     "hanspell": "^1.0.1",
     "husky": "^9.1.7",
     "jsdom": "^31.3.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "rehype-stringify": "^10.0.1",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
