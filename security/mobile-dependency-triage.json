@@ -4,7 +4,7 @@
   "manifestBinding": {
     "algorithm": "sha256",
     "input": "package-json.release-version-masked-v1",
-    "digest": "85e0376105b2a300be99f8fd122972001480798bee2bb597061c7a48da1a0af6"
+    "digest": "ea59ef8aad9bb2f67371f96691b5d7f809498fd45505f2c5d22b60b62efd473c"
   },
   "lockBinding": {
     "algorithm": "sha256",

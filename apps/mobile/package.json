@@ -63,8 +63,8 @@
     "test-exclude@6.0.0": "7.0.2",
     "parse5@>=7.0.0 <8.1.1": "8.1.1",
     "glob@>=9.0.0 <=15.0.4": "15.0.20",
-    "@redocly/openapi-core": {
-      "js-yaml": "4.3.3"
+    "@redocly/openapi-core@1.34.22": {
+      "js-yaml@4.3.2": "4.3.3"
     }
   }
 }
