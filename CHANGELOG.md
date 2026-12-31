@@ -4,6 +4,40 @@
 
 ---
 
+## [0.5.0](https://github.com/Human-Renaissance-Academy/hra/compare/v0.4.0...v0.5.0) (2026-12-31)
+
+
+### 새 기능
+
+* **academics:** 과거 과제 Drive 아카이브의 설계와 읽기 전용 공급자를 추가한다 ([#700](https://github.com/Human-Renaissance-Academy/hra/issues/700)) ([a5ccda4](https://github.com/Human-Renaissance-Academy/hra/commit/a5ccda42cbdcc64ffec346a7034d87687d5f6e7c))
+* **academics:** 승인자용 과거 과제 아카이브의 동기화·연결·보호 다운로드를 추가한다 ([#701](https://github.com/Human-Renaissance-Academy/hra/issues/701)) ([d4c0e5e](https://github.com/Human-Renaissance-Academy/hra/commit/d4c0e5eaf988a4ebc62e4bd7e751e3ca0a085e47))
+* **api:** 승인 회원이 앱에서 수업일지 문서를 읽을 수 있는 API v1을 추가한다 ([#683](https://github.com/Human-Renaissance-Academy/hra/issues/683)) ([49d4537](https://github.com/Human-Renaissance-Academy/hra/commit/49d4537ed9d192a33069eb8a4e8eb2df8a54a3b1))
+* **home:** 공개 홈에서 이번 달 강의를 한눈에 보여준다 ([#727](https://github.com/Human-Renaissance-Academy/hra/issues/727)) ([7ff5f7d](https://github.com/Human-Renaissance-Academy/hra/commit/7ff5f7d25f93d49390e03e8d18c5adfb9c02efe8))
+* **mobile:** 자료 탭에서 주차별 수업일지를 찾아 PDF·한글 원본을 연다 ([#684](https://github.com/Human-Renaissance-Academy/hra/issues/684)) ([0378d51](https://github.com/Human-Renaissance-Academy/hra/commit/0378d514ef5affe5aec011a5ca6d1b0811860261))
+* **practice:** 합성 데이터 기반 로컬 실습 환경을 추가한다 ([#687](https://github.com/Human-Renaissance-Academy/hra/issues/687)) ([e23df81](https://github.com/Human-Renaissance-Academy/hra/commit/e23df81b47cabdbc58f30a65ed0e3249a692879e))
+* **resources:** 20기 주차별 수업 안내를 기본 비활성으로 추가한다 ([#685](https://github.com/Human-Renaissance-Academy/hra/issues/685)) ([829fa41](https://github.com/Human-Renaissance-Academy/hra/commit/829fa413848a1b6061cdc1ab58892381011323ee))
+* **resources:** 강의자료를 기수와 담당 수업별로 제한 ([#719](https://github.com/Human-Renaissance-Academy/hra/issues/719)) ([ac236b1](https://github.com/Human-Renaissance-Academy/hra/commit/ac236b19626c64ebf9cf9ec38bb520afea47c501))
+* **resources:** 역할에 맞는 자료 분류 순서와 학생 기본 기수를 적용한다 ([#682](https://github.com/Human-Renaissance-Academy/hra/issues/682)) ([f196b8f](https://github.com/Human-Renaissance-Academy/hra/commit/f196b8ff4b5b744aaa475dd5004f51fcf9d73d35))
+
+
+### 버그 수정
+
+* **academics:** 기수별 안내와 미배정 과제 확인 및 수업 동선 개선 ([#707](https://github.com/Human-Renaissance-Academy/hra/issues/707)) ([d215247](https://github.com/Human-Renaissance-Academy/hra/commit/d215247236e38fc849f564204bc294c6ca51318b))
+* **academics:** 내 과제에 공개 피드백을 표시하고 페이지 이동과 자료 링크를 개선한다 ([#711](https://github.com/Human-Renaissance-Academy/hra/issues/711)) ([d6cdc35](https://github.com/Human-Renaissance-Academy/hra/commit/d6cdc35ba3700a5d651859c21eb14e02c9006d97)), closes [#708](https://github.com/Human-Renaissance-Academy/hra/issues/708) [#709](https://github.com/Human-Renaissance-Academy/hra/issues/709) [#710](https://github.com/Human-Renaissance-Academy/hra/issues/710) [#603](https://github.com/Human-Renaissance-Academy/hra/issues/603)
+* **auth:** 로그아웃한 로그인 세션을 다시 인증하지 않는다 ([#698](https://github.com/Human-Renaissance-Academy/hra/issues/698)) ([609854b](https://github.com/Human-Renaissance-Academy/hra/commit/609854b187035a1a908c4699843dbd906b4c7d75))
+* **deploy:** 새 브랜치의 모바일·문서 전용 Preview 빌드도 생략한다 ([#681](https://github.com/Human-Renaissance-Academy/hra/issues/681)) ([2658d35](https://github.com/Human-Renaissance-Academy/hra/commit/2658d354fea022278eb9966ed1bad41c5dc8e989))
+* **deps:** 공개 홈 검증을 막는 웹과 모바일 의존성을 갱신한다 ([#728](https://github.com/Human-Renaissance-Academy/hra/issues/728)) ([2e8759b](https://github.com/Human-Renaissance-Academy/hra/commit/2e8759b856cee6a23d1db343ffb301d5280332b5))
+* **deps:** 모바일 node-forge를 1.6.0으로 갱신하고 검증 원장을 맞춘다 ([f44cdb9](https://github.com/Human-Renaissance-Academy/hra/commit/f44cdb9ec868e02a01f0052bb4e01cd9893ee7d5))
+* **deps:** 웹과 모바일의 minimatch 11 의존성을 11.0.31로 갱신한다 ([#715](https://github.com/Human-Renaissance-Academy/hra/issues/715)) ([ca11cfc](https://github.com/Human-Renaissance-Academy/hra/commit/ca11cfcfbdc615fb519bc278d44e9bd34f1d3114)), closes [#714](https://github.com/Human-Renaissance-Academy/hra/issues/714) [#712](https://github.com/Human-Renaissance-Academy/hra/issues/712)
+* **mobile:** 기기의 API 한글 깨짐과 탭 라벨 잘림을 고치고 Android 에뮬레이터 검증을 추가한다 ([#690](https://github.com/Human-Renaissance-Academy/hra/issues/690)) ([2ae3ac7](https://github.com/Human-Renaissance-Academy/hra/commit/2ae3ac784a90f825eb59cff1996c477f4989b92c))
+* **mobile:** 전송 전에 멈춘 과제 제출을 이어서 제출할 때 파일을 다시 전송한다 ([#696](https://github.com/Human-Renaissance-Academy/hra/issues/696)) ([91e4bd0](https://github.com/Human-Renaissance-Academy/hra/commit/91e4bd09e851944e549990f6a39cd8bf9e8f8567))
+* **mobile:** 탭 화면 상단의 중복 여백을 없앤다 ([#699](https://github.com/Human-Renaissance-Academy/hra/issues/699)) ([34e34b4](https://github.com/Human-Renaissance-Academy/hra/commit/34e34b430a02188be49cbf27d6d0f685c5e672a4))
+* **notices:** 최신 공지의 다음글이 자기 자신을 가리키지 않게 한다 ([#695](https://github.com/Human-Renaissance-Academy/hra/issues/695)) ([1ff2783](https://github.com/Human-Renaissance-Academy/hra/commit/1ff2783882e78019b21ad03f555da9f6fde85f02))
+* **resources:** 학사포털에서 내 과제와 담당 과제 검토로 바로 이동 ([#706](https://github.com/Human-Renaissance-Academy/hra/issues/706)) ([e173f89](https://github.com/Human-Renaissance-Academy/hra/commit/e173f893a0d24fe098bbb8c2144214dcc93ae7d0))
+* **resources:** 학생 기수와 교수 자료 대상에 맞춰 작성 및 필터 동선을 정리한다 ([172ed2d](https://github.com/Human-Renaissance-Academy/hra/commit/172ed2da136daac5916094e78e2a1ffa2f503f3a))
+* **resources:** 학생 기수와 교수 자료 대상에 맞춰 작성 버튼과 필터를 표시한다 ([2f5e16f](https://github.com/Human-Renaissance-Academy/hra/commit/2f5e16f3ae665bfaada55916ccda74ec7a5f1f4e))
+* **ui:** 작은 화면 결함을 고치고 PC·모바일 웹 브라우저 여정 시험을 추가한다 ([#694](https://github.com/Human-Renaissance-Academy/hra/issues/694)) ([20ca2ba](https://github.com/Human-Renaissance-Academy/hra/commit/20ca2ba77d02335f0b4adb228a7acc9ec4578667))
+
 ## [0.4.0](https://github.com/Human-Renaissance-Academy/hra/compare/v0.3.0...v0.4.0) (2026-12-21)
 
 
