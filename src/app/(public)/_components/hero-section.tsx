@@ -5,7 +5,7 @@
 
 "use client";
 
-import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -15,9 +15,12 @@ const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
 // 제목 크기 클래스. Tailwind 가 정적으로 찾을 수 있도록 전체 문자열로 적는다.
 // 모션 감소: 처음부터 최종 크기 / 일반 모션: 타이핑 중 큰 크기 → 완료 후 최종 크기
-const reducedSizeClasses = "motion-reduce:text-[30px] motion-reduce:sm:text-[42px] motion-reduce:md:text-[56px] motion-reduce:lg:text-[66px]";
-const safeTypingSizeClasses = "motion-safe:text-[30px] motion-safe:sm:text-[42px] motion-safe:md:text-[66px] motion-safe:lg:text-[80px]";
-const safeFinalSizeClasses = "motion-safe:text-[30px] motion-safe:sm:text-[42px] motion-safe:md:text-[56px] motion-safe:lg:text-[66px]";
+const reducedSizeClasses =
+  "motion-reduce:text-[30px] motion-reduce:sm:text-[42px] motion-reduce:md:text-[56px] motion-reduce:lg:text-[66px]";
+const safeTypingSizeClasses =
+  "motion-safe:text-[30px] motion-safe:sm:text-[42px] motion-safe:md:text-[66px] motion-safe:lg:text-[80px]";
+const safeFinalSizeClasses =
+  "motion-safe:text-[30px] motion-safe:sm:text-[42px] motion-safe:md:text-[56px] motion-safe:lg:text-[66px]";
 
 /** 모션 감소 설정 변경을 구독한다. 구독 해제 함수를 돌려주어 언마운트 시 리스너가 정리된다. */
 function subscribeReducedMotion(onChange: () => void) {
@@ -26,7 +29,7 @@ function subscribeReducedMotion(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-export function HeroSection() {
+export function HeroSection({ children }: { children?: ReactNode }) {
   const [typedHeading, setTypedHeading] = useState("");
   const [isTypingComplete, setIsTypingComplete] = useState(false);
 
@@ -103,7 +106,13 @@ export function HeroSection() {
     //   svh(small viewport height) 는 "주소창이 펼쳐진 상태" 기준으로 고정되므로 흔들림이 없다.
     //   데스크톱은 주소창 변화가 없으므로 기존 vh 를 그대로 유지한다.
     <section className="relative flex flex-col items-center justify-center min-h-[90svh] md:min-h-[90vh] px-4 overflow-hidden text-center bg-gray-900">
-      <Image src="/images/hero-bg.jpeg" alt="HRA 수업 현장" fill className="object-cover z-0" priority />
+      <Image
+        src="/images/hero-bg.jpeg"
+        alt="HRA 수업 현장"
+        fill
+        className="object-cover z-0"
+        priority
+      />
       <div className="absolute inset-0 z-0 bg-black/60" />
 
       <div className="relative z-10 flex flex-col items-center text-center max-w-5xl gap-6 w-full mx-auto">
@@ -139,14 +148,22 @@ export function HeroSection() {
           {/* 서버 HTML과 스크린 리더에는 제목 전체를 제공하고, 아래 세 시각 표현은 모두 aria-hidden 입니다. */}
           <span className="sr-only">{fullHeadingText}</span>
           {/* 일반 모션: 타이핑 중인 문구 */}
-          <span aria-hidden="true" className="[grid-area:1/1] motion-reduce:hidden">{renderHeading(typedHeading)}
+          <span aria-hidden="true" className="[grid-area:1/1] motion-reduce:hidden">
+            {renderHeading(typedHeading)}
             {/* 아직 치지 않은 나머지는 보이지 않게 두어, 가운데 정렬된 줄이 글자마다 좌우로 흔들리는(layout shift) 것을 막는다. */}
-            <span className="invisible">{renderHeading(fullHeadingText.slice(typedHeading.length))}</span>
+            <span className="invisible">
+              {renderHeading(fullHeadingText.slice(typedHeading.length))}
+            </span>
           </span>
           {/* 모션 감소: 전체 문구를 즉시 표시 */}
-          <span aria-hidden="true" className="[grid-area:1/1] hidden motion-reduce:block">{renderHeading(fullHeadingText)}</span>
+          <span aria-hidden="true" className="[grid-area:1/1] hidden motion-reduce:block">
+            {renderHeading(fullHeadingText)}
+          </span>
           {/* 일반 모션: 가장 큰 크기의 전체 문구로 높이만 예약(보이지 않음) */}
-          <span aria-hidden="true" className={`[grid-area:1/1] invisible font-extrabold tracking-tight motion-reduce:hidden ${safeTypingSizeClasses}`}>
+          <span
+            aria-hidden="true"
+            className={`[grid-area:1/1] invisible font-extrabold tracking-tight motion-reduce:hidden ${safeTypingSizeClasses}`}
+          >
             {renderHeading(fullHeadingText)}
           </span>
         </h1>
@@ -161,9 +178,15 @@ export function HeroSection() {
           고전 읽기와 토론, 케이스 스터디를 통해 사고력과 실천력을 기르는 1년 과정입니다.
         </p>
 
-        <Link href="/recruitment" className="inline-flex items-center rounded-full bg-[#2563EB] px-8 py-3 text-base font-semibold text-white transition-colors hover:bg-blue-700 mt-6">
-          모집안내 보기
-        </Link>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/recruitment"
+            className="inline-flex items-center rounded-full bg-[#2563EB] px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-blue-700 sm:px-8"
+          >
+            모집안내 보기
+          </Link>
+          {children}
+        </div>
       </div>
     </section>
   );

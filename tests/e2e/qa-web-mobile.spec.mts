@@ -2,6 +2,7 @@
  * 모바일 웹 터치 여정(Chromium·WebKit 기기 에뮬레이션). 실기기·iOS Safari 검증이 아닙니다.
  * 자료실 목록·필터의 폭별 회귀는 기존 resources-responsive spec(#601)이 담당하므로 반복하지 않습니다.
  */
+import { prepareHomeAfterLectureDismissal } from "../support/home-lectures.js";
 import type { Locator } from "@playwright/test";
 import {
   apiLogin,
@@ -41,6 +42,7 @@ for (const width of widths) {
     });
 
     test("공개 화면은 넘침·이름 없는 조작·작은 터치 대상 없이 보인다", async ({ page }) => {
+      await prepareHomeAfterLectureDismissal(page);
       for (const [path, text] of [
         ["/", "수료생 이야기"],
         ["/notices", "경로 시험 공지"],
@@ -61,12 +63,14 @@ for (const width of widths) {
     });
 
     test("홈 수료생 이야기 링크는 슬라이드 점에 가려지지 않고 터치로 열린다", async ({ page }) => {
+      await prepareHomeAfterLectureDismissal(page);
       await page.goto("/");
       await page.locator("main").getByRole("link", { name: "자세히 읽어보기" }).first().tap();
       await expect(page).toHaveURL(new RegExp(`/alumni/${qaIds.content.alumni}$`));
     });
 
     test("터치로 메뉴를 열어 공지 화면으로 이동하고 스크롤 잠금을 푼다", async ({ page }) => {
+      await prepareHomeAfterLectureDismissal(page);
       await page.goto("/");
       if (width < 768) {
         const toggle = page.getByRole("button", { name: "메뉴 열기/닫기" });
@@ -108,6 +112,18 @@ for (const width of widths) {
 
       const today = await createTodayLesson();
       await page.goto("/");
+      const lectures = page.getByRole("dialog", { name: "이번 달 HRA 강의" });
+      await expect(lectures).toContainText(today.title);
+      await expectNoOverflow(page, "이번 달 강의");
+      const hideToday = lectures.getByRole("button", { name: "오늘 하루 보지 않기" });
+      await expect(hideToday).toBeInViewport();
+      await hideToday.tap();
+      await expect(lectures).toBeHidden();
+      await page.getByRole("button", { name: "이번 달 강의" }).tap();
+      await expect(lectures).toContainText(today.title);
+      await lectures.getByRole("button", { name: "닫기", exact: true }).tap();
+      await expect(lectures).toBeHidden();
+
       const next = page.getByRole("button", { name: "다음 달 보기" });
       const lesson = page.locator("main").getByText(today.title);
       await expect(lesson).toBeVisible();
@@ -195,6 +211,7 @@ test.describe("가로 방향", () => {
   test.use({ viewport: { width: 667, height: 375 } });
 
   test("낮은 화면에서도 공개 메뉴와 관리자 메뉴의 마지막 항목까지 갈 수 있다", async ({ page }) => {
+    await prepareHomeAfterLectureDismissal(page);
     await page.goto("/");
     const toggle = page.getByRole("button", { name: "메뉴 열기/닫기" });
     await tapUntil(toggle, () =>

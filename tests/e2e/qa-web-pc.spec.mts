@@ -2,6 +2,7 @@
  * PC 브라우저 핵심 여정(Chromium·Firefox·WebKit). 격리 QA 환경과 합성 데이터에서만 실행합니다.
  * 학사 제출·파일 경계(G1), 자료실 반응형(#601), 헤더·FAQ 키보드 등 기존 spec의 사례는 반복하지 않습니다.
  */
+import { prepareHomeAfterLectureDismissal } from "../support/home-lectures.js";
 import { readFile } from "node:fs/promises";
 import {
   apiLogin,
@@ -29,6 +30,7 @@ test.describe("비로그인 공개 화면", () => {
   test("핵심 공개 화면이 합성 콘텐츠·한국어 문서 구조·접근 가능한 이름을 가진다", async ({
     page,
   }) => {
+    await prepareHomeAfterLectureDismissal(page);
     for (const [path, text] of [
       ["/", "HRA"],
       ["/notices", "경로 시험 공지"],
@@ -62,6 +64,17 @@ test.describe("비로그인 공개 화면", () => {
   test("달력은 월을 이동한 뒤 오늘로 돌아와 일정 상세를 보여준다", async ({ page }) => {
     const today = await createTodayLesson();
     await page.goto("/");
+    const lectures = page.getByRole("dialog", { name: "이번 달 HRA 강의" });
+    await expect(lectures).toContainText(today.title);
+    await page.keyboard.press("Escape");
+    await expect(lectures).toBeHidden();
+    const reopen = page.getByRole("button", { name: "이번 달 강의" });
+    await expect(reopen).toBeFocused();
+    await reopen.press("Enter");
+    await lectures.getByRole("button", { name: "전체 일정 보기" }).click();
+    await expect(lectures).toBeHidden();
+    await expect(page.getByRole("heading", { name: "HRA 일정", exact: true })).toBeFocused();
+
     const next = page.getByRole("button", { name: "다음 달 보기" });
     const main = page.locator("main");
     await expect(main.getByText(today.title)).toBeVisible();
